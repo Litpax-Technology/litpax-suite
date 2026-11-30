@@ -4,16 +4,16 @@
  * Har app ka GAS deploy karke uska /exec URL neeche paste karo. Bas.
  * ============================================================= */
 window.SUITE = {
-  ERP_URL:  'https://script.google.com/macros/s/AKfycbyHQd0Wxquca-iX7NK_p1HdNySUPFXiJJmjeLfebaZGjhg2-lpsjjnngdP_KrXo3bYp/exec',
-  IMS_URL:  'https://script.google.com/macros/s/AKfycby5_rpqXNwn1HGyG1Pg6xxoPaitJHaXHPjEWtVCzLwN4b8KFE81R_A54cYlkQBcKux_Zw/exec',
-  PLT_URL:  'https://script.google.com/macros/s/AKfycbw2lUImV_BOYTRdMf5QfTF283wO8aNt7SEZ406-S0gQHsV3GKvhuh4E9MwMeCzya0OexA/exec',
-  SOMS_URL: 'https://script.google.com/macros/s/AKfycbxOnncoQ2E0Kpl5CuL4whFLlVBOCs8yrHpU92kKg2HJ29x2ycmnlmAtSxVPGI7lhfI1sQ/exec',
+  ERP_URL:  'https://script.google.com/macros/s/AKfycbwZ8i5SMr8tDVqsCXybGnZOEmnzKKG3nvAAhEW316vQn4JALjUr_cjH206rdyhXPZOi/exec',
+  IMS_URL:  'https://script.google.com/macros/s/AKfycbyCIJj1VSXdO_s-QvEkNrgSEfxZYRdZzZQc2M2N9iI_3zPh147DrXjN9iQ6VSqB4KxrKw/exec',
+  PLT_URL:  'https://script.google.com/macros/s/AKfycbzw03XPshH34RmQZwDiS6_KDivl2ofMslCS6HvOoXtm93YEO33IJmKqi8QzF1WxAepsTQ/exec',
+  SOMS_URL: 'https://script.google.com/macros/s/AKfycbzXN2z4lTGwYkNwrjTQnEnG94yQIAQhUURnB27jFjOGPEa_EPEDY93VncwfbSL2AjAgAw/exec',
   SERVICE_URL: 'https://script.google.com/macros/s/AKfycbyayM6lxMUhOo_zvaGBsX0Er_bUnptQTzPRck1462FWrqvfpU3aDH01uzNEdBSN5ByMLw/exec',
-  REPLACE_URL: 'https://script.google.com/macros/s/AKfycbwl-eGuYBzOOQwBEmEHp9XJoOrJyHU5Ew_SYwS2StlyTLg8mBeiaAr3tMSPe9OiCgrHOw/exec',   // Litpax_Suite_Replacement GAS /exec (Advance Replacement app)
-  AGENT_URL: 'https://script.google.com/macros/s/AKfycbwldCn4VcYcWokcYlNRzv6NmNIox6v3ProkV6cgMwHYO0zDnMphzxOu06XyIxCC8QLf/exec',     // Litpax_Suite_AGENT GAS /exec (Ask Litpax)
-  CASH_URL:  'https://script.google.com/macros/s/AKfycbzLzZK8XIP8ZPikgx6dx_r-jKrVeAfVEUJqEEsLTWfxbfyBVOgAosMEWhJrepWWehQs/exec',   // Cash Ledger GAS
-  TASKS_URL: 'https://script.google.com/macros/s/AKfycbwyW-kJ1RyAMO4HWUosaKjFOI_CPGDxDdTWXUsgSx5iTC7AlwL8yd_T21grQ-lQPWpi/exec',   // Company Tasks GAS
-  EMP_URL:   'https://script.google.com/macros/s/AKfycbyUye0H_Qp5MkSGzFlmLXqCPBSqARVf4CNeOnYpwuucFTkyk1D__2WFWv5yE9rCjDl6/exec',   // Employee (My Space) GAS — public /exec, access = Anyone
+  REPLACE_URL: 'https://script.google.com/macros/s/AKfycbzlmAfStBoRBOnNbr1rM-XZ2FRIR_D86CKpnrvJne_fHEQNKhJuPwBet7mFLbLqypdDFQ/exec',   // Litpax_Suite_Replacement GAS /exec (Advance Replacement app)
+  AGENT_URL: 'https://script.google.com/macros/s/AKfycbz8zLJL9rjA0N3lIOBKbTKF9wcTE-BsUma7ipYmkIUhtHiKp_hFLhHIVUoMaB1nWN4y/exec',     // Litpax_Suite_AGENT GAS /exec (Ask Litpax)
+  CASH_URL:  'https://script.google.com/macros/s/AKfycbxgCkYMwzyE_eNVo8a6Zbfb_nPQTJcYOPcYBzJCIJ_9Hh9bVeW0q33q7I7tp-FeZ1iP/exec',   // Cash Ledger GAS
+  TASKS_URL: 'https://script.google.com/macros/s/AKfycbyYHgQm-TI9ZmqYOS4ss-n1yB3xs93AnJAKMUu6wve74y8M0NDfcoLFERQGUOz0k7EF/exec',   // Company Tasks GAS
+  EMP_URL:   'https://script.google.com/macros/s/AKfycbzjKrw91iiTxXZsxhaPsSiAYwmf_pxwWfklK3q3DZC4dU3QqSTlh_xPUG2NdOjb8jCa/exec',   // Employee (My Space) GAS — public /exec, access = Anyone
 
   APP_NAME: 'Litpax Suite',
   TIMEOUT_MS: 45000,
