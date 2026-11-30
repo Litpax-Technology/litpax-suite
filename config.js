@@ -10,7 +10,7 @@ window.SUITE = {
   SOMS_URL: 'https://script.google.com/macros/s/AKfycbzXN2z4lTGwYkNwrjTQnEnG94yQIAQhUURnB27jFjOGPEa_EPEDY93VncwfbSL2AjAgAw/exec',
   SERVICE_URL: 'https://script.google.com/macros/s/AKfycbyayM6lxMUhOo_zvaGBsX0Er_bUnptQTzPRck1462FWrqvfpU3aDH01uzNEdBSN5ByMLw/exec',
   REPLACE_URL: 'https://script.google.com/macros/s/AKfycbzlmAfStBoRBOnNbr1rM-XZ2FRIR_D86CKpnrvJne_fHEQNKhJuPwBet7mFLbLqypdDFQ/exec',   // Litpax_Suite_Replacement GAS /exec (Advance Replacement app)
-  AGENT_URL: 'https://script.google.com/macros/s/AKfycbz8zLJL9rjA0N3lIOBKbTKF9wcTE-BsUma7ipYmkIUhtHiKp_hFLhHIVUoMaB1nWN4y/exec',     // Litpax_Suite_AGENT GAS /exec (Ask Litpax)
+  AGENT_URL: 'https://script.google.com/macros/s/AKfycbyW9UnpzUI9fWgzryEs94CUu4CfVwUk9xQru3vORn1uekAuHi2KyppCeV2TmewTIiIP/exec',     // Litpax_Suite_AGENT GAS /exec (Ask Litpax)
   CASH_URL:  'https://script.google.com/macros/s/AKfycbxgCkYMwzyE_eNVo8a6Zbfb_nPQTJcYOPcYBzJCIJ_9Hh9bVeW0q33q7I7tp-FeZ1iP/exec',   // Cash Ledger GAS
   TASKS_URL: 'https://script.google.com/macros/s/AKfycbyYHgQm-TI9ZmqYOS4ss-n1yB3xs93AnJAKMUu6wve74y8M0NDfcoLFERQGUOz0k7EF/exec',   // Company Tasks GAS
   EMP_URL:   'https://script.google.com/macros/s/AKfycbzjKrw91iiTxXZsxhaPsSiAYwmf_pxwWfklK3q3DZC4dU3QqSTlh_xPUG2NdOjb8jCa/exec',   // Employee (My Space) GAS — public /exec, access = Anyone
