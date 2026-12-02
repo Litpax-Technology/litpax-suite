@@ -215,6 +215,16 @@
           (tk ? '<div class="card" style="margin-top:12px"><div class="tbl-wrap"><table><thead><tr><th>Ticket</th><th>Customer</th><th>Status</th><th>Priority</th></tr></thead><tbody>' + tk + '</tbody></table></div></div>' : ''));
       }
 
+      var kp = d.kpa;
+      if (kp && !kp.unavailable && kp.configured) {
+        var kr = (kp.items || []).map(function (x) {
+          var bar = x.pct === null ? '<span class="muted">data nahi</span>' : '<div style="background:#e9ecef;border-radius:6px;height:8px;min-width:90px"><div style="width:' + x.pct + '%;height:8px;border-radius:6px;background:' + (x.pct >= 80 ? '#2e7d32' : x.pct >= 50 ? '#f9a825' : '#c62828') + '"></div></div>';
+          return '<tr><td>' + esc(x.name) + '</td><td class="r">' + (x.achieved === null ? '—' : esc(x.achieved)) + ' / ' + esc(x.target) + '</td><td>' + bar + '</td><td class="r">' + (x.pct === null ? '—' : esc(x.pct) + '%') + '</td><td class="r">' + esc(x.weight) + '</td></tr>';
+        }).join('');
+        h += section('My Scorecard · ' + esc(kp.month), '<div class="grid">' + kpi('Overall score', kp.score === null ? '—' : kp.score + '%', kp.score === null ? '' : kp.score >= 80 ? 'ok' : kp.score >= 50 ? 'warn' : 'bad') + '</div>' +
+          '<div class="card" style="margin-top:12px"><div class="tbl-wrap"><table><thead><tr><th>KPA</th><th class="r">Achieved / Target</th><th>Progress</th><th class="r">%</th><th class="r">Weight</th></tr></thead><tbody>' + kr + '</tbody></table></div></div>');
+      }
+
       var pl = d.plt;
       if (pl && !pl.unavailable && pl.linked) {
         var ps = (pl.stations || []).map(function (x) { return '<tr><td>' + esc(x.station) + '</td><td class="r">' + esc(x.scans) + '</td></tr>'; }).join('');
