@@ -62,7 +62,10 @@ function jsonp(action, params = {}) {
 async function call(action, params = {}, quiet = false) {
   try {
     const r = await jsonp(action, params);
-    if (r && r.error === 'AUTH') { toast(r.message || 'Session expired', false); logout(); return null; }
+    if (r && r.error === 'AUTH') {
+  if (await reSso_()) return call(action, params, quiet);
+  toast(r.message || 'Session expired', false); logout(); return null;
+}
     if (!r || !r.ok) { if (!quiet) toast((r && r.message) || 'Something went wrong', false); return r || null; }
     return r;
   } catch (e) {
@@ -513,6 +516,19 @@ async function doRegister() {
     btn.disabled = false; btn.innerHTML = `<span>${next || ''}</span>`;
     btn.classList.toggle('hidden', !next);
   }
+}
+
+async function reSso_() {
+  let t = '';
+  try { if (window.parent !== window) t = sessionStorage.getItem('suite_token') || ''; } catch (e) {}
+  if (!t || S.ssoRetry) return false;
+  S.ssoRetry = true; setTimeout(() => { S.ssoRetry = false; }, 5000);
+  let r = null;
+  try { r = await jsonp('suiteLogin', { suiteToken: t }); } catch (e) {}
+  if (!r || !r.ok) return false;
+  S.token = r.token; S.me = { name: r.name, role: r.role };
+  store.set('session', { token: S.token, me: S.me });
+  return true;
 }
 
 /* Suite token → server check (ERP suiteMe) → Owner session; fail ho to normal PIN screen */
