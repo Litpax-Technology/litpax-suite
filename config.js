@@ -13,7 +13,7 @@ window.SUITE = {
   AGENT_URL: 'https://script.google.com/macros/s/AKfycbyW9UnpzUI9fWgzryEs94CUu4CfVwUk9xQru3vORn1uekAuHi2KyppCeV2TmewTIiIP/exec',     // Litpax_Suite_AGENT GAS /exec (Ask Litpax)
   CASH_URL:  'https://script.google.com/macros/s/AKfycbxgCkYMwzyE_eNVo8a6Zbfb_nPQTJcYOPcYBzJCIJ_9Hh9bVeW0q33q7I7tp-FeZ1iP/exec',   // Cash Ledger GAS
   TASKS_URL: 'https://script.google.com/macros/s/AKfycbyYHgQm-TI9ZmqYOS4ss-n1yB3xs93AnJAKMUu6wve74y8M0NDfcoLFERQGUOz0k7EF/exec',   // Company Tasks GAS
-  EMP_URL:   'https://script.google.com/macros/s/AKfycbzjKrw91iiTxXZsxhaPsSiAYwmf_pxwWfklK3q3DZC4dU3QqSTlh_xPUG2NdOjb8jCa/exec',   // Employee (My Space) GAS — public /exec, access = Anyone
+  EMP_URL:   'https://script.google.com/macros/s/AKfycbwM0x7sM82kJ8ha89JZ4J84jkJFqyga7LhnDm499P1DYa67JPBySidzFfRWR5b-4Jwz/exec',   // Employee (My Space) GAS — public /exec, access = Anyone
 
   APP_NAME: 'Litpax Suite',
   TIMEOUT_MS: 45000,
