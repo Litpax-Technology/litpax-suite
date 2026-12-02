@@ -6,8 +6,7 @@
   const at = NAV.findIndex(n => n.id === 'settings');
   const see = () => !!(S.mods && S.mods.advances && S.mods.advances.see);
   NAV.splice(at, 0,
-    { id: 'advances', label: 'Employee Advances', roles: ROLES, render: viewAdvances, show: see },
-    { id: 'employees', label: 'Employees', roles: ROLES, render: viewEmployees, show: see });
+    { id: 'advances', label: 'Employee Advances', roles: ROLES, render: viewAdvances, show: see });
   TOP.advances = 'Advances'; SHORT.advances = 'Advances';
   TOP.employees = 'Employees'; SHORT.employees = 'Employees';
   ICONS.advances = '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M17 11h5M19.5 8.5v5"/>';
