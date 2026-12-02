@@ -63,9 +63,9 @@ async function call(action, params = {}, quiet = false) {
   try {
     const r = await jsonp(action, params);
     if (r && r.error === 'AUTH') {
-  if (await reSso_()) return call(action, params, quiet);
-  toast(r.message || 'Session expired', false); logout(); return null;
-}
+      if (await reSso_()) return call(action, params, quiet);      // Suite ke andar: purana token mara to chupke se naya lo, logout nahi
+      toast(r.message || 'Session expired', false); cashLogout(); return null;
+    }
     if (!r || !r.ok) { if (!quiet) toast((r && r.message) || 'Something went wrong', false); return r || null; }
     return r;
   } catch (e) {
@@ -518,6 +518,7 @@ async function doRegister() {
   }
 }
 
+/* Suite ke andar token expire/revoke ho gaya ho to Suite token se naya Owner session (ek baar, 5 sec guard) */
 async function reSso_() {
   let t = '';
   try { if (window.parent !== window) t = sessionStorage.getItem('suite_token') || ''; } catch (e) {}
@@ -629,7 +630,7 @@ function showLogin() {
   showIdStep();
 }
 
-function logout() {
+function cashLogout() {
   if (S.token) jsonp('logout').catch(() => {});        // server stops accepting this token
   S.token = null; S.me = null; S.f = {}; S.badge = undefined;
   MEMO.clear();
@@ -1758,7 +1759,7 @@ $('#pinEye').onclick = () => {
   $('#pinEye').classList.toggle('on', show);
   i.focus(); drawPin();
 };
-$('#logoutBtn').onclick = logout;
+$('#logoutBtn').onclick = cashLogout;
 $('#refreshBtn').onclick = () => { markStale(); refreshView(); refreshBadge(); };
 document.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeModal(); });
 document.addEventListener('keydown', e => {
