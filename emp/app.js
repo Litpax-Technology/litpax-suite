@@ -215,6 +215,16 @@
           (tk ? '<div class="card" style="margin-top:12px"><div class="tbl-wrap"><table><thead><tr><th>Ticket</th><th>Customer</th><th>Status</th><th>Priority</th></tr></thead><tbody>' + tk + '</tbody></table></div></div>' : ''));
       }
 
+      var pl = d.plt;
+      if (pl && !pl.unavailable && pl.linked) {
+        var ps = (pl.stations || []).map(function (x) { return '<tr><td>' + esc(x.station) + '</td><td class="r">' + esc(x.scans) + '</td></tr>'; }).join('');
+        var pr = (pl.recent || []).map(function (x) { return '<tr><td>' + esc(x.time) + '</td><td class="mono">' + esc(x.pack) + '</td><td>' + esc(x.station) + '</td></tr>'; }).join('');
+        h += section('Production (PLT)', '<div class="grid">' + kpi('Today · scans', pl.today.scans) + kpi('Today · packs', pl.today.packs) + kpi('7 days · scans', pl.week.scans) +
+          kpi('This month · scans', pl.month.scans, 'ok') + kpi('This month · packs', pl.month.packs) + '</div>' +
+          '<div class="two" style="margin-top:12px"><div class="card"><div class="tbl-wrap"><table><thead><tr><th>Station (month)</th><th class="r">Scans</th></tr></thead><tbody>' + (ps || '<tr><td colspan="2" class="empty">Is mahine koi scan nahi</td></tr>') + '</tbody></table></div></div>' +
+          '<div class="card"><div class="tbl-wrap"><table><thead><tr><th>When</th><th>Pack</th><th>Station</th></tr></thead><tbody>' + (pr || '<tr><td colspan="3" class="empty">Koi scan nahi</td></tr>') + '</tbody></table></div></div></div>');
+      }
+
       var t = d.tasks;
       if (t && !t.unavailable) {
         h += section('Company Tasks', '<div class="grid">' + kpi('Open', t.open || 0) + kpi('Overdue', t.overdue || 0, t.overdue ? 'bad' : '') +
