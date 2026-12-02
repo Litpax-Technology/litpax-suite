@@ -64,6 +64,7 @@ async function call(action, params = {}, quiet = false) {
     const r = await jsonp(action, params);
     if (r && r.error === 'AUTH') {
       if (await reSso_()) return call(action, params, quiet);      // Suite ke andar: purana token mara to chupke se naya lo, logout nahi
+      console.warn('[Cash] AUTH error on', action, r);
       toast(r.message || 'Session expired', false); cashLogout(); return null;
     }
     if (!r || !r.ok) { if (!quiet) toast((r && r.message) || 'Something went wrong', false); return r || null; }
@@ -535,10 +536,12 @@ async function reSso_() {
 /* Suite token → server check (ERP suiteMe) → Owner session; fail ho to normal PIN screen */
 async function suiteSso_(tok) {
   let r = null;
-  try { r = await jsonp('suiteLogin', { suiteToken: tok }); } catch (e) {}
+  let why = '';
+  try { r = await jsonp('suiteLogin', { suiteToken: tok }); } catch (e) { why = String(e && e.message || e); }
   if (!r || !r.ok) {
+    console.warn('[Cash SSO] fail', why, r);
     showLogin();
-    if (r && r.message) $('#loginErr').textContent = r.message;
+    $('#loginErr').textContent = (r && r.message) || ('Suite se connect nahi hua (' + (why || 'no response') + ')');
     return;
   }
   S.token = r.token; S.me = { name: r.name, role: r.role };
