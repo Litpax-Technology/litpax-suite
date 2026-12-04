@@ -98,7 +98,20 @@
   <div id="toastWrap" class="toast-wrap"></div>
 
   <script src="../config.js"></script>
-  <script src="app.js?v=stf4"></script>
+  <!-- SOMS: core pehle, phir modules — purane app.js jaisa hi order (order mat badlo) -->
+  <script src="core.js?v=e1"></script>
+  <script src="modules/dashboard/dashboard.js?v=e1"></script>
+  <script src="modules/orders/orders.js?v=e1"></script>
+  <script src="modules/receiving/receiving.js?v=e1"></script>
+  <script src="modules/inward/inward.js?v=e1"></script>
+  <script src="modules/followups/followups.js?v=e1"></script>
+  <script src="modules/vendors/vendors.js?v=e1"></script>
+  <script src="modules/masters/masters.js?v=e1"></script>
+  <script src="modules/imspo/imspo.js?v=e1"></script>
+  <script src="modules/transport/transport.js?v=e1"></script>
+  <script src="modules/diary/diary.js?v=e1"></script>
+  <script src="boot.js?v=e1"></script>
+  <script src="modules/staff/staff.js?v=e1"></script>
 <script src="../suite-bridge.js"></script>
 </body>
 </html>
