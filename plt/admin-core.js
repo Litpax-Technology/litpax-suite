@@ -19,7 +19,13 @@ state = {
 function staffRoles() { return state.roles && state.roles.length ? state.roles : (CONFIG.STAFF_ROLES || []); }
 
 function pltRole() { try { return sessionStorage.getItem('plt_role') || ''; } catch (e) { return ''; } }
-function allowedTabs() { return (CONFIG.OFFICE_TABS || {})[pltRole()] || ['dashboard']; }
+/** Org Setup ke module ticks (Suite login par sessionStorage 'suite_mods'). null = set nahi → purana menu */
+function suiteOrgMods(app) { try { const m = JSON.parse(sessionStorage.getItem('suite_mods') || 'null'); return m && Array.isArray(m[app]) ? m[app] : null; } catch (e) { return null; } }
+function allowedTabs() {
+  const org = pltRole() !== 'Admin' ? suiteOrgMods('PLT') : null;
+  if (org && org.length) return org;
+  return (CONFIG.OFFICE_TABS || {})[pltRole()] || ['dashboard'];
+}
 function tabAllowed(t) { return allowedTabs().indexOf(t) !== -1; }
 function breakGapMs() { return (CONFIG.BREAK_GAP_MINUTES || 30) * 60000; }
 

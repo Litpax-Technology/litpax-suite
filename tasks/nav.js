@@ -5,10 +5,23 @@
    Navigation
    ================================================================= */
 function buildNav() {
-  $('#nav').innerHTML = NAV.filter(n => n.roles.includes(S.me.role) && !n.hide).map(n => n.sec
+  $('#nav').innerHTML = NAV.filter(n => n.roles.includes(S.me.role) && !n.hide && tasksOrgOk(n)).map(n => n.sec
     ? `<div class="nav-sec">${esc(n.sec)}</div>`
     : `<a class="nav-item" data-id="${n.id}" href="#${n.id}">${IC[n.id]}<span>${esc(S.me.role === 'Member' && n.memberLabel ? n.memberLabel : n.label)}</span>
        ${n.id === 'approvals' ? '<span class="nav-badge hidden">0</span>' : ''}</a>`).join('');
+}
+
+/** Org Setup ke module ticks (Suite login par sessionStorage 'suite_mods'). null = set nahi → purana menu */
+function suiteOrgMods(app) { try { const m = JSON.parse(sessionStorage.getItem('suite_mods') || 'null'); return m && Array.isArray(m[app]) ? m[app] : null; } catch (e) { return null; } }
+function tasksOrgOk(n) {                                   // section heading ya Admin ya Org set nahi → purana
+  const org = S.me && S.me.role !== 'Admin' ? suiteOrgMods('TASKS') : null;
+  return !org || !n.id || org.indexOf(n.id) !== -1 || (n.id === 'board' && org.indexOf('tasks') !== -1);
+}
+function tasksLanding(landing) {
+  const l = NAV.find(x => x.id === landing);
+  if (l && tasksOrgOk(l)) return landing;
+  const f = NAV.find(x => x.id && !x.hide && x.roles.includes(S.me.role) && tasksOrgOk(x));
+  return f ? f.id : landing;
 }
 
 const VIEWS = {
@@ -21,7 +34,7 @@ function route() {
   const landing = isMgr() ? 'home' : 'my';               // Admin/Manager start on Home, Members on My Tasks
   let id = location.hash.replace('#', '') || landing;
   const n = NAV.find(x => x.id === id);
-  if (!n || !n.roles.includes(S.me.role)) id = landing;
+  if (!n || !n.roles.includes(S.me.role) || !tasksOrgOk(n)) id = tasksLanding(landing);
   S.view = id;
   const navId = id === 'board' ? 'my' : id;              // Board lives under My Tasks
   $$('#nav .nav-item').forEach(a => a.classList.toggle('active', a.dataset.id === navId));

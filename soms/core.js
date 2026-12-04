@@ -202,7 +202,9 @@ const ROLE_VIEWS = {
   Purchase:  ['dashboard','orders','inward','receiving','followups','vendors','masters','imspo','transport','tracking','freight'],
   Transport: ['transport','tracking','freight']
 };
-function allowedViews(){ const r=State.user&&State.user.Role; return ROLE_VIEWS[r] || ROLE_VIEWS.Admin; }
+/** Org Setup ke module ticks (Suite login par sessionStorage 'suite_mods'). null = set nahi → purana menu */
+function suiteOrgMods(app) { try { const m = JSON.parse(sessionStorage.getItem('suite_mods') || 'null'); return m && Array.isArray(m[app]) ? m[app] : null; } catch (e) { return null; } }
+function allowedViews(){ const r=State.user&&State.user.Role; const org = r !== 'Admin' ? suiteOrgMods('SOMS') : null; return org || ROLE_VIEWS[r] || ROLE_VIEWS.Admin; }
 function applyRoleNav(){
   const allow=allowedViews();
   $$('.nav-item').forEach(n=> n.style.display = allow.includes(n.dataset.view)?'':'none');

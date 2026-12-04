@@ -123,16 +123,25 @@ function showApp() {
   document.getElementById('app-shell').style.display = 'flex';
   applyRoleUI();
   const role = ROLES[_currentRole];
-  showPage(role ? role.homePage : 'dashboard');
+  const pages = role ? imsPages(role) : [];
+  showPage(role ? (pages.includes(role.homePage) ? role.homePage : (pages[0] || role.homePage)) : 'dashboard');
   staffBoot();   // team ke log hain to "Who is working?"
+}
+
+/** Org Setup ke module ticks (Suite login par sessionStorage 'suite_mods'). null = set nahi → purana menu */
+function suiteOrgMods(app) { try { const m = JSON.parse(sessionStorage.getItem('suite_mods') || 'null'); return m && Array.isArray(m[app]) ? m[app] : null; } catch (e) { return null; } }
+function imsPages(role) {
+  const org = _currentRole !== 'admin' ? suiteOrgMods('IMS') : null;
+  return org ? org.filter(p => p !== 'settings') : role.pages;
 }
 
 function applyRoleUI() {
   const role = ROLES[_currentRole];
   if (!role) return;
+  const pages = imsPages(role);
   document.querySelectorAll('.ni[data-page]').forEach(ni => {
     const page = ni.getAttribute('data-page');
-    ni.style.display = role.pages.includes(page) ? 'flex' : 'none';
+    ni.style.display = pages.includes(page) ? 'flex' : 'none';
   });
   document.querySelectorAll('.ng').forEach(ng => {
     const items = ng.querySelectorAll('.ni[data-page]');
