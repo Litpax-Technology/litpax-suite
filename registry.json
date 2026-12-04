@@ -1,0 +1,455 @@
+{
+  "_note": "Suite ke saare apps aur modules ki EK list. GAS ki OrgResolve.gs (ORGR_MODULES / ORGR_DEFAULTS) se same rakho — tools/check.js dono ko milata hai jab GAS repo me aayegi. Naya module = yahan ek entry + modules/<dir>/ folder.",
+  "version": 1,
+  "apps": {
+    "ERP": {
+      "label": "Opportunities",
+      "folder": "erp",
+      "noTeam": false,
+      "teams": {
+        "Sales": [
+          "orders",
+          "pendingorders",
+          "completedorders",
+          "customers",
+          "mydashboard",
+          "leads",
+          "leaddash"
+        ],
+        "Accounts": [
+          "accounts"
+        ],
+        "Production": [
+          "production",
+          "deliverychallan"
+        ],
+        "CRM": [
+          "crm",
+          "orders",
+          "pendingorders",
+          "completedorders"
+        ],
+        "Dispatch": [
+          "dispatch"
+        ]
+      },
+      "modules": [
+        {
+          "key": "leads",
+          "label": "Leads"
+        },
+        {
+          "key": "leaddash",
+          "label": "Lead Dashboard"
+        },
+        {
+          "key": "mydashboard",
+          "label": "My Dashboard"
+        },
+        {
+          "key": "orders",
+          "label": "Orders"
+        },
+        {
+          "key": "pendingorders",
+          "label": "Pending Orders"
+        },
+        {
+          "key": "completedorders",
+          "label": "Completed Orders"
+        },
+        {
+          "key": "ordertracking",
+          "label": "Order Tracking"
+        },
+        {
+          "key": "crm",
+          "label": "CRM"
+        },
+        {
+          "key": "production",
+          "label": "Production"
+        },
+        {
+          "key": "deliverychallan",
+          "label": "Delivery Challan"
+        },
+        {
+          "key": "materialprod",
+          "label": "Material vs Production"
+        },
+        {
+          "key": "dispatch",
+          "label": "Dispatch"
+        },
+        {
+          "key": "accounts",
+          "label": "Accounts"
+        },
+        {
+          "key": "customers",
+          "label": "Customers"
+        },
+        {
+          "key": "products",
+          "label": "Products"
+        },
+        {
+          "key": "suppliers",
+          "label": "Suppliers"
+        }
+      ]
+    },
+    "IMS": {
+      "label": "Inventory",
+      "folder": "ims",
+      "noTeam": false,
+      "teams": {
+        "System Incharge": [
+          "dashboard",
+          "stock",
+          "items",
+          "inward",
+          "outward",
+          "dispatch",
+          "received",
+          "indent",
+          "wip",
+          "bom",
+          "adc",
+          "ledger",
+          "opening",
+          "closing",
+          "reorder"
+        ]
+      },
+      "modules": [
+        {
+          "key": "dashboard",
+          "label": "Dashboard"
+        },
+        {
+          "key": "stock",
+          "label": "Stock"
+        },
+        {
+          "key": "items",
+          "label": "Items"
+        },
+        {
+          "key": "inward",
+          "label": "Inward"
+        },
+        {
+          "key": "outward",
+          "label": "Outward"
+        },
+        {
+          "key": "dispatch",
+          "label": "Dispatch"
+        },
+        {
+          "key": "received",
+          "label": "Received"
+        },
+        {
+          "key": "indent",
+          "label": "Indent"
+        },
+        {
+          "key": "wip",
+          "label": "WIP"
+        },
+        {
+          "key": "bom",
+          "label": "BOM"
+        },
+        {
+          "key": "adc",
+          "label": "ADC"
+        },
+        {
+          "key": "ledger",
+          "label": "Ledger"
+        },
+        {
+          "key": "opening",
+          "label": "Opening"
+        },
+        {
+          "key": "closing",
+          "label": "Closing"
+        },
+        {
+          "key": "reorder",
+          "label": "Reorder"
+        }
+      ]
+    },
+    "SOMS": {
+      "label": "Purchase",
+      "folder": "soms",
+      "noTeam": false,
+      "teams": {
+        "Purchase": [
+          "dashboard",
+          "orders",
+          "imspo",
+          "vendors",
+          "receiving",
+          "inward",
+          "followups",
+          "tracking",
+          "masters"
+        ],
+        "Transport": [
+          "dashboard",
+          "transport",
+          "freight",
+          "tracking"
+        ]
+      },
+      "modules": [
+        {
+          "key": "dashboard",
+          "label": "Dashboard"
+        },
+        {
+          "key": "orders",
+          "label": "Orders"
+        },
+        {
+          "key": "imspo",
+          "label": "IMS PO"
+        },
+        {
+          "key": "vendors",
+          "label": "Vendors"
+        },
+        {
+          "key": "receiving",
+          "label": "Receiving"
+        },
+        {
+          "key": "inward",
+          "label": "Inward"
+        },
+        {
+          "key": "followups",
+          "label": "Follow-ups"
+        },
+        {
+          "key": "tracking",
+          "label": "Tracking"
+        },
+        {
+          "key": "transport",
+          "label": "Transport"
+        },
+        {
+          "key": "freight",
+          "label": "Freight"
+        },
+        {
+          "key": "masters",
+          "label": "Masters"
+        }
+      ]
+    },
+    "SERVICE": {
+      "label": "Service Hub",
+      "folder": "service",
+      "noTeam": false,
+      "teams": {
+        "Attendant": [
+          "newTicket",
+          "tickets",
+          "tracker",
+          "records"
+        ],
+        "Service": [
+          "tickets",
+          "tracker",
+          "dispatch",
+          "records",
+          "replace",
+          "batteryexchange"
+        ],
+        "Repair": [
+          "board",
+          "dispatch",
+          "records",
+          "batteryexchange"
+        ]
+      },
+      "modules": [
+        {
+          "key": "newTicket",
+          "label": "New Ticket"
+        },
+        {
+          "key": "tickets",
+          "label": "Tickets"
+        },
+        {
+          "key": "board",
+          "label": "Repair Board"
+        },
+        {
+          "key": "dispatch",
+          "label": "Dispatch"
+        },
+        {
+          "key": "tracker",
+          "label": "Tracker"
+        },
+        {
+          "key": "records",
+          "label": "Records"
+        },
+        {
+          "key": "replace",
+          "label": "Replacement"
+        },
+        {
+          "key": "batteryexchange",
+          "label": "Battery Exchange"
+        }
+      ]
+    },
+    "CASH": {
+      "label": "Cash",
+      "folder": "cash",
+      "noTeam": true,
+      "teams": {},
+      "modules": [
+        {
+          "key": "mycash",
+          "label": "My Cash"
+        },
+        {
+          "key": "ledger",
+          "label": "Ledger"
+        },
+        {
+          "key": "advances",
+          "label": "Employee Advances"
+        },
+        {
+          "key": "tickets",
+          "label": "Field Tickets"
+        },
+        {
+          "key": "scrap",
+          "label": "Scrap Khata"
+        }
+      ]
+    },
+    "TASKS": {
+      "label": "Tasks",
+      "folder": "tasks",
+      "noTeam": false,
+      "teams": {
+        "Member": [
+          "my",
+          "checklist",
+          "board",
+          "approvals",
+          "meeting"
+        ],
+        "Manager": [
+          "home",
+          "my",
+          "checklist",
+          "board",
+          "tasks",
+          "approvals",
+          "meeting",
+          "templates",
+          "clsetup",
+          "projects"
+        ]
+      },
+      "modules": [
+        {
+          "key": "home",
+          "label": "Home"
+        },
+        {
+          "key": "my",
+          "label": "My Tasks"
+        },
+        {
+          "key": "checklist",
+          "label": "Checklists"
+        },
+        {
+          "key": "board",
+          "label": "Board"
+        },
+        {
+          "key": "tasks",
+          "label": "All Tasks"
+        },
+        {
+          "key": "approvals",
+          "label": "Approvals"
+        },
+        {
+          "key": "meeting",
+          "label": "Weekly Review"
+        },
+        {
+          "key": "templates",
+          "label": "Recurring Tasks"
+        },
+        {
+          "key": "clsetup",
+          "label": "Checklist Setup"
+        },
+        {
+          "key": "projects",
+          "label": "Projects"
+        }
+      ]
+    },
+    "PLT": {
+      "label": "Battery Production",
+      "folder": "plt",
+      "noTeam": false,
+      "teams": {
+        "Supervisor": [
+          "dashboard",
+          "employees",
+          "labels",
+          "manual"
+        ],
+        "Dispatch": [
+          "dashboard"
+        ]
+      },
+      "modules": [
+        {
+          "key": "dashboard",
+          "label": "Batteries"
+        },
+        {
+          "key": "employees",
+          "label": "Employees"
+        },
+        {
+          "key": "labels",
+          "label": "Battery Labels"
+        },
+        {
+          "key": "manual",
+          "label": "Manual Entry"
+        },
+        {
+          "key": "cards",
+          "label": "Print Cards"
+        }
+      ]
+    }
+  }
+}
