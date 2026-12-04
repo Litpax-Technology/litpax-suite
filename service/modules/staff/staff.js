@@ -59,7 +59,7 @@ function staffPick() {
     '<h2 id="spTitle">Who is working?</h2><p class="sp-sub">Pick your name, then enter your PIN.</p>' +
     (L.length ? '<div class="sp-grid">' + L.map(s => '<button type="button" class="sp-card" data-id="' + esc(s.id) + '" onclick="staffPin(this.dataset.id)">' +
       '<span class="sp-ini">' + esc(initials(s.name)) + '</span><b>' + esc(s.name) + '</b><small>' + esc(s.id) + '</small></button>').join('') + '</div>'
-      : '<div class="empty">No active people in this team. Ask the admin to add them in Masters → Staff.</div>') +
+      : '<div class="empty">No active people in this team. Ask the admin to add them in Suite → Org Setup.</div>') +
     '<div id="spPin"></div>' +
     '<div style="margin-top:16px;text-align:right"><button type="button" class="btn btn-ghost" onclick="logout()">Sign out</button></div></div>';
   ov.classList.add('show');
@@ -102,7 +102,7 @@ const whoTag = (name, empty) => name ? '<span class="who" title="Assigned to ' +
 
 function assignTicketOpen(id) {
   const t = (CUR && CUR.ticket && CUR.ticket['Ticket ID'] === id) ? CUR.ticket : (TK.find(x => x['Ticket ID'] === id) || { 'Ticket ID': id });
-  if (!staffOf('service').length) return toast('⚠️ No Service staff yet — admin adds them in Masters → Staff');
+  if (!staffOf('service').length) return toast('⚠️ No Service staff yet — admin adds them in Suite → Org Setup');
   modalOpen('👤 Assign ' + id,
     '<div class="muted-sm" style="margin:0 0 14px">' + esc([t['Company Name'], t['Complaint']].filter(Boolean).join(' · ')) +
       (t['Assigned To'] ? '<br>Now with <b>' + esc(t['Assigned To']) + '</b>' : '') + '</div>' +
@@ -146,6 +146,7 @@ async function boardAssign(itemId, empId, sel) {
 
 /* ---------- admin: Masters → Staff ---------- */
 function staffCard() {
+  return '';                                                 // Masters → Staff hataya — Staff ab Suite → Org Setup (role + login/PIN) aur Suite → Settings → Staff (Inactive, Sales Name) se
   if (!can('admin')) return '';
   const L = STF.list.slice().sort((a, b) => (a.role + a.name).localeCompare(b.role + b.name));
   return '<div class="card mst-card stf-card"><div class="card-head"><span>👥 Staff <b class="count">' + L.filter(s => s.active !== false).length + '</b></span>' +

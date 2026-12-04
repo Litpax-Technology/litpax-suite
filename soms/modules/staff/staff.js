@@ -113,6 +113,7 @@ function staffPanelHTML(){
     </div></div>`;
 }
 function staffPanelMount(){
+  return;                                                   // Masters → Staff hataya — Staff ab Suite → Org Setup (role + login/PIN) aur Suite → Settings → Staff (Inactive, Sales Name) se
   if (!State.user || State.user.Role !== 'Admin') return;
   const root = $('#viewRoot'); if (!root) return;
   root.insertAdjacentHTML('afterbegin', staffPanelHTML());

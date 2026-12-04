@@ -39,10 +39,7 @@ function stfFoot() {
     el.innerHTML = `<span class="stf-av">${stfEsc(stfIni(m.name))}</span><span class="stf-who"><b>${stfEsc(m.name)}</b><small>${stfEsc(m.team || '')} · ${stfEsc(m.id)}</small></span>
       <button type="button" onclick="staffSwitch()">Switch</button>`;
     el.style.display = 'flex';
-  } else if (_currentRole === 'admin') {
-    el.innerHTML = `<button type="button" class="stf-admin" onclick="staffAdminOpen()">👥 Staff &amp; PINs</button>`;
-    el.style.display = 'flex';
-  } else el.style.display = 'none';
+  } else el.style.display = 'none';                        // Admin ka "Staff & PINs" hataya — Staff ab Suite → Org Setup (role + login/PIN) aur Suite → Settings → Staff (Inactive, Sales Name) se
   const rl = document.getElementById('logout-role-label');
   if (rl && m) rl.textContent = m.name;
 }
