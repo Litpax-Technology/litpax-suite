@@ -1573,8 +1573,8 @@
    * ============================================================= */
   var ORG = { d: null, q: '', f: 'all', sel: {}, st: null, stErr: '' };
   var ORG_APPS = ['ERP', 'IMS', 'SOMS', 'SERVICE'];                       // Staff PIN system sirf in 4 ka hai, isko mat badlo
-var ORG_ACC_APPS = ORG_APPS.concat(['CASH', 'TASKS']);                  // Org Setup me access/modules in sab ke
-var ORG_APP_TXT = { ERP: 'Opportunities', IMS: 'Inventory', SOMS: 'Purchase', SERVICE: 'Service Hub', CASH: 'Cash', TASKS: 'Tasks' };
+  var ORG_ACC_APPS = ORG_APPS.concat(['CASH', 'TASKS', 'PLT']);                  // Org Setup me access/modules in sab ke
+  var ORG_APP_TXT = { ERP: 'Opportunities', IMS: 'Inventory', SOMS: 'Purchase', SERVICE: 'Service Hub', CASH: 'Cash', TASKS: 'Tasks', PLT: 'Battery Production' };
   /** EMP GAS (POST JSON). api() "VALIDATION" jaisa code dikhata hai, isliye yahan message seedha nikalte hain. */
   function orgCall(action, data) {
     var url = SUITE.EMP_URL;
