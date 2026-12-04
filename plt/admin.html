@@ -34,7 +34,15 @@
 
 <script src="../config.js"></script>
 <script src="common.js"></script>
-<script src="admin.js"></script>
+<!-- PLT: core pehle, phir modules — purane admin.js jaisa hi order (order mat badlo) -->
+<script src="admin-core.js?v=e1"></script>
+<script src="modules/dashboard/dashboard.js?v=e1"></script>
+<script src="modules/employees/employees.js?v=e1"></script>
+<script src="modules/setup/setup.js?v=e1"></script>
+<script src="modules/cards/cards.js?v=e1"></script>
+<script src="modules/labels/labels.js?v=e1"></script>
+<script src="modules/manual/manual.js?v=e1"></script>
+<script src="admin-boot.js?v=e1"></script>
 <script src="../suite-bridge.js"></script>
 </body>
 </html>
