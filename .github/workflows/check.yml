@@ -1,0 +1,18 @@
+# Har push / pull request par tools/check.js chalta hai.
+# Laal = koi galti (syntax, missing file, chhooti paste line…) — merge se pehle theek karo.
+name: Suite check
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: node tools/check.js
