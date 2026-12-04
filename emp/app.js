@@ -149,8 +149,15 @@
   $('#outBtn').addEventListener('click', function () { signOut(); });
   function go(t) {
     S.tab = t; mark();
-    var m = $('#main'); m.onclick = function (e) { var b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); }; m.classList.toggle('wide', t === 'tasks'); m.innerHTML = SKEL;
+    var m = $('#main'); m.onclick = function (e) { var ob = e.target.closest('[data-openapp]'); if (ob) return openApp(ob.dataset.openapp, ob); var b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); }; m.classList.toggle('wide', t === 'tasks'); m.innerHTML = SKEL;
     ({ home: viewHome, tasks: viewTasks, request: viewRequest, mine: viewMine, inbox: viewInbox, access: viewAccess, team: viewTeam })[t](m);
+  }
+  /** My Space → Suite me bina dobara login ke (2-min signed token) */
+  function openApp(app, btn) {
+    btn.disabled = true;
+    call('suiteHandoff').then(function (r) {
+      location.href = '../index.html?emp=' + encodeURIComponent(r.handoff) + '&app=' + encodeURIComponent(app);
+    }).catch(function (e) { btn.disabled = false; toast(e.message || 'Nahi khul paya', true); });
   }
   function fail(m, e) { m.innerHTML = '<div class="card empty">' + esc(e.message) + '</div>'; }
 
@@ -173,8 +180,60 @@
         (own ? '<button class="btn sm" data-go="request" type="button">Request advance</button>' : '') + '</div>';
       if (d.org && d.org.role) h += '<div class="card" style="padding:12px 16px;margin:0 0 12px"><div class="req-m">Where I work</div><div style="font-weight:600;margin-top:2px">' +
         esc(d.org.role) + (d.org.dept ? ' <span style="font-weight:400;opacity:.7">· ' + esc(d.org.dept) + '</span>' : '') + '</div></div>';
+      var APPN = { ERP: 'ERP', IMS: 'Inventory (IMS)', SOMS: 'Store orders (SOMS)', SERVICE: 'Service Hub' };
+      if (own && d.apps && !d.apps.unavailable && d.apps.length) h += '<div class="card" style="padding:12px 16px;margin:0 0 12px"><div class="req-m">Meri apps</div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">' +
+        d.apps.map(function (a) { return '<button class="btn sm" type="button" data-openapp="' + esc(a.app) + '">' + esc(APPN[a.app] || a.app) + ' · ' + esc(a.team) + ' →</button>'; }).join('') + '</div></div>';
       var op = own && (d.requests || []).filter(function (r) { return /^(Pending|Approved)/.test(r.status); })[0];
       if (op) h += '<button class="strip" data-go="mine" type="button"><b>' + money(op.amount) + '</b> advance request · ' + chipFor(op.status) + '<span class="go">Dekho →</span></button>';
+
+      var sl = d.sales;
+      if (sl && !sl.unavailable && sl.team) {
+        var sr = (sl.recent || []).map(function (x) {
+          return '<tr><td class="mono">' + esc(x.id) + '</td><td>' + esc(String(x.date).slice(0, 10)) + '</td><td>' + esc(x.customer) + '</td><td class="r">' + money(x.value) + '</td><td>' + chipFor(x.status) + '</td></tr>';
+        }).join('');
+        h += section('ERP · ' + sl.team + ' (' + sl.salesName + ')', '<div class="grid">' + kpi('My orders', sl.orders) + kpi('Open orders', sl.open, sl.open ? 'warn' : '') +
+          kpi('This month', sl.monthOrders + ' · ' + money(sl.monthValue)) + kpi('Total value', money(sl.value)) + '</div>' +
+          '<div class="card" style="margin-top:12px"><div class="tbl-wrap"><table><thead><tr><th>Order</th><th>Date</th><th>Customer</th><th class="r">Value</th><th>Status</th></tr></thead><tbody>' + (sr || '<tr><td colspan="5" class="empty">Is naam pe koi order nahi mila — Sales Name check karo</td></tr>') + '</tbody></table></div></div>');
+      }
+      var w = d.work;
+      if (w && !w.unavailable && (w.month || (w.recent || []).length)) {
+        var apps = Object.keys(w.byApp || {}).sort(function (x, y) { return w.byApp[y] - w.byApp[x]; }).map(function (k) { return '<span class="chip">' + esc(k) + ' · ' + esc(w.byApp[k]) + '</span>'; }).join(' ');
+        var wr = (w.recent || []).map(function (x) {
+          return '<tr><td>' + esc(String(x.time).slice(5, 16)) + '</td><td>' + esc(x.app) + '</td><td>' + esc([x.action, x.record, x.party].filter(Boolean).join(' · ')) + '</td><td class="r">' + (x.amount !== '' ? money(x.amount) : '') + '</td></tr>';
+        }).join('');
+        h += section('My work in Suite', '<div class="grid">' + kpi('Today', w.today || 0) + kpi('This week', w.week || 0) + kpi('This month', w.month || 0, 'ok') + '</div>' +
+          (apps ? '<div style="margin:10px 0 0">' + apps + '</div>' : '') +
+          '<div class="card" style="margin-top:12px"><div class="tbl-wrap"><table><thead><tr><th>When</th><th>App</th><th>What</th><th class="r">Amount</th></tr></thead><tbody>' + (wr || '<tr><td colspan="4" class="empty">Abhi kuch nahi</td></tr>') + '</tbody></table></div></div>');
+      }
+      var cs = d.cash;
+      if (cs && !cs.unavailable && (cs.openEntries || cs.pending || cs.monthSpent || (cs.tickets && cs.tickets.open))) {
+        var tk = (cs.tickets && cs.tickets.list || []).map(function (x) {
+          return '<tr><td class="mono">' + esc(x.id) + '</td><td>' + esc(x.customer) + '</td><td>' + chipFor(x.status) + '</td><td>' + esc(x.priority) + '</td></tr>';
+        }).join('');
+        h += section('Cash & field tickets', '<div class="grid">' + kpi(cs.net < 0 ? 'Company owes me' : 'Cash in hand', money(Math.abs(cs.net)), cs.net < 0 ? 'warn' : '') +
+          kpi('Waiting for Owner', cs.pending || 0, cs.pending ? 'warn' : '') + kpi('Spent this month', money(cs.monthSpent)) + kpi('Open tickets', (cs.tickets && cs.tickets.open) || 0) + '</div>' +
+          (tk ? '<div class="card" style="margin-top:12px"><div class="tbl-wrap"><table><thead><tr><th>Ticket</th><th>Customer</th><th>Status</th><th>Priority</th></tr></thead><tbody>' + tk + '</tbody></table></div></div>' : ''));
+      }
+
+      var kp = d.kpa;
+      if (kp && !kp.unavailable && kp.configured) {
+        var kr = (kp.items || []).map(function (x) {
+          var bar = x.pct === null ? '<span class="muted">data nahi</span>' : '<div style="background:#e9ecef;border-radius:6px;height:8px;min-width:90px"><div style="width:' + x.pct + '%;height:8px;border-radius:6px;background:' + (x.pct >= 80 ? '#2e7d32' : x.pct >= 50 ? '#f9a825' : '#c62828') + '"></div></div>';
+          return '<tr><td>' + esc(x.name) + '</td><td class="r">' + (x.achieved === null ? '—' : esc(x.achieved)) + ' / ' + esc(x.target) + '</td><td>' + bar + '</td><td class="r">' + (x.pct === null ? '—' : esc(x.pct) + '%') + '</td><td class="r">' + esc(x.weight) + '</td></tr>';
+        }).join('');
+        h += section('My Scorecard · ' + esc(kp.month), '<div class="grid">' + kpi('Overall score', kp.score === null ? '—' : kp.score + '%', kp.score === null ? '' : kp.score >= 80 ? 'ok' : kp.score >= 50 ? 'warn' : 'bad') + '</div>' +
+          '<div class="card" style="margin-top:12px"><div class="tbl-wrap"><table><thead><tr><th>KPA</th><th class="r">Achieved / Target</th><th>Progress</th><th class="r">%</th><th class="r">Weight</th></tr></thead><tbody>' + kr + '</tbody></table></div></div>');
+      }
+
+      var pl = d.plt;
+      if (pl && !pl.unavailable && pl.linked) {
+        var ps = (pl.stations || []).map(function (x) { return '<tr><td>' + esc(x.station) + '</td><td class="r">' + esc(x.scans) + '</td></tr>'; }).join('');
+        var pr = (pl.recent || []).map(function (x) { return '<tr><td>' + esc(x.time) + '</td><td class="mono">' + esc(x.pack) + '</td><td>' + esc(x.station) + '</td></tr>'; }).join('');
+        h += section('Production (PLT)', '<div class="grid">' + kpi('Today · scans', pl.today.scans) + kpi('Today · packs', pl.today.packs) + kpi('7 days · scans', pl.week.scans) +
+          kpi('This month · scans', pl.month.scans, 'ok') + kpi('This month · packs', pl.month.packs) + '</div>' +
+          '<div class="two" style="margin-top:12px"><div class="card"><div class="tbl-wrap"><table><thead><tr><th>Station (month)</th><th class="r">Scans</th></tr></thead><tbody>' + (ps || '<tr><td colspan="2" class="empty">Is mahine koi scan nahi</td></tr>') + '</tbody></table></div></div>' +
+          '<div class="card"><div class="tbl-wrap"><table><thead><tr><th>When</th><th>Pack</th><th>Station</th></tr></thead><tbody>' + (pr || '<tr><td colspan="3" class="empty">Koi scan nahi</td></tr>') + '</tbody></table></div></div></div>');
+      }
 
       var t = d.tasks;
       if (t && !t.unavailable) {
