@@ -150,11 +150,23 @@
   <div id="toast" class="toast"></div>
 
   <script src="../config.js"></script>
-  <script src="app.js"></script>
-  <!-- modules (each adds its own tab) -->
-  <script src="modules/scrap.js"></script>
-  <script src="modules/advances.js"></script>
-  <script src="modules/tickets.js"></script>
+  <!-- core: helpers, API, login, menu -->
+  <script src="core.js"></script>
+  <script src="forms.js"></script>
+  <!-- screens (har module apne folder me) -->
+  <script src="modules/dashboard/dashboard.js"></script>
+  <script src="modules/approvals/approvals.js"></script>
+  <script src="modules/mycash/mycash.js"></script>
+  <script src="modules/vouchers/vouchers.js"></script>
+  <script src="modules/expenses/expenses.js"></script>
+  <script src="modules/ledger/ledger.js"></script>
+  <script src="modules/settings/settings.js"></script>
+  <!-- add-on modules (har ek apna tab khud jodta hai) -->
+  <script src="modules/scrap/scrap.js"></script>
+  <script src="modules/advances/advances.js"></script>
+  <script src="modules/tickets/tickets.js"></script>
+  <!-- start: sab load hone ke baad -->
+  <script src="boot.js"></script>
   <script src="../suite-bridge.js"></script>
 </body>
 </html>
