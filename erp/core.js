@@ -27,8 +27,10 @@ const roleAccess = {
   CRM:        ['crm','orders','pendingorders','completedorders'],
   Dispatch:   ['dispatch']
 };
+// Org Setup ke module ticks (Suite login par aate hain). Set hon to wahi menu, warna purana roleAccess. Admin ko hamesha sab.
+const ORG_ERP = (() => { try { const m = JSON.parse(sessionStorage.getItem('suite_mods') || 'null'); return m && Array.isArray(m.ERP) ? m.ERP : null; } catch (e) { return null; } })();
 (function applyRole(){
-  const allowed = roleAccess[user.role] || roleAccess['Admin'];
+  const allowed = (user.role !== 'Admin' && ORG_ERP) ? ORG_ERP : (roleAccess[user.role] || roleAccess['Admin']);
 
   document.querySelectorAll('.nav-item[id^="nav-"]').forEach(el => {
     const mod = el.id.replace('nav-','');
