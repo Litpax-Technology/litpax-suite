@@ -20,10 +20,10 @@ document.getElementById('userAv').textContent = (user.name || 'U')[0].toUpperCas
 
 // Role access
 const roleAccess = {
-    Admin:      ['leads','ordertracking','orders','pendingorders','completedorders','crm','production','batteryexchange','dispatch','accounts','customers','products','suppliers','users','materialprod'],
-  Sales:      ['orders','pendingorders','completedorders','customers','mydashboard','batteryexchange','leads','leaddash'],
+    Admin:      ['leads','ordertracking','orders','pendingorders','completedorders','crm','production','dispatch','accounts','customers','products','suppliers','users','materialprod'],
+  Sales:      ['orders','pendingorders','completedorders','customers','mydashboard','leads','leaddash'],
   Accounts:   ['accounts'],
-  Production: ['production','batteryexchange','deliverychallan'],
+  Production: ['production','deliverychallan'],
   CRM:        ['crm','orders','pendingorders','completedorders'],
   Dispatch:   ['dispatch']
 };
@@ -97,7 +97,6 @@ const pageMeta = {
   orders:{title:'Sales Orders',sub:'Manage all customer orders'},
   crm:{title:'CRM Tracker',sub:'Order lifecycle tracking'},
     production:{title:'Production',sub:'Production status & updates'},
-  batteryexchange:{title:'Advance Battery Replacement',sub:'Warranty battery exchange tracking'},
   dispatch:{title:'Dispatch',sub:'Dispatch queue & delivery tracking'},
   deliverychallan:{title:'Delivery Challan',sub:'Generate & track delivery challans'},
   mydashboard:{title:'My Dashboard',sub:'Your orders & production updates'},
@@ -110,12 +109,7 @@ const pageMeta = {
 };
 
 function nav(id, el) {
-    // Advance Replacement ab Service Hub me (apni GAS). Suite ke andar wahi tab khulta hai
-  if (id === 'batteryexchange' && window.parent !== window) {
-    try { window.parent.postMessage({ source: 'litpax-suite', type: 'open-replace' }, location.origin); } catch (e) {}
-    return;
-  }
-  if (id === 'batteryexchange') { const f = document.querySelector('#page-batteryexchange iframe'); if (f && !f.getAttribute('src')) f.src = f.dataset.src; }
+  // Advance Battery Replacement ab sirf Service Hub me (Replacement tab) — ERP me nahi
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   document.getElementById('page-' + id).classList.add('active');
