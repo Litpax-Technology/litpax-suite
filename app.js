@@ -1572,7 +1572,9 @@
    * Yahan jo role set hota hai wahi Tasks (checklists), PLT aur My Space use karte hain.
    * ============================================================= */
   var ORG = { d: null, q: '', f: 'all', sel: {}, st: null, stErr: '' };
-  var ORG_APPS = ['ERP', 'IMS', 'SOMS', 'SERVICE'], ORG_APP_TXT = { ERP: 'Opportunities', IMS: 'Inventory', SOMS: 'Purchase', SERVICE: 'Service Hub' };
+  var ORG_APPS = ['ERP', 'IMS', 'SOMS', 'SERVICE'];                       // Staff PIN system sirf in 4 ka hai, isko mat badlo
+var ORG_ACC_APPS = ORG_APPS.concat(['CASH', 'TASKS']);                  // Org Setup me access/modules in sab ke
+var ORG_APP_TXT = { ERP: 'Opportunities', IMS: 'Inventory', SOMS: 'Purchase', SERVICE: 'Service Hub', CASH: 'Cash', TASKS: 'Tasks' };
   /** EMP GAS (POST JSON). api() "VALIDATION" jaisa code dikhata hai, isliye yahan message seedha nikalte hain. */
   function orgCall(action, data) {
     var url = SUITE.EMP_URL;
@@ -1704,14 +1706,42 @@
     if (e.roleId && orgHasAcc(e.roleId)) return '<button class="btn btn-sm btn-primary" data-elogin="' + esc(e.id) + '">Set up login</button>';
     return '<span class="muted">—</span>';
   }
+
+    /** Ek app ke modules ka checkbox box. Ticks = is role/dept ka apna override; reset = team default par wapas. */
+  function orgModBox(a, id, team) {
+    var list = (ORG.d.modules || {})[a] || [];
+    if (!list.length) return '';
+    var own = ((ORG.d.modAccess || {})[id] || {})[a];                       // undefined = override nahi
+    var dflt = (((ORG.d.modDefaults || {})[a] || {})[team]) || [];
+    var on = own === undefined ? dflt : (own === '-' ? [] : String(own).split(','));
+    return '<div class="hint" style="margin:8px 0 4px">Modules ' + (own === undefined ? '(team default)' : '(custom)') + '</div>' +
+      '<div id="orgMod' + a + '" data-own="' + (own === undefined ? '' : '1') + '" style="display:flex;flex-wrap:wrap;gap:4px 12px">' +
+      list.map(function (m) {
+        return '<label style="display:flex;align-items:center;gap:4px;font-size:12px"><input type="checkbox" data-modk="' + esc(m.k) + '" data-modapp="' + a + '"' + (on.indexOf(m.k) !== -1 ? ' checked' : '') + '> ' + esc(m.l) + '</label>';
+      }).join('') + '</div>' +
+      '<button type="button" class="btn btn-sm" style="margin-top:6px" data-modreset="' + a + '" data-modid="' + esc(id) + '">Reset to team default</button>';
+  }
+  /** Sirf wahi apps save jinke ticks badle (data-dirty) — baaki ko chhedta nahi */
+  function orgSaveMods(id) {
+    var chain = Promise.resolve(), idKey = id.charAt(0) === 'D' ? 'deptId' : 'roleId';
+    ORG_ACC_APPS.forEach(function (a) {
+      var box = $('#orgMod' + a); if (!box || box.dataset.dirty !== '1') return;
+      var ks = $$('input[data-modk]', box).filter(function (c) { return c.checked; }).map(function (c) { return c.dataset.modk; });
+      var pl = { modules: ks.length ? ks.join(',') : '-', app: a }; pl[idKey] = id;
+      chain = chain.then(function () { return orgCall('orgSaveModules', pl); });
+    });
+    return chain;
+  }
+  
   function orgAccessForm(id) {
     var isD = id.charAt(0) === 'D', r = isD ? ORG.d.departments.filter(function (x) { return x.id === id; })[0] : ORG.d.roles.filter(function (x) { return x.id === id; })[0];
     var rid = id, ac = orgOwnAcc(id), inh = isD ? {} : orgOwnAcc(r.deptId), T = (ORG.st && ORG.st.teams) || {};
     $('#orgAccess').innerHTML = '<div class="card"><div class="card-h"><div><div class="card-t">App access for ' + (isD ? 'department' : 'role') + ' "' + esc(r.name) + '"</div>' +
       '<div class="card-s">Teams come from Settings → Staff. ' + (isD ? 'Everyone in this department gets these app teams. A role can override one app.' : 'Blank = same as the department. Fill only to override.') + '</div></div></div><div class="card-b">' +
-      '<div class="grid g2">' + ORG_APPS.map(function (a) {
+      '<div class="grid g2">' + ORG_ACC_APPS.map(function (a) {
         return '<div class="field"><label class="lbl" for="orgAcc' + a + '">' + esc(ORG_APP_TXT[a]) + ' team</label><select id="orgAcc' + a + '" data-accapp="' + a + '"><option value="">' + (isD ? '— no access —' : (inh[a] ? '— same as department (' + esc(inh[a]) + ') —' : '— no access —')) + '</option>' +
-          (T[a] || []).map(function (t) { return '<option' + (ac[a] === t ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></div>';
+          (T[a] || ORG.d.teams[a] || []).map(function (t) { return '<option' + (ac[a] === t ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select>' +
+          orgModBox(a, id, ac[a] || '') + '</div>';
       }).join('') + '</div><div class="row" style="margin-top:12px"><button class="btn btn-primary btn-sm" data-accsave="' + esc(rid) + '">Save access</button> ' +
       '<button class="btn btn-sm" data-acccancel="1">Cancel</button></div></div></div>';
     $('#orgAccess').scrollIntoView && $('#orgAccess').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -1748,16 +1778,24 @@
     if (ds.rdel) { var r3 = role(ds.rdel); if (!confirm('Delete role "' + r3.name + '"? If a checklist uses it, close it instead.')) return; orgRun('orgDelete', { kind: 'role', id: r3.id }, 'Deleted'); return; }
     if (ds.racc) { orgAccessForm(ds.racc); return; }
     if (ds.dacc) { orgAccessForm(ds.dacc); return; }
-    if (ds.acccancel) { $('#orgAccess').innerHTML = ''; return; }
+        if (ds.acccancel) { $('#orgAccess').innerHTML = ''; return; }
+    if (ds.modreset) {
+      if (!confirm('Reset ' + ORG_APP_TXT[ds.modreset] + ' modules to team default?')) return;
+      var pr = { app: ds.modreset, reset: 1 }; pr[ds.modid.charAt(0) === 'D' ? 'deptId' : 'roleId'] = ds.modid;
+      orgCall('orgSaveModules', pr).then(function () { return orgCall('orgGet'); })
+        .then(function (dd) { ORG.d = dd; orgAccessForm(ds.modid); toast('Reset to team default', 'ok'); })
+        .catch(function (e) { toast(e.message, 'bad'); });
+      return;
+    }
     if (ds.accsave) {
       var rid0 = ds.accsave, isD0 = rid0.charAt(0) === 'D', teams = {};
       function affected() { return ORG.d.employees.filter(function (e) {
         var r = ORG.d.roles.filter(function (x) { return x.id === e.roleId; })[0];
         return r && (isD0 ? r.deptId === rid0 : r.id === rid0) && orgStaffOf(e.id); }); }
       var oldBy = {}; affected().forEach(function (e) { oldBy[e.id] = orgAccOf(e.roleId); });
-      ORG_APPS.forEach(function (a) { teams[a] = $('#orgAcc' + a).value; });
+      ORG_ACC_APPS.forEach(function (a) { teams[a] = $('#orgAcc' + a).value; });
       var pl = { teams: teams }; pl[isD0 ? 'deptId' : 'roleId'] = rid0;
-      orgRun('orgSaveAccess', pl, 'Access saved').then(function (okk) {
+      orgSaveMods(rid0).then(function () { return orgRun('orgSaveAccess', pl, 'Access saved'); }).then(function (okk) {
         if (!okk) return;
         var holders = affected();
         if (!holders.length || !confirm('Apply this to ' + holders.length + ' employee(s) who already have a login?')) return;
@@ -1792,6 +1830,18 @@
     if (ds.erole !== undefined && ds.erole !== '') {
       var e1 = orgEmpOf(ds.erole), om = {}; om[ds.erole] = e1 ? e1.roleId : '';
       orgRun('orgSetEmpRole', { emp: ds.erole, roleId: t.value }, 'Role saved').then(function (okk) { if (okk) return orgAfterRole([ds.erole], t.value, om); });
+      return;
+    }
+// BEFORE
+    if (ds.rmove) { var r = ORG.d.roles.filter(
+// AFTER
+    if (ds.modk !== undefined) { var bx = $('#orgMod' + ds.modapp); if (bx) { bx.dataset.dirty = '1'; bx.dataset.own = '1'; } return; }
+    if (ds.accapp) {                                                 // team badli aur modules custom nahi → naye team ka default tick karo
+      var bx2 = $('#orgMod' + ds.accapp);
+      if (bx2 && bx2.dataset.own !== '1') {
+        var dd2 = (((ORG.d.modDefaults || {})[ds.accapp] || {})[t.value]) || [];
+        $$('input[data-modk]', bx2).forEach(function (c) { c.checked = dd2.indexOf(c.dataset.modk) !== -1; });
+      }
       return;
     }
     if (ds.rmove) { var r = ORG.d.roles.filter(function (x) { return x.id === ds.rmove; })[0]; orgRun('orgSaveRole', { id: r.id, deptId: t.value, name: r.name, active: r.active }, function (res) { return 'Moved' + (res.moved ? ' · ' + res.moved + ' employees updated in master' : ''); }); return; }
