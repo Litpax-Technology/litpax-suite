@@ -10,7 +10,7 @@ const eIni = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => w.ch
 function eApi(p) { return new Promise(res => api(p, res)); }
 
 (async function erpStaffBoot() {
-  if (user.role === 'Admin') { erpStaffAdminLoad(); return; }
+  if (user.role === 'Admin') return;                         // Admin: staff list yahan nahi — Staff ab Suite → Org Setup (role + login/PIN) aur Suite → Settings → Staff (Inactive, Sales Name) se
   const r = await eApi({ action: 'getStaff' });
   if (!r || r.success === false) return;                     // purana server → pehle jaisa
   ESTF.list = r.staff || [];
