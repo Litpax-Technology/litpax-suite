@@ -1740,7 +1740,7 @@
       '<div class="card-s">Teams come from Settings → Staff. ' + (isD ? 'Everyone in this department gets these app teams. A role can override one app.' : 'Blank = same as the department. Fill only to override.') + '</div></div></div><div class="card-b">' +
       '<div class="grid g2">' + ORG_ACC_APPS.map(function (a) {
         return '<div class="field"><label class="lbl" for="orgAcc' + a + '">' + esc(ORG_APP_TXT[a]) + ' team</label><select id="orgAcc' + a + '" data-accapp="' + a + '"><option value="">' + (isD ? '— no access —' : (inh[a] ? '— same as department (' + esc(inh[a]) + ') —' : '— no access —')) + '</option>' +
-          (T[a] || ORG.d.teams[a] || []).map(function (t) { return '<option' + (ac[a] === t ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select>' +
+          (T[a] || (ORG.d.teams || {})[a] || []).map(function (t) { return '<option' + (ac[a] === t ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select>' +
           orgModBox(a, id, ac[a] || '') + '</div>';
       }).join('') + '</div><div class="row" style="margin-top:12px"><button class="btn btn-primary btn-sm" data-accsave="' + esc(rid) + '">Save access</button> ' +
       '<button class="btn btn-sm" data-acccancel="1">Cancel</button></div></div></div>';
@@ -1795,14 +1795,14 @@
       var oldBy = {}; affected().forEach(function (e) { oldBy[e.id] = orgAccOf(e.roleId); });
       ORG_ACC_APPS.forEach(function (a) { teams[a] = $('#orgAcc' + a).value; });
       var pl = { teams: teams }; pl[isD0 ? 'deptId' : 'roleId'] = rid0;
-      orgSaveMods(rid0).then(function () { return orgRun('orgSaveAccess', pl, 'Access saved'); }).then(function (okk) {
+      orgSaveMods(rid0).catch(function (e) { toast('Modules save nahi hue: ' + e.message, 'bad'); throw e; }).then(function () { return orgRun('orgSaveAccess', pl, 'Access saved'); }).then(function (okk) {
         if (!okk) return;
         var holders = affected();
         if (!holders.length || !confirm('Apply this to ' + holders.length + ' employee(s) who already have a login?')) return;
         var errs = [], chain = Promise.resolve();
         holders.forEach(function (e) { chain = chain.then(function () { return orgLoginSave(e.id, e.roleId, e.roleId, '', oldBy[e.id]).catch(function (x) { errs.push(e.id + ': ' + x.message); }); }); });
         chain.then(function () { toast(errs.length ? errs.join(' · ') : 'Logins updated', errs.length ? 'bad' : 'ok'); return orgLoadStaff(); }).then(function () { orgDraw(); });
-      });
+      }).catch(function () {});
       return;
     }
     if (ds.elogin) {
