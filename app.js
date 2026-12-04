@@ -1573,7 +1573,8 @@
    * ============================================================= */
   var ORG = { d: null, q: '', f: 'all', sel: {}, st: null, stErr: '' };
   var ORG_APPS = ['ERP', 'IMS', 'SOMS', 'SERVICE'];                       // Staff PIN system sirf in 4 ka hai, isko mat badlo
-  var ORG_ACC_APPS = ORG_APPS.concat(['CASH', 'TASKS', 'PLT']);                  // Org Setup me access/modules in sab ke
+  var ORG_ACC_APPS = ORG_APPS.concat(['CASH', 'TASKS', 'PLT']);
+  var ORG_NOTEAM = { CASH: 1 };                                           // in apps me alag role/team nahi — sirf module ticks                  // Org Setup me access/modules in sab ke
   var ORG_APP_TXT = { ERP: 'Opportunities', IMS: 'Inventory', SOMS: 'Purchase', SERVICE: 'Service Hub', CASH: 'Cash', TASKS: 'Tasks', PLT: 'Battery Production' };
   /** EMP GAS (POST JSON). api() "VALIDATION" jaisa code dikhata hai, isliye yahan message seedha nikalte hain. */
   function orgCall(action, data) {
@@ -1714,7 +1715,7 @@
     var own = ((ORG.d.modAccess || {})[id] || {})[a];                       // undefined = override nahi
     var dflt = (((ORG.d.modDefaults || {})[a] || {})[team]) || [];
     var on = own === undefined ? dflt : (own === '-' ? [] : String(own).split(','));
-    return '<div class="hint" style="margin:8px 0 4px">Modules ' + (own === undefined ? '(team default)' : '(custom)') + '</div>' +
+    return '<div class="hint" style="margin:8px 0 4px">Modules ' + (own === undefined ? (ORG_NOTEAM[a] ? '(not set: purana access chalega)' : '(team default)') : '(custom)') + '</div>' +
       '<div id="orgMod' + a + '" data-own="' + (own === undefined ? '' : '1') + '" style="display:flex;flex-wrap:wrap;gap:4px 12px">' +
       list.map(function (m) {
         return '<label style="display:flex;align-items:center;gap:4px;font-size:12px"><input type="checkbox" data-modk="' + esc(m.k) + '" data-modapp="' + a + '"' + (on.indexOf(m.k) !== -1 ? ' checked' : '') + '> ' + esc(m.l) + '</label>';
@@ -1739,6 +1740,7 @@
     $('#orgAccess').innerHTML = '<div class="card"><div class="card-h"><div><div class="card-t">App access for ' + (isD ? 'department' : 'role') + ' "' + esc(r.name) + '"</div>' +
       '<div class="card-s">Teams come from Settings → Staff. ' + (isD ? 'Everyone in this department gets these app teams. A role can override one app.' : 'Blank = same as the department. Fill only to override.') + '</div></div></div><div class="card-b">' +
       '<div class="grid g2">' + ORG_ACC_APPS.map(function (a) {
+        if (ORG_NOTEAM[a]) return '<div class="field"><label class="lbl">' + esc(ORG_APP_TXT[a]) + '</label>' + orgModBox(a, id, '') + '</div>';   // Cash: alag role nahi, sirf ticks
         return '<div class="field"><label class="lbl" for="orgAcc' + a + '">' + esc(ORG_APP_TXT[a]) + ' team</label><select id="orgAcc' + a + '" data-accapp="' + a + '"><option value="">' + (isD ? '— no access —' : (inh[a] ? '— same as department (' + esc(inh[a]) + ') —' : '— no access —')) + '</option>' +
           (T[a] || (ORG.d.teams || {})[a] || []).map(function (t) { return '<option' + (ac[a] === t ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select>' +
           orgModBox(a, id, ac[a] || '') + '</div>';
@@ -1793,7 +1795,7 @@
         var r = ORG.d.roles.filter(function (x) { return x.id === e.roleId; })[0];
         return r && (isD0 ? r.deptId === rid0 : r.id === rid0) && orgStaffOf(e.id); }); }
       var oldBy = {}; affected().forEach(function (e) { oldBy[e.id] = orgAccOf(e.roleId); });
-      ORG_ACC_APPS.forEach(function (a) { teams[a] = $('#orgAcc' + a).value; });
+      ORG_ACC_APPS.forEach(function (a) { var el = $('#orgAcc' + a); if (el) teams[a] = el.value; });
       var pl = { teams: teams }; pl[isD0 ? 'deptId' : 'roleId'] = rid0;
       orgSaveMods(rid0).catch(function (e) { toast('Modules save nahi hue: ' + e.message, 'bad'); throw e; }).then(function () { return orgRun('orgSaveAccess', pl, 'Access saved'); }).then(function (okk) {
         if (!okk) return;
