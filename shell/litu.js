@@ -177,7 +177,7 @@
   /* ---- Kaam ki khabar: Ask Litpax se ginti (late PO, overdue ticket…) + IMS approvals. Bubble pe click → wahi sawaal chat me ---- */
   function lituNudges() {
     clearTimeout(MS.nudgeT);
-    MS.nudgeT = setTimeout(lituNudges, 4 * 60000);
+    MS.nudgeT = setTimeout(lituNudges, (+(SUITE.LITU_NUDGE_MIN) || 10) * 60000);   // har 10 min (config: LITU_NUDGE_MIN) — Ask Litpax GAS par kam bojh
     if (!MS.el || document.hidden) return;
     var items = [];
     var a = api('AGENT', 'nudges').then(function (r) { (r.items || []).forEach(function (x) { items.push(x); }); }).catch(function () {});
