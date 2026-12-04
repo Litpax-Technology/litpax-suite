@@ -1466,14 +1466,12 @@ async function viewSettings(el) {
   const f = S.f.settings = S.f.settings || { tab: 'users' };
   el.innerHTML = `<div class="tabs">
       <button class="tab ${f.tab === 'users' ? 'on' : ''}" data-tab="users">Users &amp; PINs</button>
-      <button class="tab ${f.tab === 'roles' ? 'on' : ''}" data-tab="roles">Roles</button>
       <button class="tab ${f.tab === 'lists' ? 'on' : ''}" data-tab="lists">Dropdown Lists</button>
       <button class="tab ${f.tab === 'general' ? 'on' : ''}" data-tab="general">General</button>
     </div><div id="sBody">${skel(5)}</div>`;
   $$('[data-tab]', el).forEach(t => t.onclick = () => { f.tab = t.dataset.tab; viewSettings(el); });
   const body = $('#sBody', el);
   if (f.tab === 'users') return settingsUsers(body);
-  if (f.tab === 'roles') return settingsRoles(body);
   const r = await call('configAll');
   if (!r || !r.ok) { body.innerHTML = errBox(); return bindRetry(body); }
   S.cfgRows = r.rows;
@@ -1529,18 +1527,11 @@ const PIN_ROLES = ['Owner', 'Admin', 'HR'];     // approvers: Emp ID / Login ID 
 /* Self-register request approve: role chuno (HR ho toh PIN optional — warna pehle login pe khud set karega) */
 function approveReq(p) {
   const box = dialog(`<div class="m-head"><div><div class="m-title">Approve user</div><div class="muted sm">${esc(p.Name)} · ${esc(p.EmpID)}</div></div></div>
-    <div class="form">
-      <label class="full">Role<select class="input" data-role>${opts(EMP_ROLES, 'Employee')}</select></label>
-      <label class="full hidden" data-pinrow>PIN <span class="muted sm">(optional)</span><input class="input" data-pin inputmode="numeric" maxlength="4" placeholder="Khaali chhodo — pehle login pe khud set karega" /></label>
-    </div>
+    <p class="hint">Role Suite → Org Setup se aayega. Org me Cash role set nahi hai to "Employee" milega. HR ko PIN pehle login par khud set karna hoga.</p>
     <div class="m-actions"><button class="btn btn-ghost" data-no>Cancel</button><button class="btn btn-primary btn-auto" data-yes>Approve</button></div>`);
-  const sel = $('[data-role]', box), pinRow = $('[data-pinrow]', box), pin = $('[data-pin]', box);
-  sel.onchange = () => pinRow.classList.toggle('hidden', !PIN_ROLES.includes(sel.value));
   $('[data-no]', box).onclick = closeDialog;
   $('[data-yes]', box).onclick = async e => {
-    const v = PIN_ROLES.includes(sel.value) ? pin.value.trim() : '';
-    if (v && !/^\d{4}$/.test(v)) return toast('PIN must be 4 digits', false);
-    const r = await act(e.currentTarget, 'approveUser', { empId: p.EmpID, role: sel.value, pin: v }, 'User approved');
+    const r = await act(e.currentTarget, 'approveUser', { empId: p.EmpID }, 'User approved');
     if (!r) return;
     closeDialog();
     const b = await call('bootstrap', {}, true);
