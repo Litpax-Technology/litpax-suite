@@ -11,9 +11,9 @@ window.SUITE = {
   SERVICE_URL: 'https://script.google.com/macros/s/AKfycbyayM6lxMUhOo_zvaGBsX0Er_bUnptQTzPRck1462FWrqvfpU3aDH01uzNEdBSN5ByMLw/exec',
   REPLACE_URL: 'https://script.google.com/macros/s/AKfycbzlmAfStBoRBOnNbr1rM-XZ2FRIR_D86CKpnrvJne_fHEQNKhJuPwBet7mFLbLqypdDFQ/exec',   // Litpax_Suite_Replacement GAS /exec (Advance Replacement app)
   AGENT_URL: 'https://script.google.com/macros/s/AKfycbyW9UnpzUI9fWgzryEs94CUu4CfVwUk9xQru3vORn1uekAuHi2KyppCeV2TmewTIiIP/exec',     // Litpax_Suite_AGENT GAS /exec (Ask Litpax)
-  CASH_URL:  'https://script.google.com/macros/s/AKfycbxEWbUidOIpvRLNYKqI3uLVNfOSk2ZrmH3_8L5z_p1v8gjwg4TCO2RnLfMYrjwnpOjg/exec',   // Cash Ledger GAS
+  CASH_URL:  'https://script.google.com/macros/s/AKfycbxFOrenP1ngfmqtaddx6P7hkn_VPZlbiLWCXe-lMDs4plYjBHsgDZeHCBu9M4oit34x/exec',   // Cash Ledger GAS
   TASKS_URL: 'https://script.google.com/macros/s/AKfycbyYHgQm-TI9ZmqYOS4ss-n1yB3xs93AnJAKMUu6wve74y8M0NDfcoLFERQGUOz0k7EF/exec',   // Company Tasks GAS
-  EMP_URL:   'https://script.google.com/macros/s/AKfycbzsl1QVjSMNDB63cIojXP7MvluYyFhIEo1DxenvxC0mmCxOF-5LFMapMm9-1-f1RMeT/exec',   // Employee (My Space) GAS — public /exec, access = Anyone
+  EMP_URL:   'https://script.google.com/macros/s/AKfycbw8e49J5O-uwiTcq8A99fLCEgbCNVtfI1sk0ZAiIFQSzBhhZywsnqZvC5eCeA_-MTuN/exec',   // Employee (My Space) GAS — public /exec, access = Anyone
 
   APP_NAME: 'Litpax Suite',
   TIMEOUT_MS: 45000,
