@@ -1832,9 +1832,6 @@ var ORG_APP_TXT = { ERP: 'Opportunities', IMS: 'Inventory', SOMS: 'Purchase', SE
       orgRun('orgSetEmpRole', { emp: ds.erole, roleId: t.value }, 'Role saved').then(function (okk) { if (okk) return orgAfterRole([ds.erole], t.value, om); });
       return;
     }
-// BEFORE
-    if (ds.rmove) { var r = ORG.d.roles.filter(
-// AFTER
     if (ds.modk !== undefined) { var bx = $('#orgMod' + ds.modapp); if (bx) { bx.dataset.dirty = '1'; bx.dataset.own = '1'; } return; }
     if (ds.accapp) {                                                 // team badli aur modules custom nahi → naye team ka default tick karo
       var bx2 = $('#orgMod' + ds.accapp);
