@@ -83,7 +83,7 @@
         if (isNew && !d.username) { $('#ufErr').textContent = 'Enter a username'; return; }
       }
       busy(btn, true, 'Saving…');
-      api('ERP', 'suiteSaveUser', d)
+      authApi('suiteSaveUser', d)
         .then(function () { toast('Saved. Changes apply at the user\'s next sign-in.', 'ok'); VIEWS.settings(); })
         .catch(function (e) { $('#ufErr').textContent = e.message; busy(btn, false); });
     };
