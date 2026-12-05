@@ -143,6 +143,8 @@
       sessionStorage.setItem('suite_token', d.token);
       if (d.viaEmp) { sessionStorage.setItem('via_emp', '1'); sessionStorage.setItem('via_emp_go', d.viaEmp); } else { sessionStorage.removeItem('via_emp'); sessionStorage.removeItem('via_emp_go'); }
       STAFF_KEYS.forEach(function (k) { sessionStorage.removeItem(k); });
+      sessionStorage.removeItem('emp_shell');                                    // Suite login → Employee mode khatam
+      if (!d.viaEmp) { sessionStorage.removeItem('emp_token'); sessionStorage.removeItem('emp_user'); }   // pichhle employee ka My Space na khule
       if (d.staff) sessionStorage.setItem('suite_staff', JSON.stringify(d.staff));
       if (d.sessions && d.sessions.erp_staff) sessionStorage.setItem('erp_staff', JSON.stringify(d.sessions.erp_staff));
     } catch (e) {}

@@ -61,6 +61,7 @@
       if (e.data.type === 'open-replace') openReplace();   // ERP → Service Hub → Advance Replacement
       if (e.data.type === 'open-record') openRecordX(e.data.rtype, e.data.id);   // kisi bhi app ka linked record
       if (e.data.type === 'nav') onAppNav(e);     // app ke pages → common sidebar
+      if (e.data.type === 'go-app' && e.data.app) go('m-' + String(e.data.app));   // My Space ka "Cash Ledger →" button
       // Service Hub ka session (idle) khatam → Suite ke token se chupchaap naya, warna poora sign out
       if (e.data.type === 'svc-relogin') {
                 Promise.all([svcSso(), repCheck()]).then(repOnly).then(function () {
@@ -89,6 +90,7 @@
     }
     var tok = '';
     try { tok = sessionStorage.getItem('suite_token') || ''; } catch (e) {}
+    if (!tok && empShellOn()) return empStart();              // My Space (Emp ID + PIN) se aaya → Employee mode
     if (!tok) { svcClear(); return showLogin(); }
     S.token = tok;
     authApi('suiteMe').then(function (d) { return Promise.all([svcRole() && svcRole() !== 'replace' ? Promise.resolve() : svcSso(), repCheck(), orgMods(), cfgLoad()]).then(repOnly).then(function () { start(d); }); })

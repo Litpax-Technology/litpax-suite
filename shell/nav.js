@@ -3,6 +3,7 @@
 
   /* ---------------- NAV ---------------- */
   function navItems() {
+    if (S.emp) return empNavItems();                          // Employee mode (My Space login): sirf apne apps
     var u = S.user, s = S.sessions, M = APPNAMES, items = [];
     // Dashboard (sirf Admin) — sabse upar; login ke baad yahi khulta hai
     if (u.roles.indexOf('Admin') !== -1) {
@@ -164,7 +165,7 @@
       var f = S.frames[n.mod];
       if (!f) {
         f = document.createElement('iframe');
-        f.src = SUITE.MODULES[n.mod].path;
+        empFrameSrc(f, n.mod);                                 // Employee mode me Tasks / Cash pehle handoff lete hain
         f.title = n.label;
         $('#frames').appendChild(f);
         S.frames[n.mod] = f;
@@ -180,7 +181,7 @@
   function reloadCurrent() {
     var n = navItems().filter(function (x) { return x.id === S.view; })[0];
     if (!n) return;
-    if (n.mod && S.frames[n.mod]) S.frames[n.mod].src = SUITE.MODULES[n.mod].path;
+    if (n.mod && S.frames[n.mod]) empFrameSrc(S.frames[n.mod], n.mod);
     else if (!n.mod) VIEWS[n.id]();
   }
 

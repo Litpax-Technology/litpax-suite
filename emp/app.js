@@ -4,6 +4,8 @@
   var CFG = window.CONFIG || {};
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var inSuite = window.parent !== window;
+  var inShell = false;   // Suite shell ke andar (Employee mode) — parent = Suite ka index, My Space page nahi
+  try { inShell = inSuite && !/\/emp\//.test(window.parent.location.pathname); } catch (e) {}
   var SKEL = '<div class="skel"><i></i><i></i><i></i></div>';
   var S = { token: '', mode: '', user: null, tab: '', dash: null, inbox: null, canInbox: false };
 
@@ -54,6 +56,7 @@
     if (inSuite) document.body.classList.add('in-suite');
     var et = sessionStorage.getItem('emp_token'), eu = null;
     try { eu = JSON.parse(sessionStorage.getItem('emp_user') || 'null'); } catch (e) {}
+    if (et && eu && !inSuite) return toShell();               // akela khola + login hai → Suite shell me
     if (et && eu) { S.token = et; S.user = eu; S.mode = 'emp'; return enter(); }
     if (inSuite && sessionStorage.getItem('suite_token')) { S.mode = 'staff'; return enter(); }
     showLogin();
@@ -67,7 +70,7 @@
   function signOut(silent) {
     ['emp_token', 'emp_user'].forEach(function (k) { sessionStorage.removeItem(k); });
     S.token = ''; S.user = null; S.dash = null; S.inbox = null; S.canInbox = false;
-    if (S.mode === 'staff') { try { window.parent.postMessage({ source: 'litpax-suite', type: 'logout' }, location.origin); } catch (e) {} return; }
+    if (S.mode === 'staff' || inShell) { try { window.parent.postMessage({ source: 'litpax-suite', type: 'logout' }, location.origin); } catch (e) {} return; }
     showLogin();
   }
 
@@ -112,7 +115,16 @@
     S.token = d.token; S.user = d.user; S.mode = 'emp';
     try { sessionStorage.setItem('emp_token', d.token); sessionStorage.setItem('emp_user', JSON.stringify(d.user)); } catch (e) {}
     ['pin', 'pin1', 'pin2', 'verify'].forEach(function (i) { $('#' + i).value = ''; });
+    if (!inSuite) return toShell();
     enter();
+  }
+  /** Employee ka ghar ab Suite shell hai (ek sidebar: My Space · Tasks · Cash Ledger) */
+  function toShell() {
+    try {
+      sessionStorage.setItem('emp_shell', '1');
+      ['suite_token', 'via_emp', 'via_emp_go', 'suite_staff', 'erp_staff', 'suite_mods'].forEach(function (k) { sessionStorage.removeItem(k); });   // pichhla Suite login nahi — ab ye employee
+    } catch (e) {}
+    location.href = '../index.html#m-me';
   }
 
   /* ---------- shell ---------- */
@@ -126,13 +138,13 @@
     var u = S.user || {};
     $('#hello').textContent = 'Hi, ' + (u.name || 'Employee');
     $('#whoSub').textContent = ['Emp ' + u.empId, u.designation, u.department].filter(Boolean).join(' · ');
-    $('#outBtn').classList.remove('hidden');
-    tabs(['home', 'tasks', 'cash', 'request', 'mine'], 'home');
+    $('#outBtn').classList.toggle('hidden', inShell);
+    tabs(inShell ? ['home', 'request', 'mine'] : ['home', 'tasks', 'cash', 'request', 'mine'], 'home');
     api_probe();
   }
   function api_probe() {   // agar ye employee approver bhi hai to Inbox tab jodo
     call('listRequests', { status: 'Pending' }).then(function (d) {
-      S.canInbox = true; S.inbox = d; tabs(['home', 'tasks', 'cash', 'request', 'mine', 'inbox'], S.tab || 'home', true);
+      S.canInbox = true; S.inbox = d; tabs(inShell ? ['home', 'request', 'mine', 'inbox'] : ['home', 'tasks', 'cash', 'request', 'mine', 'inbox'], S.tab || 'home', true);
     }).catch(function () {});
   }
   var TAB_L = { home: 'Dashboard', request: 'Request Advance', mine: 'My Requests', inbox: 'Inbox', access: 'Employee Access', team: 'Team', tasks: 'Tasks', cash: 'Cash Ledger' };
@@ -148,6 +160,7 @@
   $('#tabs').addEventListener('click', function (e) { var b = e.target.closest('.tab'); if (b) go(b.dataset.t); });
   $('#outBtn').addEventListener('click', function () { signOut(); });
   function go(t) {
+    if (inShell && (t === 'tasks' || t === 'cash')) { try { window.parent.postMessage({ source: 'litpax-suite', type: 'go-app', app: t }, location.origin); } catch (e) {} return; }
     S.tab = t; mark();
     var m = $('#main'); m.onclick = function (e) { var ob = e.target.closest('[data-openapp]'); if (ob) return openApp(ob.dataset.openapp, ob); var b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); }; m.classList.toggle('wide', t === 'tasks' || t === 'cash'); m.innerHTML = SKEL;
     ({ home: viewHome, tasks: viewTasks, cash: viewCash, request: viewRequest, mine: viewMine, inbox: viewInbox, access: viewAccess, team: viewTeam })[t](m);
@@ -156,7 +169,7 @@
   function openApp(app, btn) {
     btn.disabled = true;
     call('suiteHandoff').then(function (r) {
-      location.href = '../index.html?emp=' + encodeURIComponent(r.handoff) + '&app=' + encodeURIComponent(app);
+      (inShell ? window.top : window).location.href = new URL('../index.html?emp=' + encodeURIComponent(r.handoff) + '&app=' + encodeURIComponent(app), location.href).href;
     }).catch(function (e) { btn.disabled = false; toast(e.message || 'Nahi khul paya', true); });
   }
   function fail(m, e) { m.innerHTML = '<div class="card empty">' + esc(e.message) + '</div>'; }

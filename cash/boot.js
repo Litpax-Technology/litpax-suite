@@ -39,7 +39,7 @@ document.addEventListener('DOMContentLoaded', function init() {
   const sess = store.get('session');
   // My Space ke andar (Employee login): Emp ID se seedha apna Cash Ledger
   let empTok = '';
-  try { if (window.parent !== window && /\/emp\//.test(window.parent.location.pathname)) empTok = sessionStorage.getItem('cash_handoff') || ''; sessionStorage.removeItem('cash_handoff'); } catch (e) {}
+  try { if (window.parent !== window) empTok = sessionStorage.getItem('cash_handoff') || ''; sessionStorage.removeItem('cash_handoff'); } catch (e) {}   // My Space ya Suite (Employee mode) ke andar
   if (empTok) return empSso_(empTok);
   // Litpax Suite ke andar (Admin login): PIN ke bina seedha Owner
   let suiteTok = '';
