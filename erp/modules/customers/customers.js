@@ -23,7 +23,8 @@ function ensureCustPipeline() {
 
 function loadCustomers() {
   ensureCustPipeline();
-  accEnsure(() => { accListTools(); if (custFilter === 'vendors' || accIsAdmin()) renderCustomers(); });   // Accounts: + Add → naya account, Admin: Duplicates + Vendors
+  accEnsure(accListTools);   // Accounts: + Add → naya account, Admin: Duplicates
+  if (accIsAdmin()) loadVendorAccounts();   // Admin: 🏭 Vendors (getCustomers me vendors nahi aate → acctList)
   const isSales = user.role === 'Sales' && user.salesName;
   document.getElementById('custTable').innerHTML = '<tr><td colspan="12"><div class="loading"><div class="spin"></div> Loading...</div></td></tr>';
   api({ action: 'getCustomerInsights', salesName: isSales ? user.salesName : '' }, r => {
@@ -40,7 +41,7 @@ function renderCustomers() {
   const esc = v => String(v == null ? '' : v).replace(/[<>&"]/g, c => ({ '<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;' }[c]));
   // Customer lists me sirf customers. Vendors (Type = Vendor) sirf Admin ke "Vendors" filter me
   const all = allCustInsights.filter(c => !(c.cust && accVendorOnly(c.cust.Type)));
-  const vendors = accIsAdmin() ? custCache.filter(c => accIsVendor(c.Type)) : [];
+  const vendors = accIsAdmin() ? vendorAccs : [];
   setText('cfc-vendors', vendors.length);
   if (custFilter === 'vendors' && !accIsAdmin()) custFilter = 'regular';
   if (custFilter === 'vendors') return renderVendorAccounts(vendors);
@@ -93,24 +94,39 @@ function renderCustomers() {
     </tr>`;
   }).join('');
 }
-// Admin → Accounts → 🏭 Vendors (Purchase ke vendors bhi yahi hain)
+// Admin → Accounts → 🏭 Vendors (Purchase ke vendors bhi yahi hain) · data: ERP acctList (customers + vendors)
+let vendorAccs = [];
+function loadVendorAccounts() {
+  api({ action: 'acctList' }, r => {
+    vendorAccs = (r && r.success && r.data) ? r.data.filter(a => accIsVendor(a.Type)) : [];
+    setText('cfc-vendors', vendorAccs.length);
+    if (custFilter === 'vendors') renderCustomers();
+  });
+}
 function renderVendorAccounts(list) {
   const esc = v => String(v == null ? '' : v).replace(/[<>&"]/g, c => ({ '<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;' }[c]));
   document.querySelectorAll('.cust-f-btn').forEach(b => b.classList.remove('btn-primary'));
   document.getElementById('cf-vendors')?.classList.add('btn-primary');
   const q = (document.getElementById('custSearch')?.value || '').trim().toLowerCase();
-  const phoneOf = c => c.Phone || ((Array.isArray(c.contacts) && (c.contacts.find(x => x.Primary === 'Yes') || c.contacts[0])) || {}).Phone || '';
-  let data = list.filter(c => !q || [c.CompanyName, c.City, phoneOf(c), c.Category, c.CustomerID].some(v => String(v || '').toLowerCase().includes(q)));
-  data.sort((a, b) => String(a.CompanyName || '').localeCompare(String(b.CompanyName || '')));
+  const ph = a => (a.primary && a.primary.phone) || '';
+  let data = list.filter(a => !q || [a['Account Name'], a.City, ph(a), a.Category, a['Account ID']].some(v => String(v || '').toLowerCase().includes(q)));
+  data.sort((a, b) => String(a['Account Name'] || '').localeCompare(String(b['Account Name'] || '')));
   const tbl = document.getElementById('custTable');
   if (!data.length) { tbl.innerHTML = '<tr><td colspan="12"><div class="empty"><div class="empty-ico">🏭</div><div class="empty-txt">No vendors</div></div></td></tr>'; return; }
-  tbl.innerHTML = data.map(c => `<tr>
-      <td class="td-bold">${custLink(c.CompanyName, phoneOf(c), c.CustomerID)}<div class="acc-types acc-types-sm">${accTypeBadges(c.Type)} <span class="c360-muted">${esc(c.CustomerID)}</span></div></td>
-      <td>${esc(c.City) || '—'}</td>
-      <td>${esc(phoneOf(c)) || '—'}</td>
-      <td colspan="8">${esc(c.Category) || ''}</td>
-      <td>${esc(c.Status) || ''}</td>
-    </tr>`).join('');
+  tbl.innerHTML = data.map(a => {
+    const s = a.stats || {};
+    return `<tr>
+      <td class="td-bold">${custLink(a['Account Name'], ph(a), a['Account ID'])}<div class="acc-types acc-types-sm">${accTypeBadges(a.Type)} <span class="c360-muted">${esc(a['Account ID'])}</span></div></td>
+      <td>${esc(a.City) || '—'}</td>
+      <td>${esc(ph(a)) || '—'}</td>
+      <td>${esc(a.Category) || '—'}</td>
+      <td style="text-align:right;font-weight:600;">${s.pos || 0} PO</td>
+      <td style="text-align:right;font-weight:600;color:var(--accent);">${s.poValue ? '₹' + fmt(s.poValue) : '—'}</td>
+      <td>${esc(s.lastPo) || '—'}</td>
+      <td colspan="4">${esc(a['Payment Terms']) || ''}</td>
+      <td>${esc(a.Status) || ''}</td>
+    </tr>`;
+  }).join('');
 }
 function submitCust() {
   api({ action:'addCustomer', CompanyName:document.getElementById('c-name').value, ContactPerson:document.getElementById('c-contact').value, Phone:document.getElementById('c-phone').value, GSTIN:document.getElementById('c-gst').value, City:document.getElementById('c-city').value, CreditDays:document.getElementById('c-credit').value, 'Added By': user.salesName || user.name || '' }, r => {
