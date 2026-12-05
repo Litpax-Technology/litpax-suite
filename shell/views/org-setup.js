@@ -10,16 +10,25 @@
   var ORG_ACC_APPS = ORG_APPS.concat(['CASH', 'TASKS', 'PLT']);
   var ORG_NOTEAM = { CASH: 1 };                                           // in apps me alag role/team nahi — sirf module ticks                  // Org Setup me access/modules in sab ke
   var ORG_APP_TXT = { ERP: 'Opportunities', IMS: 'Inventory', SOMS: 'Purchase', SERVICE: 'Service Hub', CASH: 'Cash', TASKS: 'Tasks', PLT: 'Battery Production' };
-  /** EMP GAS (POST JSON). api() "VALIDATION" jaisa code dikhata hai, isliye yahan message seedha nikalte hain. */
+  /** Org Setup → pehle Litpax_Suite_Core, wo na mile / purana ho (Unknown action) to EMP GAS (backup). POST JSON.
+   *  api() "VALIDATION" jaisa code dikhata hai, isliye yahan message seedha nikalte hain. */
+  function orgPost(url, body) {
+    return fetch(url, { method: 'POST', body: JSON.stringify(body), redirect: 'follow' }).then(function (r) { return r.text(); })
+      .then(function (t) { try { return JSON.parse(t); } catch (e) { throw { fallback: true }; } }, function () { throw { fallback: true }; })
+      .then(function (j) { if (j && j.success === false && /^Unknown action/.test(j.message || '')) throw { fallback: true }; return j; });
+  }
   function orgCall(action, data) {
-    var url = SUITE.EMP_URL;
-    if (!url || /^PASTE_/.test(url)) return Promise.reject(new Error('EMP_URL is not set in config.js'));
     var body = Object.assign({ action: action, token: S.token }, data || {});
-    return fetch(url, { method: 'POST', body: JSON.stringify(body), redirect: 'follow' }).then(function (r) { return r.text(); }).then(function (t) {
-      var j; try { j = JSON.parse(t); } catch (e) { throw new Error('EMP did not respond correctly. Check EMP_URL in config.js.'); }
+    var core = SUITE.CORE_URL, emp = SUITE.EMP_URL;
+    var viaEmp = function () {
+      if (!emp || /^PASTE_/.test(emp)) return Promise.reject(new Error('EMP_URL is not set in config.js'));
+      return orgPost(emp, body).catch(function (e) { throw new Error(e && e.fallback ? 'Org Setup server did not respond. Check your connection.' : (e && e.message) || 'Request failed'); });
+    };
+    var p = core ? orgPost(core, body).catch(function (e) { if (e && e.fallback) return viaEmp(); throw e; }) : viaEmp();
+    return p.then(function (j) {
       if (j && j.ok === false) { if (j.error === 'LOGIN') signOut(); throw new Error(j.message || j.error || 'Request failed'); }
       return j;
-    }, function () { throw new Error('Network error. Check your connection.'); });
+    });
   }
   function orgRun(action, data, msg) {
     return orgCall(action, data).then(function (r) {

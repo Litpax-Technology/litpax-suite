@@ -149,17 +149,21 @@
     return Promise.all([svcSso(), repCheck(), orgMods()]).then(repOnly).then(function () { start(d); });   // Service Hub + Advance Replacement bhi isi login se
   }
   
-  /** Org Setup ke module ticks (EMP GAS) → sessionStorage 'suite_mods' = { ERP:[...], IMS:[...] }.
+  /** Org Setup ke module ticks (Core, backup EMP GAS) → sessionStorage 'suite_mods' = { ERP:[...], IMS:[...] }.
    *  Sirf wahi apps aate hain jinke ticks Org Setup me save hain; baaki app apna purana menu chalate hain.
    *  Fail ho / EMP_URL na ho → kuch nahi (login kabhi nahi rukta, signOut nahi hota). */
   function orgMods() {
     try { sessionStorage.removeItem('suite_mods'); } catch (e) {}
-    var url = SUITE.EMP_URL;
-    if (!url || /^PASTE_/.test(url) || !S.token) return Promise.resolve();
+    if (!S.token) return Promise.resolve();
     var st = null; try { st = JSON.parse(sessionStorage.getItem('suite_staff') || 'null'); } catch (e) {}
     var body = { action: 'orgMyModules', token: S.token, emp: (st && st.id) || '' };
-    return fetch(url, { method: 'POST', body: JSON.stringify(body), redirect: 'follow' }).then(function (r) { return r.json(); })
-      .then(function (j) { if (j && j.ok && j.modules && Object.keys(j.modules).length) sessionStorage.setItem('suite_mods', JSON.stringify(j.modules)); })
+    var post = function (url) {
+      if (!url || /^PASTE_/.test(url)) return Promise.reject(new Error('no url'));
+      return fetch(url, { method: 'POST', body: JSON.stringify(body), redirect: 'follow' }).then(function (r) { return r.json(); })
+        .then(function (j) { if (!j || !j.ok) throw new Error('bad'); return j; });
+    };
+    return post(SUITE.CORE_URL).catch(function () { return post(SUITE.EMP_URL); })   // Core pehle, EMP backup
+      .then(function (j) { if (j.modules && Object.keys(j.modules).length) sessionStorage.setItem('suite_mods', JSON.stringify(j.modules)); })
       .catch(function () {});
   }
 
