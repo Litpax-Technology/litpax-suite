@@ -82,7 +82,7 @@
     if (empTok) {                                             // My Space se aaya — Emp login hi PIN hai, dobara nahi poochna
       try { history.replaceState(null, '', location.pathname); } catch (e) {}
       S.token = '';
-      return api('ERP', 'suiteEmpLogin', { emp: empTok, app: goApp.toUpperCase() }).then(function (d) {
+      return authApi('suiteEmpLogin', { emp: empTok, app: goApp.toUpperCase() }).then(function (d) {
         d.viaEmp = goApp || 'x';
         return loggedIn(d);
       }).catch(function (e) { showLogin(); $('#loginError').textContent = e.message; });
@@ -91,7 +91,7 @@
     try { tok = sessionStorage.getItem('suite_token') || ''; } catch (e) {}
     if (!tok) { svcClear(); return showLogin(); }
     S.token = tok;
-    api('ERP', 'suiteMe').then(function (d) { return Promise.all([svcRole() && svcRole() !== 'replace' ? Promise.resolve() : svcSso(), repCheck(), orgMods()]).then(repOnly).then(function () { start(d); }); })
+    authApi('suiteMe').then(function (d) { return Promise.all([svcRole() && svcRole() !== 'replace' ? Promise.resolve() : svcSso(), repCheck(), orgMods()]).then(repOnly).then(function () { start(d); }); })
       .catch(function () { signOut(); });
   }
   document.addEventListener('DOMContentLoaded', boot);
