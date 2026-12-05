@@ -13,7 +13,7 @@ window.SUITE = {
   AGENT_URL: 'https://script.google.com/macros/s/AKfycbyW9UnpzUI9fWgzryEs94CUu4CfVwUk9xQru3vORn1uekAuHi2KyppCeV2TmewTIiIP/exec',     // Litpax_Suite_AGENT GAS /exec (Ask Litpax)
   CASH_URL:  'https://script.google.com/macros/s/AKfycbwmQDoMzG_6wEAWkn2mECiTxCahJOWqlGI_8kBPyGdyB1lx7mxNG2J1eJ25ck026-nw/exec/exec',   // Cash Ledger GAS
   TASKS_URL: 'https://script.google.com/macros/s/AKfycbyYHgQm-TI9ZmqYOS4ss-n1yB3xs93AnJAKMUu6wve74y8M0NDfcoLFERQGUOz0k7EF/exec',   // Company Tasks GAS
-  CORE_URL:  '',   // Litpax_Suite_Core GAS /exec (login). Khaali = login purane ERP se
+  CORE_URL:  'https://script.google.com/macros/s/AKfycbz9SwvuDHI6N_ClGwY182yJJzRRMMrXjlZj8osvA0Z44StAxT75bKXJ_IggTC9PYjbX4A/exec',   // Litpax_Suite_Core GAS /exec (login). Khaali = login purane ERP se
   EMP_URL:   'https://script.google.com/macros/s/AKfycbx8LraN9xeL66mJN1s3GwXIifm4ky2o8-DBqMVHwEfHVGGD-Axb1RNL4eROVD1B4kSB/exec',   // Employee (My Space) GAS — public /exec, access = Anyone
 
   APP_NAME: 'Litpax Suite',
