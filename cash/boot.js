@@ -37,6 +37,10 @@ document.addEventListener('keydown', e => {
 // start after every script (core.js + forms.js + modules/*/*.js) has loaded, so modules are in the nav
 document.addEventListener('DOMContentLoaded', function init() {
   const sess = store.get('session');
+  // My Space ke andar (Employee login): Emp ID se seedha apna Cash Ledger
+  let empTok = '';
+  try { if (window.parent !== window && /\/emp\//.test(window.parent.location.pathname)) empTok = sessionStorage.getItem('cash_handoff') || ''; sessionStorage.removeItem('cash_handoff'); } catch (e) {}
+  if (empTok) return empSso_(empTok);
   // Litpax Suite ke andar (Admin login): PIN ke bina seedha Owner
   let suiteTok = '';
   try { if (window.parent !== window) suiteTok = sessionStorage.getItem('suite_token') || ''; } catch (e) {}

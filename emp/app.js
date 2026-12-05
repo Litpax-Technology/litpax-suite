@@ -127,15 +127,15 @@
     $('#hello').textContent = 'Hi, ' + (u.name || 'Employee');
     $('#whoSub').textContent = ['Emp ' + u.empId, u.designation, u.department].filter(Boolean).join(' · ');
     $('#outBtn').classList.remove('hidden');
-    tabs(['home', 'tasks', 'request', 'mine'], 'home');
+    tabs(['home', 'tasks', 'cash', 'request', 'mine'], 'home');
     api_probe();
   }
   function api_probe() {   // agar ye employee approver bhi hai to Inbox tab jodo
     call('listRequests', { status: 'Pending' }).then(function (d) {
-      S.canInbox = true; S.inbox = d; tabs(['home', 'tasks', 'request', 'mine', 'inbox'], S.tab || 'home', true);
+      S.canInbox = true; S.inbox = d; tabs(['home', 'tasks', 'cash', 'request', 'mine', 'inbox'], S.tab || 'home', true);
     }).catch(function () {});
   }
-  var TAB_L = { home: 'Dashboard', request: 'Request Advance', mine: 'My Requests', inbox: 'Inbox', access: 'Employee Access', team: 'Team', tasks: 'Tasks' };
+  var TAB_L = { home: 'Dashboard', request: 'Request Advance', mine: 'My Requests', inbox: 'Inbox', access: 'Employee Access', team: 'Team', tasks: 'Tasks', cash: 'Cash Ledger' };
   function tabs(list, cur, keep) {
     S.tabList = list;
     $('#tabs').innerHTML = list.map(function (t) {
@@ -149,8 +149,8 @@
   $('#outBtn').addEventListener('click', function () { signOut(); });
   function go(t) {
     S.tab = t; mark();
-    var m = $('#main'); m.onclick = function (e) { var ob = e.target.closest('[data-openapp]'); if (ob) return openApp(ob.dataset.openapp, ob); var b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); }; m.classList.toggle('wide', t === 'tasks'); m.innerHTML = SKEL;
-    ({ home: viewHome, tasks: viewTasks, request: viewRequest, mine: viewMine, inbox: viewInbox, access: viewAccess, team: viewTeam })[t](m);
+    var m = $('#main'); m.onclick = function (e) { var ob = e.target.closest('[data-openapp]'); if (ob) return openApp(ob.dataset.openapp, ob); var b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); }; m.classList.toggle('wide', t === 'tasks' || t === 'cash'); m.innerHTML = SKEL;
+    ({ home: viewHome, tasks: viewTasks, cash: viewCash, request: viewRequest, mine: viewMine, inbox: viewInbox, access: viewAccess, team: viewTeam })[t](m);
   }
   /** My Space → Suite me bina dobara login ke (2-min signed token) */
   function openApp(app, btn) {
@@ -253,7 +253,7 @@
       var a = d.advance;
       if (a && !a.unavailable) {
         var tt = a.totals || {};
-        h += section('Advance', '<div class="grid">' + kpi('Taken', money(tt.taken)) + kpi('Recovered', money(tt.recovered), 'ok') + kpi('Outstanding', money(tt.outstanding), tt.outstanding ? 'warn' : '') + '</div>');
+        h += section('Advance', '<div class="grid">' + kpi('Taken', money(tt.taken)) + kpi('Recovered', money(tt.recovered), 'ok') + kpi('Outstanding', money(tt.outstanding), tt.outstanding ? 'warn' : '') + '</div>', own ? '<button class="btn sm" data-go="cash" type="button">Cash Ledger →</button>' : '');
         var ar = (a.advances || []).map(function (x) {
           return '<tr><td>' + dt(x.date) + '</td><td>' + chipFor(x.status) + '<div class="req-m">Recovered ' + money(x.recovered) + '</div></td><td class="r">' + money(x.amount) + '<div class="req-m">Due ' + money(x.outstanding) + '</div></td></tr>';
         }).join('');
@@ -273,6 +273,14 @@
     call('handoff').then(function (d) {   // chhota 5-min signed token: Tasks isse bina ID/PIN ke login karta hai
       try { sessionStorage.setItem('emp_handoff', d.handoff); } catch (e) {}
       if (S.tab === 'tasks') m.innerHTML = '<iframe class="tasks-frame" src="../tasks/index.html" title="Company Tasks"></iframe>';
+    }).catch(function (e) { fail(m, e); });
+  }
+  /* ---------- Cash Ledger (same login — Emp ID se seedha) ---------- */
+  function viewCash(m) {
+    m.innerHTML = SKEL;
+    call('handoff').then(function (d) {   // wahi 5-min handoff — Cash Ledger ise empSso se maanta hai
+      try { sessionStorage.setItem('cash_handoff', d.handoff); } catch (e) {}
+      if (S.tab === 'cash') m.innerHTML = '<iframe class="tasks-frame" src="../cash/index.html" title="Cash Ledger"></iframe>';
     }).catch(function (e) { fail(m, e); });
   }
   window.addEventListener('message', function (e) {   // Tasks ke andar Sign out → My Space se bhi sign out
