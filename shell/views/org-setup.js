@@ -6,10 +6,18 @@
    * Yahan jo role set hota hai wahi Tasks (checklists), PLT aur My Space use karte hain.
    * ============================================================= */
   var ORG = { d: null, q: '', f: 'all', sel: {}, st: null, stErr: '' };
-  var ORG_APPS = ['ERP', 'IMS', 'SOMS', 'SERVICE'];                       // Staff PIN system sirf in 4 ka hai, isko mat badlo
+  /* Apps ki list + naam server (Core → Links → Cfg_Apps) se aati hai. Ye sirf tab, jab server purana ho */
+  var ORG_APPS = ['ERP', 'IMS', 'SOMS', 'SERVICE'];                       // Staff PIN login wale apps
   var ORG_ACC_APPS = ORG_APPS.concat(['CASH', 'TASKS', 'PLT']);
-  var ORG_NOTEAM = { CASH: 1 };                                           // in apps me alag role/team nahi — sirf module ticks                  // Org Setup me access/modules in sab ke
+  var ORG_NOTEAM = { CASH: 1 };                                           // in apps me alag role/team nahi — sirf module ticks
   var ORG_APP_TXT = { ERP: 'Opportunities', IMS: 'Inventory', SOMS: 'Purchase', SERVICE: 'Service Hub', CASH: 'Cash', TASKS: 'Tasks', PLT: 'Battery Production' };
+  function orgApplyApps(d) {
+    if (!d || !Array.isArray(d.apps) || !d.apps.length) return;
+    ORG_ACC_APPS = d.apps.map(function (a) { return a.app; });
+    ORG_APPS = d.apps.filter(function (a) { return a.login; }).map(function (a) { return a.app; });
+    ORG_NOTEAM = {}; ORG_APP_TXT = {};
+    d.apps.forEach(function (a) { if (a.noTeam) ORG_NOTEAM[a.app] = 1; ORG_APP_TXT[a.app] = a.label || a.app; });
+  }
   /** Org Setup → pehle Litpax_Suite_Core, wo na mile / purana ho (Unknown action) to EMP GAS (backup). POST JSON.
    *  api() "VALIDATION" jaisa code dikhata hai, isliye yahan message seedha nikalte hain. */
   function orgPost(url, body) {
@@ -34,7 +42,7 @@
     return orgCall(action, data).then(function (r) {
       toast(typeof msg === 'function' ? msg(r) : (msg || 'Saved'), 'ok');
       return orgCall('orgGet');
-    }).then(function (d) { ORG.d = d; ORG.sel = {}; orgDraw(); return true; })
+    }).then(function (d) { ORG.d = d; orgApplyApps(d); ORG.sel = {}; orgDraw(); return true; })
       .catch(function (e) { toast(e.message, 'bad'); return false; });
   }
   /** Settings → Staff ki list (teams + kaun already hai). Fail ho to Org Setup chalta rahe, bas Login wala hissa band. */
@@ -85,7 +93,7 @@
   VIEWS.org = function () {
     var el = $('#view-org');
     if (!ORG.d) el.innerHTML = '<div class="wrap"><div class="loading">Loading Org Setup…</div></div>';
-    Promise.all([orgCall('orgGet'), orgLoadStaff()]).then(function (r) { ORG.d = r[0]; orgDraw(); })
+    Promise.all([orgCall('orgGet'), orgLoadStaff()]).then(function (r) { ORG.d = r[0]; orgApplyApps(ORG.d); orgDraw(); })
       .catch(function (e) { el.innerHTML = '<div class="wrap"><div class="notice bad">' + esc(e.message) + '</div></div>'; });
   };
   function orgRoleOpts(sel, withNone) {
