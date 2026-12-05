@@ -37,7 +37,8 @@ function filterCustomers(f) { custFilter = f; renderCustomers(); }
 
 function renderCustomers() {
   const esc = v => String(v == null ? '' : v).replace(/[<>&"]/g, c => ({ '<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;' }[c]));
-  const all = allCustInsights;
+  // Sales ko sirf customers; Admin (Accounts) ko vendors bhi
+  const all = accIsAdmin() ? allCustInsights : allCustInsights.filter(c => !(c.cust && accVendorOnly(c.cust.Type)));
 
   setText('cfc-regular',  all.filter(c => c.isRegular).length);
   setText('cfc-inactive', all.filter(c => c.isInactive).length);
