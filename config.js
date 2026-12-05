@@ -4,7 +4,7 @@
  * Har app ka GAS deploy karke uska /exec URL neeche paste karo. Bas.
  * ============================================================= */
 window.SUITE = {
-  ERP_URL:  'https://script.google.com/macros/s/AKfycbwZ8i5SMr8tDVqsCXybGnZOEmnzKKG3nvAAhEW316vQn4JALjUr_cjH206rdyhXPZOi/exec',
+  ERP_URL:  'https://script.google.com/macros/s/AKfycbyjSagphkyy5vblfm94MKfaWh1XjuUAupPVrE-5_MuEpwDHdgyjWntEKYwDisHDnmpT/exec',
   IMS_URL:  'https://script.google.com/macros/s/AKfycbyZrtk8Y_AQo0ZnPUCfHp6NjYcjFQs0bLYdsZFY0aryedXP0py-ki2L7fRwaJHjptg7bg/exec',
   PLT_URL:  'https://script.google.com/macros/s/AKfycbytnynV4kQOKfQSWJ9g-It-McF0RQMEA60__er_MgJncTmuidDZscJHRfI-F-QKQQW_qQ/exec',
   SOMS_URL: 'https://script.google.com/macros/s/AKfycbyiLwFsbBd7gCS4P0OESLILO60VQuvlD2Mdn99pGEe9SUPPy9ibmwCLP8kQLObOLbUufQ/exec',
