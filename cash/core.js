@@ -550,6 +550,20 @@ async function suiteSso_(tok) {
   await startApp(r.startup);
 }
 
+/* My Space handoff → is employee ka apna Cash Ledger session; fail ho to normal login screen */
+async function empSso_(tok) {
+  let r = null, why = '';
+  try { r = await jsonp('empSso', { empToken: tok }); } catch (e) { why = String(e && e.message || e); }
+  if (!r || !r.ok) {
+    showLogin();
+    $('#loginErr').textContent = (r && r.message) || ('My Space se connect nahi hua (' + (why || 'no response') + ')');
+    return;
+  }
+  S.token = r.token; S.me = { name: r.name, role: r.role };
+  store.set('session', { token: S.token, me: S.me });
+  await startApp(r.startup);
+}
+
 function shakeLogin() {
   const box = $('#lgBox');
   box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake');
