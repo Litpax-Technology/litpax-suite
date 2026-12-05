@@ -123,6 +123,7 @@ async function doLogin(){
     $('#userName').textContent = u.Name;
     $('#userRole').textContent = u.Role;
     $('#userAvatar').textContent = (u.Name||'A').charAt(0).toUpperCase();
+    applyRoleNav();                       // menu turant role ke hisaab se (data aane ka intezaar nahi)
     await staffBoot();                    // team ke log hain to pehle "Who is working?"
     await loadAll();
     if(allowedViews().includes('inward')) api({action:'inwardApprovals',status:'Pending'}).then(l=>setInwardBadge((l||[]).length)).catch(()=>{});
@@ -145,6 +146,7 @@ async function resumeSession(u){
   $('#userRole').textContent = u.Role;
   $('#userAvatar').textContent = (u.Name||'A').charAt(0).toUpperCase();
   try{
+    applyRoleNav();                       // menu turant role ke hisaab se (data aane ka intezaar nahi)
     await staffBoot();                    // team ke log hain to pehle "Who is working?"
     await loadAll();
     if(allowedViews().includes('inward')) api({action:'inwardApprovals',status:'Pending'}).then(l=>setInwardBadge((l||[]).length)).catch(()=>{});
