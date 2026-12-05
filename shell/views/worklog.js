@@ -13,7 +13,7 @@
     $('#wlFrom').value = today(); $('#wlTo').value = today();
     $('#wlGo').onclick = function () {
       var btn = this; busy(btn, true, 'Loading…');
-      api('ERP', 'suiteWorkLog', { from: $('#wlFrom').value, to: $('#wlTo').value, app: $('#wlApp').value, empId: $('#wlEmp').value.trim() }).then(function (r) {
+      authApi('suiteWorkLog', { from: $('#wlFrom').value, to: $('#wlTo').value, app: $('#wlApp').value, empId: $('#wlEmp').value.trim() }).then(function (r) {
         busy(btn, false);
         var rows = r.data || [], by = {};
         rows.forEach(function (x) { var k = (x['Emp ID'] || '—') + '|' + (x['Name'] || ''); by[k] = (by[k] || 0) + 1; });

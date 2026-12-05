@@ -5,8 +5,8 @@
   VIEWS.settings = function () {
     var el = $('#view-settings');
     el.innerHTML = '<div class="wrap"><div class="loading">Loading settings…</div></div>';
-    Promise.all([api('ERP', 'suiteLinks'), api('ERP', 'suiteUsers'),
-                 api('ERP', 'suiteStaff').catch(function (e) { return { success: false, err: e.message }; })]).then(function (res) {
+    Promise.all([authApi('suiteLinks'), authApi('suiteUsers'),
+                 authApi('suiteStaff').catch(function (e) { return { success: false, err: e.message }; })]).then(function (res) {
       var L = res[0], U = res[1];
       SET.U = U; SET.ST = res[2];
       var modeKeys = L.config.filter(function (c) { return /^MODE_/.test(c.key); });
@@ -52,6 +52,6 @@
   function saveCfg(key, value, el) {
     if (/^MODE_/.test(key) && value === 'LIVE' && !confirm(key + ' → LIVE\n\nThis will start writing into the apps through their existing actions. Continue?')) { VIEWS.settings(); return; }
     el.disabled = true;
-    api('ERP', 'suiteSaveLink', { key: key, value: value }).then(function () { toast(key + ' saved', 'ok'); el.disabled = false; })
+    authApi('suiteSaveLink', { key: key, value: value }).then(function () { toast(key + ' saved', 'ok'); el.disabled = false; })
       .catch(function (e) { toast(e.message, 'bad'); el.disabled = false; });
   }

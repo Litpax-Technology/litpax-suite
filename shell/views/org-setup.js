@@ -30,7 +30,7 @@
   }
   /** Settings → Staff ki list (teams + kaun already hai). Fail ho to Org Setup chalta rahe, bas Login wala hissa band. */
   function orgLoadStaff() {
-    return api('ERP', 'suiteStaff').then(function (r) { ORG.st = r && r.teams ? r : null; ORG.stErr = ORG.st ? '' : 'Staff list nahi mili'; })
+    return authApi('suiteStaff').then(function (r) { ORG.st = r && r.teams ? r : null; ORG.stErr = ORG.st ? '' : 'Staff list nahi mili'; })
       .catch(function (e) { ORG.st = null; ORG.stErr = e.message || 'Staff list nahi mili'; });
   }
   function orgStaffOf(id) { return ORG.st && (ORG.st.staff || []).filter(function (x) { return String(x.id) === String(id); })[0]; }
@@ -52,7 +52,7 @@
       d[a] = na[a] ? na[a] : (oa[a] && cur === oa[a] ? '' : cur);
     });
     if (d.ERP === 'Sales' && !d.salesName) d.salesName = e ? e.name : '';
-    return api('ERP', 'suiteStaffSave', d);
+    return authApi('suiteStaffSave', d);
   }
   /** Role milne ke baad: jo Staff me pehle se hain unka login role ke hisaab se apne aap; naye ke liye PIN chahiye. */
   function orgAfterRole(ids, rid, oldMap) {

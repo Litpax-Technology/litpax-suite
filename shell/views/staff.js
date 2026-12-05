@@ -37,7 +37,7 @@
     function delRow(btn, d, what) {
     if (!confirm('Delete ' + what + '?\n\nThis cannot be undone. Old Work Log entries stay.')) return;
     busy(btn, true, '…');
-    api('ERP', 'suiteDelete', d).then(function () { toast('Deleted ' + what, 'ok'); VIEWS.settings(); })
+    authApi('suiteDelete', d).then(function () { toast('Deleted ' + what, 'ok'); VIEWS.settings(); })
       .catch(function (e) { toast(e.message, 'bad'); busy(btn, false); });
   }
   function staffWire() {
@@ -51,9 +51,9 @@
       if (on && !confirm('Switch central staff ON?\n\nAll 4 apps will use these names and PINs from now on. People need their NEW PIN.')) return;
       if (!on && !confirm('Switch OFF? Apps go back to their own old Staff tabs.')) return;
       busy(btn, true, 'Saving…');
-      api('ERP', 'suiteCentralToggle', { on: String(on) }).then(done, function (e) {
+      authApi('suiteCentralToggle', { on: String(on) }).then(done, function (e) {
         if (on && /no PIN yet/.test(e.message) && confirm(e.message + '\n\nThey cannot pick their name until a PIN is set. Switch ON anyway?'))
-          return api('ERP', 'suiteCentralToggle', { on: 'true', force: 'true' }).then(done);
+          return authApi('suiteCentralToggle', { on: 'true', force: 'true' }).then(done);
         throw e;
       }).catch(function (e) { toast(e.message, 'bad'); busy(btn, false); });
       function done() { toast('Central staff ' + (on ? 'ON' : 'OFF') + ' — apps pick it up within about 5 minutes', 'ok'); VIEWS.settings(); }
@@ -95,7 +95,7 @@
       }
       APP_ORDER.forEach(function (a) { d[a] = $('#sfT' + a).value; });
       busy(btn, true, 'Saving…');
-      api('ERP', 'suiteStaffSave', d).then(function () { toast('Saved' + (d.pin ? ' — tell them the new PIN' : ''), 'ok'); VIEWS.settings(); })
+      authApi('suiteStaffSave', d).then(function () { toast('Saved' + (d.pin ? ' — tell them the new PIN' : ''), 'ok'); VIEWS.settings(); })
         .catch(function (e) { $('#sfErr').textContent = e.message; busy(btn, false); });
     };
     $('#staffForm').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
