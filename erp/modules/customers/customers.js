@@ -98,6 +98,7 @@ function renderCustomers() {
 let vendorAccs = [];
 function loadVendorAccounts() {
   api({ action: 'acctList' }, r => {
+    if (!r || !r.success) toast('Vendors could not load: ' + ((r && r.message) || 'no response'), 'e');
     vendorAccs = (r && r.success && r.data) ? r.data.filter(a => accIsVendor(a.Type)) : [];
     setText('cfc-vendors', vendorAccs.length);
     if (custFilter === 'vendors') renderCustomers();
