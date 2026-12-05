@@ -3,6 +3,12 @@
  * Shell, ERP, IMS, PLT, SOMS — sab pages yahi file load karte hain.
  * Har app ka GAS deploy karke uska /exec URL neeche paste karo. Bas.
  * ============================================================= */
+/* Suite Config (Links → Cfg_Lists / Cfg_Settings) — login ke baad shell sessionStorage 'suite_cfg' me rakhta hai.
+ * Saari apps isi se padhti hain. Na mile → def. */
+function suiteCfg_() { try { return JSON.parse(sessionStorage.getItem('suite_cfg') || 'null') || {}; } catch (e) { return {}; } }
+function suiteCfgList(name, def) { var l = (suiteCfg_().lists || {})[name]; return l && l.length ? l.slice() : (def || []); }
+function suiteCfgSetting(key, def) { var v = (suiteCfg_().settings || {})[key]; return v === undefined || v === '' ? def : v; }
+
 window.SUITE = {
   ERP_URL:  'https://script.google.com/macros/s/AKfycbyjSagphkyy5vblfm94MKfaWh1XjuUAupPVrE-5_MuEpwDHdgyjWntEKYwDisHDnmpT/exec',
   IMS_URL:  'https://script.google.com/macros/s/AKfycbyZrtk8Y_AQo0ZnPUCfHp6NjYcjFQs0bLYdsZFY0aryedXP0py-ki2L7fRwaJHjptg7bg/exec',
@@ -145,7 +151,7 @@ window.SUITE = {
       COMPANY: 'Litpax Technology', REQUEST_TIMEOUT: 30000 };
   } else if (/\/cash\//.test(p)) {
     window.CONFIG = { API_URL: S.CASH_URL, APP_NAME: 'Cash Ledger', COMPANY: 'Litpax Technology',
-      MAX_BILL_MB: 8, BILL_MAX_PX: 1400, TIMEOUT_MS: 45000, OWNERS: ['Sahil Sir', 'Sneha Mam'] };
+      MAX_BILL_MB: 8, BILL_MAX_PX: 1400, TIMEOUT_MS: 45000, OWNERS: suiteCfgList('CASH_OWNERS') };   // Suite Config → Lists → CASH_OWNERS
   } else if (/\/tasks\//.test(p)) {
     window.CONFIG = { API_URL: S.TASKS_URL, APP_NAME: 'Litpax Tasks', COMPANY: 'Litpax Technology',
       TIMEOUT_MS: 25000, PAGE_SIZE: 50 };

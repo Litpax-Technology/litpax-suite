@@ -39,7 +39,7 @@
     SVC_JOBS.forEach(function (k) { if (has(k)) roles.push(k); });
     return {
       roles: roles,
-      imsRole: has('Store') ? 'ajay' : (has('Production') ? 'sandeep' : ''),
+      imsRole: has('Store') ? 'store' : (has('Production') ? 'production' : ''),
       somsRole: has('Purchase') ? 'Purchase' : '',
       pltSup: has('Production')
     };

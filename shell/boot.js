@@ -91,7 +91,7 @@
     try { tok = sessionStorage.getItem('suite_token') || ''; } catch (e) {}
     if (!tok) { svcClear(); return showLogin(); }
     S.token = tok;
-    authApi('suiteMe').then(function (d) { return Promise.all([svcRole() && svcRole() !== 'replace' ? Promise.resolve() : svcSso(), repCheck(), orgMods()]).then(repOnly).then(function () { start(d); }); })
+    authApi('suiteMe').then(function (d) { return Promise.all([svcRole() && svcRole() !== 'replace' ? Promise.resolve() : svcSso(), repCheck(), orgMods(), cfgLoad()]).then(repOnly).then(function () { start(d); }); })
       .catch(function () { signOut(); });
   }
   document.addEventListener('DOMContentLoaded', boot);
