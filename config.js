@@ -13,7 +13,7 @@ window.SUITE = {
   ERP_URL:  'https://script.google.com/macros/s/AKfycbyhlFpiq_go-cD9t8v5oJRBP0Mar7rj8YgDiKboa6jSnnz2pOFVBdp9Ce6WoDWaBRKl/exec',
   IMS_URL:  'https://script.google.com/macros/s/AKfycbyz0QHkQ_GQPHGjapNXF6XvKwet1nCu5psUCD6mntLLvu-hg3r1RWjvUM_j_U3zm0UKwg/exec',
   PLT_URL:  'https://script.google.com/macros/s/AKfycbxbz3dSG-4eY_Sy1-1MzmjAbuOD4gwy3bVQCfERjVxAV3rn12aBLI0JBD-J9W7TpNRsHA/exec',
-  SOMS_URL: 'https://script.google.com/macros/s/AKfycbyiLwFsbBd7gCS4P0OESLILO60VQuvlD2Mdn99pGEe9SUPPy9ibmwCLP8kQLObOLbUufQ/exec',
+  SOMS_URL: 'https://script.google.com/macros/s/AKfycbwG3NYf1LWFcVv1OYSKDb6rMAbDsZEvz0Ne0syTpXuhKFmu8xj1Qs4U5I2mSi8bitK42A/exec',
   SERVICE_URL: 'https://script.google.com/macros/s/AKfycbz6zSEMXEQtpOUAaOH9Km8vSllx0-UMT5FzGAh0xt8g09Blli7KSt6SQf2KmpO9bE9EMg/exec',
   REPLACE_URL: 'https://script.google.com/macros/s/AKfycbze7G5qxURZGBtqCqsqq-BIYTpqBJ8t2Uh5sCRy1Rz-IcpKqScuX0pqhdIn6O9JBE3j7Q/exec',   // Litpax_Suite_Replacement GAS /exec (Advance Replacement app)
   AGENT_URL: 'https://script.google.com/macros/s/AKfycbzd7waNdIWs6BKoBdFKM955rvpcXa3cm6itVODHKt70c_tKNc38wNjwk3RM5lwg4KnD/exec',     // Litpax_Suite_AGENT GAS /exec (Ask Litpax)
