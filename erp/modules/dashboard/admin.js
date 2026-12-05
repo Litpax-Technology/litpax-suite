@@ -190,21 +190,41 @@ function renderRecentOrders(list) {
 function erpTok() {
   try { return sessionStorage.getItem('erp_token') || sessionStorage.getItem('suite_token') || localStorage.getItem('erp_token') || ''; } catch (e) { return ''; }
 }
+// Accounts (customers + vendors) ab Litpax_Suite_Core me — pehle Core, Core na chale / mana kare to ERP (purana raasta)
+const CORE_ACCT = { acctList: 1, acctSave: 1, acctContactSave: 1, acctMatch: 1, acctLinkLead: 1, acctDupes: 1, acctNotDup: 1,
+  acctMerge: 1, acctMerges: 1, acctUndo: 1, acctSettingsSave: 1, getCustomer360: 1 };
+const CORE_READS = { acctList: 1, acctMatch: 1, acctDupes: 1, acctMerges: 1, getCustomer360: 1 };
+// likhne wali call timeout hui to ERP ko dobara NAHI bhejte (Core me ho chuki ho sakti hai → do baar na bane)
+const coreFallback = (a, m) => (CORE_READS[a] ? /^(Network error|Request timed out|Unknown action|CORE_USE_ERP)/ : /^(Unknown action|CORE_USE_ERP)/).test(m);
 function api(params, cb) {
+  const core = window.SUITE && SUITE.CORE_URL;
+  if (core && CORE_ACCT[params.action]) {
+    return apiCall(core, params, res => {
+      if (!res || res.useErp || coreFallback(params.action, String(res.message || ''))) return apiCall(API, params, r => apiDone(r, cb), 0);
+      apiDone(res, cb);
+    }, 25000);
+  }
+  apiCall(API, params, r => apiDone(r, cb), 0);
+}
+function apiDone(res, cb) {
+  if (res && res.success === false && /^LOGIN:/.test(String(res.message || ''))) { toast('Session expired — please log in again', 'e'); setTimeout(logout, 1500); return; }
+  if (res && res.needStaff) { erpStaffNeed(res.message); return; }   // naam + PIN chahiye
+  cb(res);
+}
+/** JSONP call. ms > 0 → itni der me jawab nahi to "Request timed out" */
+function apiCall(url, params, cb, ms) {
   const key = 'cb_' + Date.now() + '_' + Math.random().toString(36).substr(2,5);
-  window[key] = function(res) {
-    delete window[key];
-    if (res && res.success === false && /^LOGIN:/.test(String(res.message || ''))) { toast('Session expired — please log in again', 'e'); setTimeout(logout, 1500); return; }
-    if (res && res.needStaff) { erpStaffNeed(res.message); return; }   // naam + PIN chahiye
-    cb(res);
-  };
+  let fin = false, timer = 0;
+  const s = document.createElement('script');
+  const end = res => { if (fin) return; fin = true; clearTimeout(timer); delete window[key]; s.remove(); cb(res); };
+  window[key] = end;
   const tok = erpTok();
   if (tok && !params.token) params = Object.assign({}, params, { token: tok });
   if (ERP_STAFF && !params.staffToken) params = Object.assign({}, params, { staffToken: ERP_STAFF.token });
   const qs = Object.entries(params).map(([k,v]) => `${k}=${encodeURIComponent(v)}`).join('&');
-  const s = document.createElement('script');
-  s.src = `${API}?${qs}&callback=${key}`;
-  s.onerror = () => cb({ success: false, message: 'Network error' });
+  s.src = `${url}?${qs}&callback=${key}`;
+  s.onerror = () => end({ success: false, message: 'Network error' });
+  if (ms) timer = setTimeout(() => { end({ success: false, message: 'Request timed out' }); window[key] = function () {}; }, ms);
   document.body.appendChild(s);
 }
 
