@@ -32,6 +32,7 @@
     try { return localStorage.getItem('hub_token') ? (localStorage.getItem('hub_role') || '') : ''; } catch (e) { return ''; }
   }
   function signOut() {
+    if (S.emp) return empSignOut();                           // Employee mode → My Space login
     var htk = ''; try { htk = localStorage.getItem('hub_token') || ''; } catch (e) {}
     if (htk && svcRole() !== 'replace') api('SERVICE', 'logout', { token: htk }).catch(function () {});
     try { SESSION_KEYS.concat(['suite_token', 'via_emp', 'via_emp_go'], STAFF_KEYS).forEach(function (k) { sessionStorage.removeItem(k); }); localStorage.removeItem('erp_user'); } catch (e) {}
