@@ -22,7 +22,7 @@ function accEnsure(cb) {
 function accFillDatalist() {
   document.querySelectorAll('.acc-pick .btn').forEach(b => { b.style.display = ACC_MODE ? '' : 'none'; });
   const dl = document.getElementById('custSuggestions');
-  if (dl) dl.innerHTML = custCache.filter(c => !accIsVendor(c.Type)).map(c => `<option value="${accEsc(c.CompanyName)}">${accEsc([c.Type, c.City, c.Phone].filter(Boolean).join(' · '))}</option>`).join('');
+  if (dl) dl.innerHTML = custCache.filter(c => !accVendorOnly(c.Type)).map(c => `<option value="${accEsc(c.CompanyName)}">${accEsc([c.Type, c.City, c.Phone].filter(Boolean).join(' · '))}</option>`).join('');
 }
 const accTypeBadges = t => String(t || '').split(',').map(x => x.trim()).filter(Boolean).map(x => `<span class="acc-type">${accEsc(x)}</span>`).join('') || '<span class="acc-type acc-type-none">Type not set</span>';
 
@@ -136,6 +136,8 @@ function accModals() {
 }
 // Customer ya Vendor — dono ka apna form. k: 'customer' | 'vendor' | '' (pehle poochho)
 const accIsVendor = t => String(t || '').split(',').some(x => x.trim().toLowerCase() === 'vendor');
+// sirf Vendor (customer type koi nahi) — aise account customer list / order me nahi aate
+const accVendorOnly = t => { const a = String(t || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean); return a.length > 0 && a.every(x => x === 'vendor'); };
 function accSetKind(k) {
   const m = document.getElementById('acctModal'), isNew = !document.getElementById('af-id').value, v = k === 'vendor';
   document.getElementById('af-kind').value = k;
