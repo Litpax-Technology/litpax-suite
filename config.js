@@ -10,8 +10,8 @@ function suiteCfgList(name, def) { var l = (suiteCfg_().lists || {})[name]; retu
 function suiteCfgSetting(key, def) { var v = (suiteCfg_().settings || {})[key]; return v === undefined || v === '' ? def : v; }
 
 window.SUITE = {
-  ERP_URL:  'https://script.google.com/macros/s/AKfycbwGi7okXOnQ2NQ9vXnmWh6dUcl7AfSNi5DYaqSpK5ztEdgNtUpnGZuTS_5PlfKFvVkx/exec',
-  IMS_URL:  'https://script.google.com/macros/s/AKfycbytqdX3wwJcRfoPygUr23OOd5MvgYKpe2IrFDwxUNVaE6lGIG5YldMV7ILZNk1QLRGVHQ/exec',
+  ERP_URL:  'https://script.google.com/macros/s/AKfycbyhlFpiq_go-cD9t8v5oJRBP0Mar7rj8YgDiKboa6jSnnz2pOFVBdp9Ce6WoDWaBRKl/exec',
+  IMS_URL:  'https://script.google.com/macros/s/AKfycbyz0QHkQ_GQPHGjapNXF6XvKwet1nCu5psUCD6mntLLvu-hg3r1RWjvUM_j_U3zm0UKwg/exec',
   PLT_URL:  'https://script.google.com/macros/s/AKfycbxbz3dSG-4eY_Sy1-1MzmjAbuOD4gwy3bVQCfERjVxAV3rn12aBLI0JBD-J9W7TpNRsHA/exec',
   SOMS_URL: 'https://script.google.com/macros/s/AKfycbyiLwFsbBd7gCS4P0OESLILO60VQuvlD2Mdn99pGEe9SUPPy9ibmwCLP8kQLObOLbUufQ/exec',
   SERVICE_URL: 'https://script.google.com/macros/s/AKfycbz6zSEMXEQtpOUAaOH9Km8vSllx0-UMT5FzGAh0xt8g09Blli7KSt6SQf2KmpO9bE9EMg/exec',
@@ -19,7 +19,7 @@ window.SUITE = {
   AGENT_URL: 'https://script.google.com/macros/s/AKfycbzd7waNdIWs6BKoBdFKM955rvpcXa3cm6itVODHKt70c_tKNc38wNjwk3RM5lwg4KnD/exec',     // Litpax_Suite_AGENT GAS /exec (Ask Litpax)
   CASH_URL:  'https://script.google.com/macros/s/AKfycbz3-7XVc9igCsunseG-o06unj73nxf1775KViL8j9f2Wc_W1Ax4M0_-doL5IwWBGSbS/exec',   // Cash Ledger GAS
   TASKS_URL: 'https://script.google.com/macros/s/AKfycbwR3x722fIBHmN9d6Q7fGJcUfkQq3wRwVVoc89TMhZXoMdx3hgkPDG02CUYUNn_Yxja/exec',   // Company Tasks GAS
-    CORE_URL:  'https://script.google.com/macros/s/AKfycbzmMghiGBtJfudVP3ZE3yM_4m71xnMVs5g2MxGmm4PSyrAwgS1_XCXsq745KEawxskY/exec',   // Litpax_Suite_Core GAS /exec (login). Khaali = login purane ERP se
+    CORE_URL:  'https://script.google.com/macros/s/AKfycby2QFLK5N5-sIOry2v0oSNTrZ1MpshHsjLu0ugFHyXYq0vkXRvKGP-_gWZPIt2xyco1gg/exec',   // Litpax_Suite_Core GAS /exec (login). Khaali = login purane ERP se
   EMP_URL:   'https://script.google.com/macros/s/AKfycbyvKPb4Tcs88gyg_gork5L87MUciABdX-xZ1dbXPeW8N8UvyFTEO5ChUfIpB1UC7Snr/exec',   // Employee (My Space) GAS — public /exec, access = Anyone
 
   APP_NAME: 'Litpax Suite',
