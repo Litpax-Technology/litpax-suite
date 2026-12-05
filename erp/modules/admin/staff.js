@@ -112,7 +112,7 @@ async function erpStaffEdit(id) {
              <select id="esEmp" size="6" class="erp-list">${erpEmpOptions('')}</select>`}
       <div class="erp-grid2">
         <div><label>Team</label><select id="esTeam" onchange="erpSalesToggle()">${teams.map(t => `<option ${s && s.team === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
-        <div id="esSalesWrap"><label>Sales Name <small>(name used on orders)</small></label><input id="esSales" list="esSalesList" value="${eEsc(s ? s.salesName : '')}" placeholder="e.g. Vijay">
+        <div id="esSalesWrap"><label>Sales Name <small>(name used on orders)</small></label><input id="esSales" list="esSalesList" value="${eEsc(s ? s.salesName : '')}" placeholder="Name used on orders">
           <datalist id="esSalesList">${ESTF.salesNames.map(n => `<option value="${eEsc(n)}">`).join('')}</datalist></div>
         <div><label>Status</label><select id="esAct"><option value="true">Active</option><option value="false" ${s && s.active === false ? 'selected' : ''}>Inactive</option></select></div>
         <div><label>${s ? 'New PIN (leave empty to keep)' : 'PIN (4-8 digits)'}</label><input id="esPin" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></div>

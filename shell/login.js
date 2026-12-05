@@ -136,7 +136,7 @@
     authApi('suiteLogin', { username: 'admin', password: pin }).then(function (d) { return unlockThen(LK.admin, d); })
       .catch(function (e) { $('#adminErr').textContent = /password|wrong|invalid/i.test(e.message) ? 'Wrong PIN' : e.message; LK.admin.error(); });
   }
-  var STAFF_KEYS = ['suite_staff', 'erp_staff', 'ims_staff', 'suite_mods'];   // pichle insaan ka naam agle ko na mile
+  var STAFF_KEYS = ['suite_staff', 'erp_staff', 'ims_staff', 'suite_mods', 'suite_cfg'];   // pichle insaan ka naam agle ko na mile
   function loggedIn(d) {
     S.token = d.token;
     try {
@@ -146,12 +146,18 @@
       if (d.staff) sessionStorage.setItem('suite_staff', JSON.stringify(d.staff));
       if (d.sessions && d.sessions.erp_staff) sessionStorage.setItem('erp_staff', JSON.stringify(d.sessions.erp_staff));
     } catch (e) {}
-    return Promise.all([svcSso(), repCheck(), orgMods()]).then(repOnly).then(function () { start(d); });   // Service Hub + Advance Replacement bhi isi login se
+    return Promise.all([svcSso(), repCheck(), orgMods(), cfgLoad()]).then(repOnly).then(function () { start(d); });   // Service Hub + Advance Replacement bhi isi login se
   }
   
   /** Org Setup ke module ticks (Core, backup EMP GAS) → sessionStorage 'suite_mods' = { ERP:[...], IMS:[...] }.
    *  Sirf wahi apps aate hain jinke ticks Org Setup me save hain; baaki app apna purana menu chalate hain.
    *  Fail ho / EMP_URL na ho → kuch nahi (login kabhi nahi rukta, signOut nahi hota). */
+  /** Suite Config (lists + settings) → sessionStorage 'suite_cfg' (saari apps padhti hain). Fail → purana (kabhi login nahi rukta) */
+  function cfgLoad() {
+    return authApi('suiteConfig').then(function (r) {
+      try { sessionStorage.setItem('suite_cfg', JSON.stringify({ lists: r.lists || {}, settings: r.settings || {}, apps: r.apps || [] })); } catch (e) {}
+    }).catch(function () {});
+  }
   function orgMods() {
     try { sessionStorage.removeItem('suite_mods'); } catch (e) {}
     if (!S.token) return Promise.resolve();
