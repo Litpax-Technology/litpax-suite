@@ -48,6 +48,17 @@
     });
   }
 
+  /* Login wale calls: pehle Litpax_Suite_Core, wo na mile / band ho to purana ERP (backup).
+     Galat PIN jaisa jawab Core se aaye to ERP pe dobara NAHI jaata. */
+  var AUTH_FALLBACK = /^(Network error|Request timed out|CORE did not respond|CORE_URL is not set|Unknown action)/;
+  function authApi(action, data) {
+    if (!SUITE.CORE_URL) return api('ERP', action, data);
+    return api('CORE', action, data).catch(function (e) {
+      if (!AUTH_FALLBACK.test(String(e && e.message || ''))) throw e;
+      return api('ERP', action, data);
+    });
+  }
+
   function toast(msg, kind) {
     var t = $('#toast');
     t.textContent = msg; t.className = 'toast show ' + (kind || '');

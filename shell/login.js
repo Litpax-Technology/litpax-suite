@@ -13,7 +13,7 @@
     if (saved) { $('#userInput').value = saved; $('#rememberUser').checked = true; }
     loginMode('pw');
     TL.teams = null; $('#adminBtn').classList.add('hidden');
-    api('ERP', 'suiteLoginTeams').then(function (r) {   // CENTRAL_STAFF = ON → team / naam / PIN
+    authApi('suiteLoginTeams').then(function (r) {   // CENTRAL_STAFF = ON → team / naam / PIN
       if (!r.on || !r.teams) return;
       TL.teams = r.teams;
       $('#adminBtn').classList.remove('hidden');
@@ -118,7 +118,7 @@
     var t = teamCur();
     if (!t || !TL.emp) return;
     $('#teamErr').textContent = ''; LK.team.busy();
-    api('ERP', 'suiteTeamLogin', { key: t.key, empId: TL.emp, pin: pin }).then(function (d) { return unlockThen(LK.team, d); })
+    authApi('suiteTeamLogin', { key: t.key, empId: TL.emp, pin: pin }).then(function (d) { return unlockThen(LK.team, d); })
       .catch(function (e) { $('#teamErr').textContent = e.message; LK.team.error(); });
   }
   function teamPwLogin() {                                   // staff nahi wali team: team password
@@ -127,13 +127,13 @@
     if (!t) { $('#teamErr').textContent = 'Pick your team'; return; }
     if (!pw) { $('#teamErr').textContent = 'Enter the team password'; return; }
     busy(btn, true, '<span class="spin"></span><span>Signing in…</span>');
-    api('ERP', 'suiteTeamLogin', { key: t.key, password: pw }).then(loggedIn)
+    authApi('suiteTeamLogin', { key: t.key, password: pw }).then(loggedIn)
       .catch(function (e) { $('#teamErr').textContent = e.message; $('#teamPin').value = ''; $('#teamPin').focus(); })
       .then(function () { busy(btn, false); });
   }
   function adminPinLogin(pin) {
     $('#adminErr').textContent = ''; LK.admin.busy();
-    api('ERP', 'suiteLogin', { username: 'admin', password: pin }).then(function (d) { return unlockThen(LK.admin, d); })
+    authApi('suiteLogin', { username: 'admin', password: pin }).then(function (d) { return unlockThen(LK.admin, d); })
       .catch(function (e) { $('#adminErr').textContent = /password|wrong|invalid/i.test(e.message) ? 'Wrong PIN' : e.message; LK.admin.error(); });
   }
   var STAFF_KEYS = ['suite_staff', 'erp_staff', 'ims_staff', 'suite_mods'];   // pichle insaan ka naam agle ko na mile
@@ -169,7 +169,7 @@
     if (!un || !pw) { $('#loginError').textContent = 'Enter username and password'; return; }
     try { if ($('#rememberUser').checked) localStorage.setItem('suite_user', un); else localStorage.removeItem('suite_user'); } catch (e) {}
     busy(btn, true, '<span class="spin"></span><span>Signing in…</span>');
-    api('ERP', 'suiteLogin', { username: un, password: pw }).then(loggedIn).catch(function (e) { $('#loginError').textContent = e.message; })
+    authApi('suiteLogin', { username: un, password: pw }).then(loggedIn).catch(function (e) { $('#loginError').textContent = e.message; })
       .then(function () { busy(btn, false); $('#pinInput').value = ''; });
   }
 
