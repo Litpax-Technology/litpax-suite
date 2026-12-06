@@ -7,10 +7,6 @@ $('#loginBtn').onclick = doLogin;
 $('#loginId').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
 $('#loginId').addEventListener('input', () => { $('#loginErr').textContent = ''; });
 $('#lgBack').onclick = e => { e.preventDefault(); showIdStep(); };
-$('#regLink').onclick = e => { e.preventDefault(); showReg(true); };
-$('#regBack').onclick = e => { e.preventDefault(); showReg(false); };
-$('#regBtn').onclick = doRegister;
-$('#regId').addEventListener('keydown', e => { if (e.key === 'Enter') doRegister(); });
 $('#pin').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
 $('#pin').addEventListener('input', e => {
   e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);

@@ -481,45 +481,6 @@ function showIdStep() {
   setTimeout(() => $('#loginId').focus(), 30);
 }
 
-/* Self register: pehle Emp ID check (naam dikhao), phir request bhejo */
-let REG = null;
-function showReg(on) {
-  $('#lgBox').classList.toggle('hidden', on); $('#regBox').classList.toggle('hidden', !on);
-  REG = null;
-  const btn = $('#regBtn');
-  btn.classList.remove('hidden'); btn.disabled = false; btn.innerHTML = '<span>Check Emp ID</span>';
-  $('#regErr').textContent = ''; $('#regInfo').className = 'reg-info hidden'; $('#regId').disabled = false;
-  if (on) { $('#regId').value = $('#loginId').value.trim(); setTimeout(() => $('#regId').focus(), 30); }
-  else showIdStep();
-}
-
-async function doRegister() {
-  const err = $('#regErr'), info = $('#regInfo'), btn = $('#regBtn'), id = $('#regId').value.trim();
-  if (!id) { err.textContent = 'Enter your Emp ID'; return; }
-  if (btn.disabled) return;
-  let next = REG ? 'Request bhejo' : 'Check Emp ID';
-  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>' + (REG ? 'Sending…' : 'Checking…'); err.textContent = '';
-  try {
-    const r = await jsonp('register', REG ? { empId: REG.empId, confirm: '1' } : { empId: id });
-    if (!r || !r.ok) { err.textContent = (r && r.message) || 'Could not register'; return; }
-    if (!REG) {
-      REG = { empId: r.empId, name: r.name };
-      info.innerHTML = `<b>${esc(r.name)}</b><span>${esc(r.empId)}${r.dept ? ' · ' + esc(r.dept) + (r.jobRole ? ' · ' + esc(r.jobRole) : '') : ''}</span><small>Ye aap ho? Toh request bhejo.</small>`;
-      info.className = 'reg-info'; $('#regId').disabled = true;
-      next = 'Request bhejo';
-    } else {
-      info.innerHTML = '<b>Request bhej di ✓</b><small>Admin approve karega, uske baad apni Emp ID se login karna.</small>';
-      info.className = 'reg-info done';
-      next = null;
-    }
-  } catch (e) {
-    err.textContent = 'Could not connect. Check internet and try again.';
-  } finally {
-    btn.disabled = false; btn.innerHTML = `<span>${next || ''}</span>`;
-    btn.classList.toggle('hidden', !next);
-  }
-}
-
 /* Suite ke andar token expire/revoke ho gaya ho to Suite token se naya Owner session (ek baar, 5 sec guard) */
 async function reSso_() {
   let t = '';
@@ -646,7 +607,7 @@ function enterApp() {
 function showLogin() {
   $('#appView').classList.add('hidden');
   $('#loginView').classList.remove('hidden');
-  $('#regBox').classList.add('hidden'); $('#lgBox').classList.remove('hidden');
+  $('#lgBox').classList.remove('hidden');
   showIdStep();
 }
 
