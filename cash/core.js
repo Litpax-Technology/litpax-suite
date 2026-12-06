@@ -636,7 +636,9 @@ function enterApp() {
   $('#who').innerHTML = `${avatar(S.me.name)}<span>${esc(S.me.name)}<small>${esc(S.me.role)}</small></span>`;
   buildNav();
   if (S.badge !== undefined) setBadge(S.badge);
-  go(isMgr() ? 'dashboard' : '');                                 // baaki: nav ka pehla tab (Technician → Tickets, Employee → My Cash)
+  let want = '';
+  try { want = sessionStorage.getItem('cash_go') || ''; sessionStorage.removeItem('cash_go'); } catch (e) {}   // My Space → "Advance maango" → seedha My Advance
+  go(want || (isMgr() ? 'dashboard' : ''));                       // baaki: nav ka pehla tab (Technician → Tickets, Employee → My Cash)
   // warm the next screen in the background so it opens instantly
   if (isMgr()) call('approvals', {}, true).then(r => { if (r && r.ok) { memoSet('approvals', {}, r); setBadge(r.count); } });
 }
@@ -720,6 +722,12 @@ function go(id, params = {}) {
   item.render(host, params);
 }
 function refreshView() { if (S.view) go(S.view, S.params); }
+/* Suite / My Space: "Advance maango →" jab Cash pehle se khula ho → seedha us page pe */
+window.addEventListener('message', e => {
+  if (e.origin !== location.origin || !e.data || e.data.source !== 'litpax-suite' || e.data.type !== 'go-page') return;
+  try { sessionStorage.removeItem('cash_go'); } catch (x) {}
+  if (S.me && e.data.page) go(String(e.data.page));
+});
 
 function setBadge(n) {
   S.badge = n;

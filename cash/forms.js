@@ -34,7 +34,8 @@ function formExpense(v, opt = {}) {              // v = null → overall cash in
   if (tk && !d.Purpose && opt.purpose) d.Purpose = opt.purpose;
   let ref = d.ClientRef || uid(), bal = v ? num(v.Balance) : num(S.myCash && S.myCash.cashInHand) - num(S.myCash && S.myCash.payable), up = null, more = false;
   const adv = S.settings.advancePurpose;
-  const purposes = S.cfg.Purpose.filter(p => p !== adv || isAdvMgr());
+  const needReq = !!(S.mods && S.mods.advreq && S.mods.advreq.needsRequest);    // advance ab approved request se (Employee Advances → Requests)
+  const purposes = S.cfg.Purpose.filter(p => p !== adv || (isAdvMgr() && !needReq));
   const empOpts = S.employees.map(e => `<option value="${esc(e.id)}" ${e.id === d.EmpID ? 'selected' : ''}>${esc(e.name)}${e.id.indexOf('ROW-') ? ' · ' + esc(e.id) : ''}${e.dept ? ' — ' + esc(e.dept) + (e.jobRole ? ' · ' + esc(e.jobRole) : '') : ''}</option>`).join('');
   const box = openModal(`
     <div class="m-head"><div><div class="m-title">Add Expense</div>

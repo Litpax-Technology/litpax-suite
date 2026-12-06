@@ -25,6 +25,12 @@ async function viewApprovals(el) {
       <tbody>${r.returns.map(x => `<tr><td>${esc(x.Date)}</td><td>${who(x.Person, x.PersonEmpID || pid(x.Person))}</td><td><a href="#" data-v="${esc(x.VoucherID)}">${esc(x.VoucherIDs || x.VoucherID)}</a> · ${esc(vTitle(x))}</td>
         <td class="right"><b>${inr(x.Amount)}</b></td><td>${esc(x.Mode)}</td><td class="wrap">${esc(x.Remarks)}</td><td class="right">${btns('R', x.ReturnID, x.Amount)}</td></tr>`).join('') ||
         '<tr><td colspan="7">' + emptyBox('Nothing to confirm') + '</td></tr>'}</tbody></table></div></div>
+    ${(r.advreq || []).length ? `<div class="card"><div class="card-h">Advance requests — approve / reject <span class="muted">${r.advreq.length}</span></div>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Date</th><th>Employee</th><th class="right">Amount</th><th>Mahine · EMI</th><th>Reason</th><th></th></tr></thead>
+      <tbody>${r.advreq.map(q => `<tr><td>${esc(q.Date)}<div class="muted sm">${esc(q.RequestID)}</div></td><td>${who(q.EmpName, q.EmpID)}</td>
+        <td class="right"><b>${inr(q.Amount)}</b></td><td>${esc(q.Months)} · ${inr(q.EMI)}/mo</td><td class="wrap">${esc(q.Reason)}</td>
+        <td class="right">${S.mods.advreq && S.mods.advreq.approve ? `<button class="btn btn-ok btn-sm" data-aap="${esc(q.RequestID)}">Approve</button> <button class="btn btn-danger btn-sm" data-arj="${esc(q.RequestID)}">Reject</button>` : '<span class="muted sm">HR / Owner</span>'}</td></tr>`).join('')}
+      </tbody></table></div></div>` : ''}
     ${(r.scrap || []).length ? `<div class="card"><div class="card-h">Scrap ka cash — Owner tak pahunchna baaki <span class="muted">${r.scrap.length}</span></div>
       <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Date</th><th>Kiske paas</th><th>Entry</th><th class="right">Amount</th><th>Kaise</th><th></th></tr></thead>
       <tbody>${r.scrap.map(o => `<tr><td>${esc(o.Date)}</td><td>${who(o.Kisne, pid(o.Kisne))}</td><td class="muted sm">${esc(o.EntryID)} · ${esc(o.Party)}</td>
@@ -33,6 +39,9 @@ async function viewApprovals(el) {
       </tbody></table></div></div>` : ''}`;
 
   $$('[data-v]', el).forEach(a => a.onclick = e => { e.preventDefault(); openVoucher(a.dataset.v); });
+  const advQ = id => (r.advreq || []).find(q => q.RequestID === id);
+  $$('[data-aap]', el).forEach(b => b.onclick = () => approveAdv(advQ(b.dataset.aap), b));
+  $$('[data-arj]', el).forEach(b => b.onclick = () => rejectAdv(advQ(b.dataset.arj), b));
   $$('[data-ok]', el).forEach(b => b.onclick = async () => {
     const [type, id] = b.dataset.ok.split('|');
     const p = { id, decision: 'confirm' };

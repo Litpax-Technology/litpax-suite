@@ -36,7 +36,9 @@ async function viewMyCash(el) {
   S.myCash = s;                                    // expense / return form isi "Cash in hand" se chalenge
   const sub = `<b>${inr(s.cashInHand)}</b> cash in hand · ${s.open} open entr${s.open === 1 ? 'y' : 'ies'}` +
     (s.pending ? ` · <b>${s.pending}</b> waiting for Owner` : '') + (s.overdue ? ` · <span class="neg">${s.overdue} overdue</span>` : '');
-  body.innerHTML = `${helloCard(sub)}<div class="kpis">
+  const AR = S.mods.advreq || {};
+  const give = AR.give && AR.toGive ? `<div class="note" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span><b>${AR.toGive}</b> approved advance dena baaki hai</span><span class="spacer"></span><button class="btn btn-primary btn-sm" data-give>Advance dena hai →</button></div>` : '';
+  body.innerHTML = `${helloCard(sub)}${give}<div class="kpis">
       ${kpi('Cash in hand', inr(s.cashInHand), 'Received but not yet accounted', { hl: true })}
       ${kpi('Open entries', s.open, s.overdue ? s.overdue + ' overdue' : 'Add expenses or return cash')}
       ${kpi('Waiting for Owner', s.pending, 'Not yet confirmed')}
@@ -45,6 +47,8 @@ async function viewMyCash(el) {
     <div class="vlist">${r.rows.map(vCard).join('') || emptyBox('No entries yet. Tap "Cash Received" when the Owner gives you cash.')}</div>
     ${pager(r)}`;
   $$('[data-v]', body).forEach(c => c.onclick = () => openVoucher(c.dataset.v));
+  const gb = $('[data-give]', body);
+  if (gb) gb.onclick = () => { const fa = S.f.advances = S.f.advances || { page: 1, status: '', empId: '', q: '', reqPage: 1, month: today().slice(0, 7) }; fa.tab = 'req'; fa.reqStatus = 'Approved'; go('advances'); };
   bindPager(body, p => { f.page = p; viewMyCash(el); });
   animateNums(body, 'mycash');
   }, $('#mcBody', el));
