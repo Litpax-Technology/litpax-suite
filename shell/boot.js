@@ -61,7 +61,11 @@
       if (e.data.type === 'open-replace') openReplace();   // ERP → Service Hub → Advance Replacement
       if (e.data.type === 'open-record') openRecordX(e.data.rtype, e.data.id);   // kisi bhi app ka linked record
       if (e.data.type === 'nav') onAppNav(e);     // app ke pages → common sidebar
-      if (e.data.type === 'go-app' && e.data.app) go('m-' + String(e.data.app));   // My Space ka "Cash Ledger →" button
+      if (e.data.type === 'go-app' && e.data.app) {   // My Space ka "Cash Ledger →" / "Advance maango →" button
+        var gApp = String(e.data.app), gHad = !!S.frames[gApp];
+        go('m-' + gApp);
+        if (gHad && e.data.page) try { S.frames[gApp].contentWindow.postMessage({ source: 'litpax-suite', type: 'go-page', page: String(e.data.page) }, location.origin); } catch (x) {}   // pehle se khula: seedha us page pe
+      }
       // Service Hub ka session (idle) khatam → Suite ke token se chupchaap naya, warna poora sign out
       if (e.data.type === 'svc-relogin') {
                 Promise.all([svcSso(), repCheck()]).then(repOnly).then(function () {

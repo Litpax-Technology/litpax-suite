@@ -15,7 +15,8 @@
 
 /* =========================== Employee Advances =========================== */
 async function viewAdvances(el) {
-  const f = S.f.advances = S.f.advances || { tab: 'emp', page: 1, status: '', empId: '', q: '' };
+  const AR = S.mods.advreq || {};
+  const f = S.f.advances = S.f.advances || { tab: AR.list && (AR.pending || AR.toGive) ? 'req' : 'emp', page: 1, status: '', empId: '', q: '', reqStatus: AR.pending ? 'Pending' : 'Approved', reqPage: 1, month: today().slice(0, 7) };
   el.innerHTML = skel(6);
   load('listAdvances', { page: f.page, status: f.status, empId: f.empId, q: f.q }, r => {
   if (!r || !r.ok) { el.innerHTML = errBox(); return bindRetry(el); }
@@ -26,11 +27,15 @@ async function viewAdvances(el) {
       ${kpi('Recovered this month', inr(s.recMonth), 'salary + cash')}
     </div>
     <p class="hint" style="margin:-6px 0 14px">Click an employee to see the full khata: every advance, every recovery and the balance.</p>
-    <div class="tabs"><button class="tab ${f.tab === 'emp' ? 'on' : ''}" data-tab="emp">By Employee</button>
-      <button class="tab ${f.tab === 'list' ? 'on' : ''}" data-tab="list">All Advances</button></div>
+    <div class="tabs">${AR.list ? `<button class="tab ${f.tab === 'req' ? 'on' : ''}" data-tab="req">Requests${AR.pending ? ` <span class="count">${AR.pending}</span>` : ''}</button>` : ''}
+      <button class="tab ${f.tab === 'emp' ? 'on' : ''}" data-tab="emp">By Employee</button>
+      <button class="tab ${f.tab === 'list' ? 'on' : ''}" data-tab="list">All Advances</button>
+      <button class="tab ${f.tab === 'emi' ? 'on' : ''}" data-tab="emi">EMI (salary)</button></div>
     <div id="aBody"></div>`;
   $$('[data-tab]', el).forEach(t => t.onclick = () => { f.tab = t.dataset.tab; viewAdvances(el); });
   const body = $('#aBody', el);
+  if (f.tab === 'req' && AR.list) return advReqTab(body, f, el);
+  if (f.tab === 'emi') return advEmiTab(body, f, el);
 
   if (f.tab === 'emp') {
     const emps = r.byEmployee.filter(e => !f.q || (e.EmpName + ' ' + e.EmpID).toLowerCase().includes(f.q.toLowerCase()));
@@ -200,4 +205,96 @@ async function viewEmployees(el, params = {}) {
   $('#exp', el).onclick = () => exportCSV('employees', [['EmpID', 'Emp ID'], ['Name', 'Name'], ['Department', 'Department'], ['Mobile', 'Mobile'], ['Active', 'Active']], all);
   render();
   }, el);
+}
+
+/* =========================== Requests (CashAdvReq.gs) =========================== */
+function advReqTab(body, f, el) {
+  const AR = S.mods.advreq || {};
+  body.innerHTML = skel(4);
+  load('advanceRequests', { status: f.reqStatus, page: f.reqPage }, r => {
+    if (!r || !r.ok) { body.innerHTML = errBox(); return bindRetry(body); }
+    const c = r.count || {}, sts = ['Pending', 'Approved', 'Given', 'Rejected', 'Cancelled', ''];
+    const acts = q => {
+      if (q.Status === 'Pending' && AR.approve && String(q.EmpID) !== String((S.me && S.me.empId) || ''))
+        return `<button class="btn btn-ok btn-sm" data-ap="${esc(q.RequestID)}">Approve</button> <button class="btn btn-danger btn-sm" data-rj="${esc(q.RequestID)}">Reject</button>`;
+      if (q.Status === 'Approved' && (AR.give || AR.direct)) return `<button class="btn btn-primary btn-sm" data-gv="${esc(q.RequestID)}">Advance do</button>`;
+      return '';
+    };
+    body.innerHTML = `<div class="toolbar"><div class="chips">${sts.map(s => `<button class="chip ${f.reqStatus === s ? 'on' : ''}" data-rs="${s}">${s || 'All'}${s && c[s] ? ' · ' + c[s] : ''}</button>`).join('')}</div>
+        <span class="spacer"></span>${AR.direct ? '<button class="btn btn-ghost" id="dirAdv">+ Direct advance</button>' : ''}</div>
+      ${f.reqStatus === 'Approved' && AR.give ? '<p class="hint">"Advance do" dabane pe amount aapke cash in hand se kategi aur employee ke khata me jud jayegi.</p>' : ''}
+      <div class="table-card"><div class="tbl-wrap"><table class="tbl">
+        <thead><tr><th>Request</th><th>Employee</th><th class="right">Amount</th><th>Mahine · EMI</th><th>Reason</th><th class="right">Pehle ka baaki</th><th>Status</th><th></th></tr></thead>
+        <tbody>${r.rows.map(q => `<tr><td>${esc(q.RequestID)}<div class="muted sm">${esc(q.Date)}</div></td><td>${who(q.EmpName, q.EmpID)}</td>
+          <td class="right">${advAmt(q)}</td><td>${esc(q.Months)} · ${inr(q.EMI)}/mo</td><td class="wrap">${esc(q.Reason)}</td>
+          <td class="right">${num(q.EmpOutstanding) ? inr(q.EmpOutstanding) : '—'}</td>
+          <td>${advBadge(q.Status)}${q.DecidedBy ? `<div class="muted sm">${esc(q.DecidedBy)}${q.DecideNote ? ' — ' + esc(q.DecideNote) : ''}</div>` : ''}${q.AdvanceID ? `<div class="muted sm">${esc(q.AdvanceID)} · ${esc(q.GivenBy)}</div>` : ''}</td>
+          <td class="right nowrap">${acts(q)}</td></tr>`).join('') ||
+          '<tr><td colspan="8">' + emptyBox('Koi request nahi') + '</td></tr>'}</tbody></table></div></div>${pager(r)}`;
+    const byId = id => r.rows.find(q => q.RequestID === id);
+    $$('[data-rs]', body).forEach(b => b.onclick = () => { f.reqStatus = b.dataset.rs; f.reqPage = 1; viewAdvances(el); });
+    $$('[data-ap]', body).forEach(b => b.onclick = () => approveAdv(byId(b.dataset.ap), b));
+    $$('[data-rj]', body).forEach(b => b.onclick = () => rejectAdv(byId(b.dataset.rj), b));
+    $$('[data-gv]', body).forEach(b => b.onclick = () => giveAdv(byId(b.dataset.gv), b));
+    const d = $('#dirAdv', body); if (d) d.onclick = formDirectAdvance;
+    bindPager(body, p => { f.reqPage = p; viewAdvances(el); });
+  }, body);
+}
+
+/* Owner / Admin: bina request ke seedha advance */
+function formDirectAdvance() {
+  const mm = num((S.mods.advreq || {}).maxMonths) || 6, ref = uid();
+  const empOpts = (S.employees || []).map(e => `<option value="${esc(e.id)}">${esc(e.name)} · ${esc(e.id)}</option>`).join('');
+  const box = openModal(`
+    <div class="m-head"><div><div class="m-title">Direct advance</div><div class="muted sm">Bina request ke — seedha khata me</div></div><button class="x" data-close>&times;</button></div>
+    <form class="form" novalidate>
+      <label class="full">Employee<select class="input" name="EmpID"><option value="">Select employee</option>${empOpts}</select></label>
+      <label>Date<input class="input" type="date" name="Date" max="${today()}" value="${today()}" /></label>
+      <label>Amount (₹)<input class="input" type="number" name="Amount" inputmode="decimal" min="1" step="1" /></label>
+      <label>Mahine<select class="input" name="Months">${opts(Array.from({ length: mm }, (_, i) => String(i + 1)), '1')}</select></label>
+      <label class="full">Reason<textarea class="input" name="Reason" rows="2" maxlength="300"></textarea></label>
+      <div class="m-actions full"><button type="button" class="btn btn-ghost" data-close>Close</button><button type="submit" class="btn btn-primary btn-auto">Save</button></div>
+    </form>`);
+  const form = $('form', box);
+  form.onsubmit = async ev => {
+    ev.preventDefault();
+    const rec = formData(form); rec.ClientRef = ref;
+    const err = vReq(rec.EmpID, 'Employee') || vDate(rec.Date) || vMoney(rec.Amount) || vReq(rec.Reason, 'Reason');
+    if (err) return toast(err, false);
+    const r = await submit(form, 'directAdvance', { record: JSON.stringify(rec) });
+    if (!r) return;
+    closeModal(); toast('Advance khata me jud gaya'); refreshView();
+  };
+}
+
+/* =========================== EMI — is mahine salary se kitna katna hai =========================== */
+function advEmiTab(body, f, el) {
+  body.innerHTML = skel(4);
+  load('emiDue', { month: f.month }, r => {
+    if (!r || !r.ok) { body.innerHTML = errBox(); return bindRetry(body); }
+    const due = r.rows.filter(x => x.Due > 0);
+    body.innerHTML = `<div class="toolbar"><label class="muted sm">Salary month <input class="input" type="month" id="emiM" value="${esc(r.month)}" /></label>
+        <span class="spacer"></span><button class="btn btn-ghost" id="emiExp">Export CSV</button>
+        ${due.length ? `<button class="btn btn-primary btn-auto" id="emiAll">Sab recover karo · ${inr(r.totalDue)}</button>` : ''}</div>
+      <p class="hint">Sirf wo advance jinke saath EMI tay hui hai. Recover = Salary Deduction entry, us mahine ke naam.</p>
+      <div class="table-card"><div class="tbl-wrap"><table class="tbl">
+        <thead><tr><th>Employee</th><th>Advance</th><th class="right">Baaki</th><th class="right">EMI</th><th class="right">Is mahine kata</th><th class="right">Katna hai</th><th></th></tr></thead>
+        <tbody>${r.rows.map(x => `<tr><td>${who(x.EmpName, x.EmpID)}</td><td>${esc(x.AdvanceID)}<div class="muted sm">${esc(x.Date)} · ${inr(x.Amount)}</div></td>
+          <td class="right">${inr(x.Outstanding)}</td><td class="right">${inr(x.EMI)}</td><td class="right pos">${x.Done ? inr(x.Done) : '—'}</td>
+          <td class="right"><b>${x.Due ? inr(x.Due) : '—'}</b></td>
+          <td class="right">${x.Due ? `<button class="btn btn-ghost btn-sm" data-rec="${esc(x.AdvanceID)}">Recover</button>` : badge('Recovered')}</td></tr>`).join('') ||
+          '<tr><td colspan="7">' + emptyBox('Is mahine koi EMI nahi') + '</td></tr>'}</tbody>
+        ${r.rows.length ? `<tfoot><tr><td colspan="5">Total katna hai</td><td class="right">${inr(r.totalDue)}</td><td></td></tr></tfoot>` : ''}</table></div></div>`;
+    $('#emiM', body).onchange = e => { f.month = e.target.value || today().slice(0, 7); viewAdvances(el); };
+    $('#emiExp', body).onclick = () => exportCSV('emi_' + r.month, [['EmpID', 'Emp ID'], ['EmpName', 'Employee'], ['AdvanceID', 'Advance'], ['Outstanding', 'Baaki'],
+      ['EMI', 'EMI'], ['Done', 'Kata'], ['Due', 'Katna hai']], r.rows);
+    $$('[data-rec]', body).forEach(b => b.onclick = async () => {
+      if (await act(b, 'emiRecover', { month: r.month, id: b.dataset.rec, ref: uid() }, 'Recovery saved')) refreshView();
+    });
+    const all = $('#emiAll', body);
+    if (all) all.onclick = async () => {
+      if (!(await confirmBox('Sab EMI recover?', due.length + ' advance · ' + inr(r.totalDue) + ' — ' + r.month + ' ki salary se.', 'Recover'))) return;
+      if (await act(all, 'emiRecover', { month: r.month, all: '1', ref: uid() }, 'Sab EMI recover ho gayi')) refreshView();
+    };
+  }, body);
 }
