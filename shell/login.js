@@ -136,7 +136,7 @@
     authApi('suiteLogin', { username: 'admin', password: pin }).then(function (d) { return unlockThen(LK.admin, d); })
       .catch(function (e) { $('#adminErr').textContent = /password|wrong|invalid/i.test(e.message) ? 'Wrong PIN' : e.message; LK.admin.error(); });
   }
-  var STAFF_KEYS = ['suite_staff', 'erp_staff', 'ims_staff', 'suite_mods', 'suite_cfg'];   // pichle insaan ka naam agle ko na mile
+  var STAFF_KEYS = ['suite_staff', 'suite_staffs', 'erp_staff', 'ims_staff', 'suite_mods', 'suite_cfg'];   // pichle insaan ka naam agle ko na mile
   function loggedIn(d) {
     S.token = d.token;
     try {
@@ -146,6 +146,7 @@
       sessionStorage.removeItem('emp_shell');                                    // Suite login → Employee mode khatam
       if (!d.viaEmp) { sessionStorage.removeItem('emp_token'); sessionStorage.removeItem('emp_user'); }   // pichhle employee ka My Space na khule
       if (d.staff) sessionStorage.setItem('suite_staff', JSON.stringify(d.staff));
+      if (d.staffs) sessionStorage.setItem('suite_staffs', JSON.stringify(d.staffs));   // person session: har app ka apna pass (CorePerson.gs)
       if (d.sessions && d.sessions.erp_staff) sessionStorage.setItem('erp_staff', JSON.stringify(d.sessions.erp_staff));
     } catch (e) {}
     return Promise.all([svcSso(), repCheck(), orgMods(), cfgLoad()]).then(repOnly).then(function () { start(d); });   // Service Hub + Advance Replacement bhi isi login se

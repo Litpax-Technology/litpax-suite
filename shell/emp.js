@@ -21,13 +21,47 @@
     var want = location.hash.replace('#', '');
     go(empNavItems().some(function (n) { return n.id === want; }) ? want : 'm-me');
     promoStart();
+    empPerson(want);
+  }
+  /** Org Setup job role → us insaan ke baaki apps (ERP / IMS / Purchase / Service / PLT) bhi isi sidebar me.
+   *  My Space ka 2-min pass → Core suiteEmpLogin → person session. Fail → sirf My Space · Tasks · Cash */
+  function empPerson(want) {
+    var tok = ''; try { tok = sessionStorage.getItem('emp_token') || ''; } catch (e) {}
+    if (!tok || !SUITE.EMP_URL) return;
+    fetch(SUITE.EMP_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'suiteHandoff', token: tok }) })
+      .then(function (r) { return r.json(); })
+      .then(function (h) {
+        if (!h || !h.ok || !h.handoff) throw new Error((h && (h.message || h.error)) || 'no pass');
+        return authApi('suiteEmpLogin', { emp: h.handoff, app: '' });
+      })
+      .then(function (d) {
+        if (!S.emp || !d || !d.token) return;
+        S.token = d.token; S.sessions = d.sessions || {}; S.hidePages = d.hidePages || [];
+        S.user = Object.assign({}, d.user || {}, { name: S.user.name, empId: S.user.empId });
+        try {
+          sessionStorage.setItem('suite_token', d.token);
+          ['suite_staff', 'suite_staffs', 'erp_staff'].forEach(function (k) { sessionStorage.removeItem(k); });
+          if (d.staff) sessionStorage.setItem('suite_staff', JSON.stringify(d.staff));
+          if (d.staffs) sessionStorage.setItem('suite_staffs', JSON.stringify(d.staffs));
+          if (d.sessions && d.sessions.erp_staff) sessionStorage.setItem('erp_staff', JSON.stringify(d.sessions.erp_staff));
+        } catch (e) {}
+        applySessions(S.sessions);
+        return Promise.all([svcSso(), repCheck(), orgMods(), cfgLoad()]).then(repOnly).then(function () {
+          buildNav();
+          if (want && want !== S.view && empNavItems().some(function (n) { return n.id === want; })) go(want);   // reload pe wahi app
+        });
+      })
+      .catch(function () {});   // Org job role nahi / Core band → My Space · Tasks · Cash hi
   }
   function empNavItems() {
-    var items = [
-      { id: 'm-me', sec: 'Apps', label: 'My Space', ic: '☺', mod: 'me' },
-      { id: 'm-tasks', sec: 'Apps', label: SUITE.MODULES.tasks.label, ic: '☑', mod: 'tasks' },
-      { id: 'm-cash', sec: 'Apps', label: SUITE.MODULES.cash.label, ic: '₹', mod: 'cash' }
-    ];
+    var items = [{ id: 'm-me', sec: 'Apps', label: 'My Space', ic: '☺', mod: 'me' }];
+    if (S.token && S.user && S.user.username) {                // person session aa gaya → Org wale apps (sirf modules wale, Admin screens nahi)
+      navItemsBase_().forEach(function (n) {
+        if (n.mod && ['me', 'tasks', 'cash', 'agent'].indexOf(n.mod) === -1) items.push(n);
+      });
+    }
+    items.push({ id: 'm-tasks', sec: 'Apps', label: SUITE.MODULES.tasks.label, ic: '☑', mod: 'tasks' });
+    items.push({ id: 'm-cash', sec: 'Apps', label: SUITE.MODULES.cash.label, ic: '₹', mod: 'cash' });
     try { sessionStorage.setItem('suite_can', items.map(function (x) { return x.id; }).join(',')); } catch (e) {}
     return items;
   }
@@ -56,7 +90,8 @@
       });
   }
   function empSignOut() {
-    try { ['emp_token', 'emp_user', 'emp_shell', 'emp_handoff', 'cash_handoff', 'suite_bridge', 'suite_can'].forEach(function (k) { sessionStorage.removeItem(k); }); } catch (e) {}
+    try { ['emp_token', 'emp_user', 'emp_shell', 'emp_handoff', 'cash_handoff', 'suite_bridge', 'suite_can', 'suite_token'].concat(SESSION_KEYS, STAFF_KEYS).forEach(function (k) { sessionStorage.removeItem(k); }); } catch (e) {}
+    svcClear();
     S.emp = false; S.user = null;
     location.href = 'emp/index.html';
   }

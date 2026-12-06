@@ -75,6 +75,7 @@
     $('#appShell').classList.remove('hidden');
     var me = null; try { me = JSON.parse(sessionStorage.getItem('suite_staff') || 'null'); } catch (e) {}   // PIN se aaya insaan
     var who = me ? me.name : S.user.name;
+    if (d.person) me = { name: d.person.name, team: [d.person.dept, d.person.role].filter(Boolean).join(' · ') || 'Staff', id: d.person.empId };   // Org job role wala insaan
     $('#userName').innerHTML = '<i class="tu-av av' + avIdx(who) + '">' + esc(ini(who)) + '</i><span class="tu-t"><b>' + esc(who) + '</b>' +
       '<small>' + esc(me ? (me.team === 'System Incharge' ? 'Store' : me.team) + ' · ' + me.id : (S.user.roles || []).slice(0, 2).join(' · ') || S.user.username) + '</small></span>';
     buildNav();
