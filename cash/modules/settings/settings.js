@@ -25,8 +25,9 @@ async function settingsUsers(body) {
   const pend = r.pending || [];
   body.innerHTML = `${pend.length ? `<div class="card req-card"><div class="card-h">New user requests <span class="badge b-pending">${pend.length}</span>
         <span class="muted">Emp ID se khud register kiya</span></div>
-      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Name</th><th>Emp ID</th><th>Department</th><th>Requested</th><th class="right">Action</th></tr></thead>
-      <tbody>${pend.map((p, i) => `<tr><td>${who(p.Name, p.EmpID)}</td><td>${esc(p.EmpID)}</td><td>${esc(p.Department || '—')}</td><td>${esc(p.RequestedAt || '')}</td>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Name</th><th>Emp ID</th><th>Department · Job Role</th><th>Cash role (Org)</th><th>Requested</th><th class="right">Action</th></tr></thead>
+      <tbody>${pend.map((p, i) => `<tr><td>${who(p.Name, p.EmpID)}</td><td>${esc(p.EmpID)}</td><td>${esc([p.Department, p.JobRole].filter(Boolean).join(' · ') || '—')}</td>
+        <td>${p.OrgRole ? esc(p.OrgRole) : '<span class="muted sm">Employee (Org me job role nahi)</span>'}</td><td>${esc(p.RequestedAt || '')}</td>
         <td class="right nowrap"><button class="btn btn-ghost btn-sm" data-rej="${i}">Reject</button>
           <button class="btn btn-primary btn-sm btn-auto" data-apr="${i}">Approve</button></td></tr>`).join('')}</tbody>
       </table></div></div>` : ''}
@@ -35,7 +36,7 @@ async function settingsUsers(body) {
     <div class="table-card"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Name</th><th>Emp ID</th><th>Role</th><th>PIN</th><th>Status</th></tr></thead>
     <tbody>${r.rows.map((u, i) => `<tr class="click" data-i="${i}"><td>${who(u.Name)}</td>
       <td>${u.EmpID ? esc(u.EmpID) : (EMP_ROLES.includes(u.Role) ? '<span class="badge b-rejected">Not linked</span>' : '<span class="muted">—</span>')}</td>
-      <td>${esc(u.Role)}</td><td>${u.HasPin
+      <td>${esc(u.Role)}${u.Org ? `<div class="muted sm">Org: ${esc([u.Org.dept, u.Org.jobRole].filter(Boolean).join(' · '))}</div>` : ''}</td><td>${u.HasPin
         ? `<span class="pin-cell"><b data-pinv>••••</b><button class="icon-btn pin-eye" title="PIN dekho" aria-label="Show PIN of ${esc(u.Name)}" data-pin="${esc(u.Name)}"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span>`
         : '<span class="muted sm">Agle login pe</span>'}</td><td>${badge(u.Active ? 'Active' : 'Inactive')}</td></tr>`).join('')}</tbody>
     </table></div></div>
@@ -87,7 +88,8 @@ function formUser(u, roles) {
   const box = openModal(`
     <div class="m-head"><div><div class="m-title">${isNew ? 'Add User' : 'Edit User'}</div>${isNew ? '' : `<div class="muted sm">${esc(u0.Name)}</div>`}</div><button class="x" data-close>&times;</button></div>
     <form class="form" novalidate>
-      <label class="full">Role<select class="input" name="Role">${opts(roles || ROLES, u0.Role)}</select></label>
+      <label class="full">Role<select class="input" name="Role" ${u0.Org ? 'disabled' : ''}>${opts(roles || ROLES, u0.Role)}</select>
+        ${u0.Org ? `<span class="hint">Role Suite → Org Setup se aata hai (${esc([u0.Org.dept, u0.Org.jobRole].filter(Boolean).join(' · '))}). Badalna ho to Org Setup me job role ka Cash access badlo.</span>` : ''}</label>
       <label class="full" id="empRow">Employee <span class="muted sm">(from Employee Master)</span>
         <select class="input" name="EmpID"><option value="">Select employee</option>${empOpts}</select>
         <span class="hint">${isNew ? 'Name and Emp ID are taken from the Employee Master.' : 'Links this user to the employee; old entries get the Emp ID too.'}</span></label>
@@ -114,6 +116,7 @@ function formUser(u, roles) {
   form.onsubmit = async e => {
     e.preventDefault();
     const rec = formData(form); rec.isNew = isNew;
+    if (!rec.Role) rec.Role = roleSel.value;                 // Org wala (disabled) dropdown bhi
     if (isNew) rec.Active = true;
     if (!needsEmp()) rec.EmpID = ''; else rec.LoginID = '';
     if (needsEmp() && isNew) rec.Name = '';
