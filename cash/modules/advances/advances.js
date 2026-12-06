@@ -217,20 +217,20 @@ function advReqTab(body, f, el) {
     const acts = q => {
       if (q.Status === 'Pending' && AR.approve && String(q.EmpID) !== String((S.me && S.me.empId) || ''))
         return `<button class="btn btn-ok btn-sm" data-ap="${esc(q.RequestID)}">Approve</button> <button class="btn btn-danger btn-sm" data-rj="${esc(q.RequestID)}">Reject</button>`;
-      if (q.Status === 'Approved' && (AR.give || AR.direct)) return `<button class="btn btn-primary btn-sm" data-gv="${esc(q.RequestID)}">Advance do</button>`;
+      if (q.Status === 'Approved' && (AR.give || AR.direct)) return `<button class="btn btn-primary btn-sm" data-gv="${esc(q.RequestID)}">Give advance</button>`;
       return '';
     };
     body.innerHTML = `<div class="toolbar"><div class="chips">${sts.map(s => `<button class="chip ${f.reqStatus === s ? 'on' : ''}" data-rs="${s}">${s || 'All'}${s && c[s] ? ' · ' + c[s] : ''}</button>`).join('')}</div>
         <span class="spacer"></span>${AR.direct ? '<button class="btn btn-ghost" id="dirAdv">+ Direct advance</button>' : ''}</div>
-      ${f.reqStatus === 'Approved' && AR.give ? '<p class="hint">"Advance do" dabane pe amount aapke cash in hand se kategi aur employee ke khata me jud jayegi.</p>' : ''}
+      ${f.reqStatus === 'Approved' && AR.give ? '<p class="hint">"Give advance" deducts the amount from your cash in hand and adds it to the employee\'s ledger.</p>' : ''}
       <div class="table-card"><div class="tbl-wrap"><table class="tbl">
-        <thead><tr><th>Request</th><th>Employee</th><th class="right">Amount</th><th>Mahine · EMI</th><th>Reason</th><th class="right">Pehle ka baaki</th><th>Status</th><th></th></tr></thead>
+        <thead><tr><th>Request</th><th>Employee</th><th class="right">Amount</th><th>EMI</th><th>Reason</th><th class="right">Current balance</th><th>Status</th><th></th></tr></thead>
         <tbody>${r.rows.map(q => `<tr><td>${esc(q.RequestID)}<div class="muted sm">${esc(q.Date)}</div></td><td>${who(q.EmpName, q.EmpID)}</td>
-          <td class="right">${advAmt(q)}</td><td>${esc(q.Months)} · ${inr(q.EMI)}/mo</td><td class="wrap">${esc(q.Reason)}</td>
+          <td class="right">${advAmt(q)}</td><td>${advEmi(q)}</td><td class="wrap">${esc(q.Reason)}</td>
           <td class="right">${num(q.EmpOutstanding) ? inr(q.EmpOutstanding) : '—'}</td>
           <td>${advBadge(q.Status)}${q.DecidedBy ? `<div class="muted sm">${esc(q.DecidedBy)}${q.DecideNote ? ' — ' + esc(q.DecideNote) : ''}</div>` : ''}${q.AdvanceID ? `<div class="muted sm">${esc(q.AdvanceID)} · ${esc(q.GivenBy)}</div>` : ''}</td>
           <td class="right nowrap">${acts(q)}</td></tr>`).join('') ||
-          '<tr><td colspan="8">' + emptyBox('Koi request nahi') + '</td></tr>'}</tbody></table></div></div>${pager(r)}`;
+          '<tr><td colspan="8">' + emptyBox('No requests') + '</td></tr>'}</tbody></table></div></div>${pager(r)}`;
     const byId = id => r.rows.find(q => q.RequestID === id);
     $$('[data-rs]', body).forEach(b => b.onclick = () => { f.reqStatus = b.dataset.rs; f.reqPage = 1; viewAdvances(el); });
     $$('[data-ap]', body).forEach(b => b.onclick = () => approveAdv(byId(b.dataset.ap), b));
@@ -241,17 +241,17 @@ function advReqTab(body, f, el) {
   }, body);
 }
 
-/* Owner / Admin: bina request ke seedha advance */
+/* Owner / Admin: advance without a request */
 function formDirectAdvance() {
   const mm = num((S.mods.advreq || {}).maxMonths) || 6, ref = uid();
   const empOpts = (S.employees || []).map(e => `<option value="${esc(e.id)}">${esc(e.name)} · ${esc(e.id)}</option>`).join('');
   const box = openModal(`
-    <div class="m-head"><div><div class="m-title">Direct advance</div><div class="muted sm">Bina request ke — seedha khata me</div></div><button class="x" data-close>&times;</button></div>
+    <div class="m-head"><div><div class="m-title">Direct advance</div><div class="muted sm">Without a request — added straight to the ledger</div></div><button class="x" data-close>&times;</button></div>
     <form class="form" novalidate>
       <label class="full">Employee<select class="input" name="EmpID"><option value="">Select employee</option>${empOpts}</select></label>
       <label>Date<input class="input" type="date" name="Date" max="${today()}" value="${today()}" /></label>
       <label>Amount (₹)<input class="input" type="number" name="Amount" inputmode="decimal" min="1" step="1" /></label>
-      <label>Mahine<select class="input" name="Months">${opts(Array.from({ length: mm }, (_, i) => String(i + 1)), '1')}</select></label>
+      <label>EMI months<select class="input" name="Months">${opts(Array.from({ length: mm }, (_, i) => String(i + 1)), '1')}</select></label>
       <label class="full">Reason<textarea class="input" name="Reason" rows="2" maxlength="300"></textarea></label>
       <div class="m-actions full"><button type="button" class="btn btn-ghost" data-close>Close</button><button type="submit" class="btn btn-primary btn-auto">Save</button></div>
     </form>`);
@@ -263,11 +263,11 @@ function formDirectAdvance() {
     if (err) return toast(err, false);
     const r = await submit(form, 'directAdvance', { record: JSON.stringify(rec) });
     if (!r) return;
-    closeModal(); toast('Advance khata me jud gaya'); refreshView();
+    closeModal(); toast('Advance added to the ledger'); refreshView();
   };
 }
 
-/* =========================== EMI — is mahine salary se kitna katna hai =========================== */
+/* =========================== EMI — salary deduction due this month =========================== */
 function advEmiTab(body, f, el) {
   body.innerHTML = skel(4);
   load('emiDue', { month: f.month }, r => {
@@ -275,26 +275,26 @@ function advEmiTab(body, f, el) {
     const due = r.rows.filter(x => x.Due > 0);
     body.innerHTML = `<div class="toolbar"><label class="muted sm">Salary month <input class="input" type="month" id="emiM" value="${esc(r.month)}" /></label>
         <span class="spacer"></span><button class="btn btn-ghost" id="emiExp">Export CSV</button>
-        ${due.length ? `<button class="btn btn-primary btn-auto" id="emiAll">Sab recover karo · ${inr(r.totalDue)}</button>` : ''}</div>
-      <p class="hint">Sirf wo advance jinke saath EMI tay hui hai. Recover = Salary Deduction entry, us mahine ke naam.</p>
+        ${due.length ? `<button class="btn btn-primary btn-auto" id="emiAll">Recover all · ${inr(r.totalDue)}</button>` : ''}</div>
+      <p class="hint">Only advances with an EMI. Recover = a Salary Deduction entry for that month.</p>
       <div class="table-card"><div class="tbl-wrap"><table class="tbl">
-        <thead><tr><th>Employee</th><th>Advance</th><th class="right">Baaki</th><th class="right">EMI</th><th class="right">Is mahine kata</th><th class="right">Katna hai</th><th></th></tr></thead>
+        <thead><tr><th>Employee</th><th>Advance</th><th class="right">Balance</th><th class="right">EMI</th><th class="right">Deducted</th><th class="right">Due</th><th></th></tr></thead>
         <tbody>${r.rows.map(x => `<tr><td>${who(x.EmpName, x.EmpID)}</td><td>${esc(x.AdvanceID)}<div class="muted sm">${esc(x.Date)} · ${inr(x.Amount)}</div></td>
           <td class="right">${inr(x.Outstanding)}</td><td class="right">${inr(x.EMI)}</td><td class="right pos">${x.Done ? inr(x.Done) : '—'}</td>
           <td class="right"><b>${x.Due ? inr(x.Due) : '—'}</b></td>
           <td class="right">${x.Due ? `<button class="btn btn-ghost btn-sm" data-rec="${esc(x.AdvanceID)}">Recover</button>` : badge('Recovered')}</td></tr>`).join('') ||
-          '<tr><td colspan="7">' + emptyBox('Is mahine koi EMI nahi') + '</td></tr>'}</tbody>
-        ${r.rows.length ? `<tfoot><tr><td colspan="5">Total katna hai</td><td class="right">${inr(r.totalDue)}</td><td></td></tr></tfoot>` : ''}</table></div></div>`;
+          '<tr><td colspan="7">' + emptyBox('No EMI this month') + '</td></tr>'}</tbody>
+        ${r.rows.length ? `<tfoot><tr><td colspan="5">Total due</td><td class="right">${inr(r.totalDue)}</td><td></td></tr></tfoot>` : ''}</table></div></div>`;
     $('#emiM', body).onchange = e => { f.month = e.target.value || today().slice(0, 7); viewAdvances(el); };
-    $('#emiExp', body).onclick = () => exportCSV('emi_' + r.month, [['EmpID', 'Emp ID'], ['EmpName', 'Employee'], ['AdvanceID', 'Advance'], ['Outstanding', 'Baaki'],
-      ['EMI', 'EMI'], ['Done', 'Kata'], ['Due', 'Katna hai']], r.rows);
+    $('#emiExp', body).onclick = () => exportCSV('emi_' + r.month, [['EmpID', 'Emp ID'], ['EmpName', 'Employee'], ['AdvanceID', 'Advance'], ['Outstanding', 'Balance'],
+      ['EMI', 'EMI'], ['Done', 'Deducted'], ['Due', 'Due']], r.rows);
     $$('[data-rec]', body).forEach(b => b.onclick = async () => {
       if (await act(b, 'emiRecover', { month: r.month, id: b.dataset.rec, ref: uid() }, 'Recovery saved')) refreshView();
     });
     const all = $('#emiAll', body);
     if (all) all.onclick = async () => {
-      if (!(await confirmBox('Sab EMI recover?', due.length + ' advance · ' + inr(r.totalDue) + ' — ' + r.month + ' ki salary se.', 'Recover'))) return;
-      if (await act(all, 'emiRecover', { month: r.month, all: '1', ref: uid() }, 'Sab EMI recover ho gayi')) refreshView();
+      if (!(await confirmBox('Recover all EMIs?', due.length + ' advance(s) · ' + inr(r.totalDue) + ' — from ' + r.month + ' salary.', 'Recover'))) return;
+      if (await act(all, 'emiRecover', { month: r.month, all: '1', ref: uid() }, 'All EMIs recovered')) refreshView();
     };
   }, body);
 }

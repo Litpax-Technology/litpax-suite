@@ -37,7 +37,7 @@ async function viewMyCash(el) {
   const sub = `<b>${inr(s.cashInHand)}</b> cash in hand · ${s.open} open entr${s.open === 1 ? 'y' : 'ies'}` +
     (s.pending ? ` · <b>${s.pending}</b> waiting for Owner` : '') + (s.overdue ? ` · <span class="neg">${s.overdue} overdue</span>` : '');
   const AR = S.mods.advreq || {};
-  const give = AR.give && AR.toGive ? `<div class="note" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span><b>${AR.toGive}</b> approved advance dena baaki hai</span><span class="spacer"></span><button class="btn btn-primary btn-sm" data-give>Advance dena hai →</button></div>` : '';
+  const give = AR.give && AR.toGive ? `<div class="note" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span><b>${AR.toGive}</b> approved advance(s) to give</span><span class="spacer"></span><button class="btn btn-primary btn-sm" data-give>Give advance →</button></div>` : '';
   body.innerHTML = `${helloCard(sub)}${give}<div class="kpis">
       ${kpi('Cash in hand', inr(s.cashInHand), 'Received but not yet accounted', { hl: true })}
       ${kpi('Open entries', s.open, s.overdue ? s.overdue + ' overdue' : 'Add expenses or return cash')}
