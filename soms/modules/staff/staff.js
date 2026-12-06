@@ -25,7 +25,7 @@ async function staffBoot(){
   if (!r.need || await staffSso()) return;
   await new Promise(res => { STF.resolve = res; staffPick(); });
 }
-const suiteSso = app => { try { const s = JSON.parse(sessionStorage.getItem('suite_staff') || 'null'); return s && s.app === app ? s : null; } catch (e) { return null; } };   // Suite login pe chuna hua naam
+const suiteSso = app => { try { const m = JSON.parse(sessionStorage.getItem('suite_staffs') || '{}'); if (m && m[app]) return m[app]; const s = JSON.parse(sessionStorage.getItem('suite_staff') || 'null'); return s && s.app === app ? s : null; } catch (e) { return null; } };   // Suite login (person session: har app ka pass)   // Suite login pe chuna hua naam
 async function staffSso(){
   const s = suiteSso('SOMS'); if (!s) return false;
   try {

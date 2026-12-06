@@ -3,7 +3,10 @@
 
   /* ---------------- NAV ---------------- */
   function navItems() {
-    if (S.emp) return empNavItems();                          // Employee mode (My Space login): sirf apne apps
+    if (S.emp) return empNavItems();                          // Employee mode (My Space login): My Space + Org wale apps
+    return navItemsBase_();
+  }
+  function navItemsBase_() {
     var u = S.user, s = S.sessions, M = APPNAMES, items = [];
     // Dashboard (sirf Admin) — sabse upar; login ke baad yahi khulta hai
     if (u.roles.indexOf('Admin') !== -1) {

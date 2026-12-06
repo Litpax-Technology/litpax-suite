@@ -90,7 +90,7 @@
     }
     var tok = '';
     try { tok = sessionStorage.getItem('suite_token') || ''; } catch (e) {}
-    if (!tok && empShellOn()) return empStart();              // My Space (Emp ID + PIN) se aaya → Employee mode
+    if (empShellOn()) return empStart();                       // My Space (Emp ID + PIN) se aaya → Employee mode (Suite login pe ye saaf ho jaata hai)
     if (!tok) { svcClear(); return showLogin(); }
     S.token = tok;
     authApi('suiteMe').then(function (d) { return Promise.all([svcRole() && svcRole() !== 'replace' ? Promise.resolve() : svcSso(), repCheck(), orgMods(), cfgLoad()]).then(repOnly).then(function () { start(d); }); })
