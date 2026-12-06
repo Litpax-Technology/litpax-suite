@@ -10,7 +10,7 @@
       esc((ST && ST.err) || 'Staff list not available') + ' — deploy the latest ERP script and run <b>suiteCentralSetup</b> once.</div></div></div>';
     var noPin = ST.staff.filter(function (s) { return s.active && !s.hasPin; }).length;
     return '<div class="card"><div class="card-h"><div><div class="card-t">Staff <span class="muted">(' + ST.staff.length + ')</span></div>' +
-      '<div class="card-s">Each person once, by Emp ID. Pick their team in each app and give one PIN — it works in every app.</div></div>' +
+      '<div class="card-s">Each person once, by Emp ID, with one PIN for every app. Department + job role → app teams come from <b>Org Setup</b>.</div></div>' +
       '<div class="row"><input id="stQ" placeholder="Search name / Emp ID" style="width:200px"><button class="btn btn-sm btn-primary" id="stAdd">+ Add person</button></div></div>' +
       '<div class="card-b" style="padding-top:0"><div class="notice' + (ST.on ? '' : ' warn') + '" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">' +
         '<span style="flex:1;min-width:220px">' + (ST.on
@@ -25,7 +25,8 @@
     var ST = SET.ST, q = (($('#stQ') || {}).value || '').trim().toLowerCase();
     var L = ST.staff.filter(function (s) { return !q || (s.id + ' ' + s.name + ' ' + s.salesName).toLowerCase().indexOf(q) !== -1; });
     $('#stRows').innerHTML = L.length ? L.map(function (s) {
-      return '<tr><td class="mono">' + esc(s.id) + '</td><td><b>' + esc(s.name) + '</b>' + (s.salesName ? '<div class="hint">Sales Name: ' + esc(s.salesName) + '</div>' : '') + '</td>' +
+      return '<tr><td class="mono">' + esc(s.id) + '</td><td><b>' + esc(s.name) + '</b>' + (s.salesName ? '<div class="hint">Sales Name: ' + esc(s.salesName) + '</div>' : '') +
+        (s.teamSrc === 'org' ? '<div class="hint">Org: ' + esc([s.orgDept, s.orgRole].filter(Boolean).join(' · ')) + '</div>' : '<div class="hint" style="color:var(--warn,#b45309)">Org Setup me job role nahi — purani team</div>') + '</td>' +
         APP_ORDER.map(function (a) { return '<td>' + (s.teams[a] ? '<span class="chip">' + esc(s.teams[a]) + '</span>' : '<span class="muted">—</span>') + '</td>'; }).join('') +
         '<td>' + (s.hasPin ? '<span class="chip chip-ok">Set</span>' : '<span class="chip chip-warn">Not set</span>') + '</td>' +
         '<td>' + (s.active ? '<span class="chip chip-ok">Yes</span>' : '<span class="chip chip-off">No</span>') + '</td>' +
@@ -68,8 +69,9 @@
         (ST.empError ? '<div class="err">' + esc(ST.empError) + '</div>' : '') +
         '<input id="sfEmp" list="sfEmpList" placeholder="Type name or Emp ID" autocomplete="off"><datalist id="sfEmpList">' +
         emp.map(function (e) { return '<option value="' + esc(e.id + ' — ' + e.name) + '">' + esc([e.dept, e.desig].filter(Boolean).join(' · ')) + '</option>'; }).join('') + '</datalist></div>' : '') +
+      (s.teamSrc === 'org' ? '<div class="notice" style="margin-top:8px">Teams <b>Org Setup</b> se aati hain — ' + esc([s.orgDept, s.orgRole].filter(Boolean).join(' · ')) + '. Badalni ho to Org Setup me job role ka access badlo.</div>' : '') +
       '<div class="grid g2" style="margin-top:8px">' + APP_ORDER.map(function (a) {
-        return '<div class="field"><label class="lbl" for="sfT' + a + '">' + esc(APP_TXT[a]) + ' team</label><select id="sfT' + a + '" class="sfTeam" data-app="' + a + '"><option value="">— not in this app —</option>' +
+        return '<div class="field"><label class="lbl" for="sfT' + a + '">' + esc(APP_TXT[a]) + ' team</label><select id="sfT' + a + '" class="sfTeam" data-app="' + a + '"' + (s.teamSrc === 'org' ? ' disabled' : '') + '><option value="">— not in this app —</option>' +
           (ST.teams[a] || []).map(function (t) { return '<option' + (s.teams[a] === t ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></div>';
       }).join('') + '</div>' +
       '<div class="grid g3" style="margin-top:8px">' +
