@@ -1015,3 +1015,8 @@ body{font-family:'Inter Tight','Inter',system-ui,sans-serif;background:#fff}
 .kpi{transition:transform .32s cubic-bezier(.22,1,.36,1),box-shadow .32s,border-color .32s}
 .kpi:hover{transform:translateY(-4px);border-color:rgba(168,132,63,.4);box-shadow:0 34px 70px -28px rgba(20,22,20,.3)}
 tbody tr:hover td:first-child{box-shadow:inset 3px 0 0 var(--brass)}
+
+/* Employee Advances: sortable heads + bulk recovery */
+th.sortable { cursor: pointer; user-select: none; white-space: nowrap; }
+th.sortable:hover { color: var(--text); }
+tr.row-bad td { background: #fdecec; }

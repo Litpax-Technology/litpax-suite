@@ -26,9 +26,9 @@ async function viewApprovals(el) {
         <td class="right"><b>${inr(x.Amount)}</b></td><td>${esc(x.Mode)}</td><td class="wrap">${esc(x.Remarks)}</td><td class="right">${btns('R', x.ReturnID, x.Amount)}</td></tr>`).join('') ||
         '<tr><td colspan="7">' + emptyBox('Nothing to confirm') + '</td></tr>'}</tbody></table></div></div>
     ${(r.advreq || []).length ? `<div class="card"><div class="card-h">Advance requests — approve / reject <span class="muted">${r.advreq.length}</span></div>
-      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Date</th><th>Employee</th><th class="right">Amount</th><th>EMI</th><th>Reason</th><th></th></tr></thead>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Date</th><th>Employee</th><th class="right">Amount</th><th>Reason</th><th></th></tr></thead>
       <tbody>${r.advreq.map(q => `<tr><td>${esc(q.Date)}<div class="muted sm">${esc(q.RequestID)}</div></td><td>${who(q.EmpName, q.EmpID)}</td>
-        <td class="right"><b>${inr(q.Amount)}</b></td><td>${advEmi(q)}</td><td class="wrap">${esc(q.Reason)}</td>
+        <td class="right"><b>${inr(q.Amount)}</b></td><td class="wrap">${esc(q.Reason)}</td>
         <td class="right">${S.mods.advreq && S.mods.advreq.approve ? `<button class="btn btn-ok btn-sm" data-aap="${esc(q.RequestID)}">Approve</button> <button class="btn btn-danger btn-sm" data-arj="${esc(q.RequestID)}">Reject</button>` : '<span class="muted sm">HR / Owner</span>'}</td></tr>`).join('')}
       </tbody></table></div></div>` : ''}
     ${(r.scrap || []).length ? `<div class="card"><div class="card-h">Scrap ka cash — Owner tak pahunchna baaki <span class="muted">${r.scrap.length}</span></div>

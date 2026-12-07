@@ -16,71 +16,120 @@
 /* =========================== Employee Advances =========================== */
 async function viewAdvances(el) {
   const AR = S.mods.advreq || {};
-  const f = S.f.advances = S.f.advances || { tab: AR.list && (AR.pending || AR.toGive) ? 'req' : 'emp', page: 1, status: '', empId: '', q: '', reqStatus: AR.pending ? 'Pending' : 'Approved', reqPage: 1, month: today().slice(0, 7) };
+  const f = S.f.advances = S.f.advances || {};
+  if (!f.tab) f.tab = AR.list && (AR.pending || AR.toGive) ? 'todo' : 'emp';
+  if (!AR.list && f.tab === 'todo') f.tab = 'emp';
+  if (f.only === undefined) f.only = 'pending';
+  f.q = f.q || ''; f.sort = f.sort || 'outstanding'; f.dir = f.dir || -1;
   el.innerHTML = skel(6);
-  load('listAdvances', { page: f.page, status: f.status, empId: f.empId, q: f.q }, r => {
-  if (!r || !r.ok) { el.innerHTML = errBox(); return bindRetry(el); }
-  const s = r.summary;
-  el.innerHTML = `<div class="kpis">
-      ${kpi('Total outstanding', inr(s.totalOut), 'to be recovered', { hl: true })}
-      ${kpi('Employees with advance', s.empCount, 'outstanding > 0')}
-      ${kpi('Recovered this month', inr(s.recMonth), 'salary + cash')}
-    </div>
-    <p class="hint" style="margin:-6px 0 14px">Click an employee to see the full khata: every advance, every recovery and the balance.</p>
-    <div class="tabs">${AR.list ? `<button class="tab ${f.tab === 'req' ? 'on' : ''}" data-tab="req">Requests${AR.pending ? ` <span class="count">${AR.pending}</span>` : ''}</button>` : ''}
-      <button class="tab ${f.tab === 'emp' ? 'on' : ''}" data-tab="emp">By Employee</button>
-      <button class="tab ${f.tab === 'list' ? 'on' : ''}" data-tab="list">All Advances</button>
-      <button class="tab ${f.tab === 'emi' ? 'on' : ''}" data-tab="emi">EMI (salary)</button></div>
-    <div id="aBody"></div>`;
-  $$('[data-tab]', el).forEach(t => t.onclick = () => { f.tab = t.dataset.tab; viewAdvances(el); });
-  const body = $('#aBody', el);
-  if (f.tab === 'req' && AR.list) return advReqTab(body, f, el);
-  if (f.tab === 'emi') return advEmiTab(body, f, el);
-
-  if (f.tab === 'emp') {
-    const emps = r.byEmployee.filter(e => !f.q || (e.EmpName + ' ' + e.EmpID).toLowerCase().includes(f.q.toLowerCase()));
-    body.innerHTML = `<div class="toolbar">
-        <input class="input search" id="q" placeholder="Search employee…" value="${esc(f.q)}" />
-        <span class="spacer"></span><button class="btn btn-ghost" id="exp">Export CSV</button></div>
-      <div class="table-card"><div class="tbl-wrap"><table class="tbl">
-      <thead><tr><th>Employee</th><th class="right">Times taken</th><th class="right">Total taken</th><th class="right">Recovered</th>
-        <th class="right">To recover</th><th>Last advance</th><th>Last recovery</th></tr></thead>
-      <tbody>${emps.map(e => `<tr class="click" data-emp="${esc(e.EmpID)}">
-        <td>${who(e.EmpName, e.EmpID)}</td>
-        <td class="right">${e.count}</td><td class="right">${inr(e.total)}</td><td class="right pos">${inr(e.recovered)}</td>
-        <td class="right"><b class="${e.outstanding > 0 ? 'acc-t' : 'muted'}">${inr(e.outstanding)}</b></td>
-        <td>${esc(e.lastAdvance || '—')}</td><td>${esc(e.lastRecovery || '—')}</td></tr>`).join('') ||
-        '<tr><td colspan="7">' + emptyBox('No advances yet') + '</td></tr>'}</tbody></table></div></div>`;
-    $('#q', body).oninput = debounce(e => { f.q = e.target.value; viewAdvances(el); }, 250);
-    $('#exp', body).onclick = () => exportCSV('advances_by_employee', [['EmpID', 'Emp ID'], ['EmpName', 'Employee'], ['count', 'Times taken'],
-      ['total', 'Total taken'], ['recovered', 'Recovered'], ['outstanding', 'To recover'], ['lastAdvance', 'Last advance'], ['lastRecovery', 'Last recovery']], emps);
-    $$('[data-emp]', body).forEach(tr => tr.onclick = () => openEmpAdvance(tr.dataset.emp));
-    return;
-  }
-
-  body.innerHTML = `<div class="toolbar">
-      <input class="input search" id="q" placeholder="Search…" value="${esc(f.q)}" />
-      <select class="input" id="fEmp"><option value="">All employees</option>${r.byEmployee.map(e => `<option value="${esc(e.EmpID)}" ${e.EmpID === f.empId ? 'selected' : ''}>${esc(e.EmpName)}</option>`).join('')}</select>
-      <select class="input" id="fStatus">${opts(['Outstanding', 'Partly Recovered', 'Recovered'], f.status, 'All statuses')}</select>
-      <span class="spacer"></span><button class="btn btn-ghost" id="exp">Export CSV</button></div>
-    <div class="table-card"><div class="tbl-wrap"><table class="tbl">
-      <thead><tr><th>Advance</th><th>Date</th><th>Employee</th><th class="right">Amount</th><th class="right">Recovered</th><th class="right">Outstanding</th><th>Status</th><th>Given by</th></tr></thead>
-      <tbody>${r.rows.map(a => `<tr class="click" data-emp="${esc(a.EmpID)}"><td>${esc(a.AdvanceID)}</td><td>${esc(a.Date)}</td><td>${esc(a.EmpName)}</td>
-        <td class="right">${inr(a.Amount)}</td><td class="right">${inr(a.Recovered)}</td><td class="right"><b>${inr(a.Outstanding)}</b></td>
-        <td>${badge(a.Status)}</td><td>${esc(a.GivenBy)}</td></tr>`).join('') ||
-        '<tr><td colspan="8">' + emptyBox('No advances found') + '</td></tr>'}</tbody></table></div></div>${pager(r)}`;
-  const reload = () => { f.page = 1; viewAdvances(el); };
-  $('#q', body).oninput = debounce(e => { f.q = e.target.value; reload(); });
-  $('#fEmp', body).onchange = e => { f.empId = e.target.value; reload(); };
-  $('#fStatus', body).onchange = e => { f.status = e.target.value; reload(); };
-  $('#exp', body).onclick = async e => {
-    const x = await act(e.currentTarget, 'listAdvances', { status: f.status, empId: f.empId, q: f.q, all: '1' });
-    if (x) exportCSV('advances', [['AdvanceID', 'Advance'], ['Date', 'Date'], ['EmpID', 'Emp ID'], ['EmpName', 'Employee'], ['Amount', 'Amount'],
-      ['Recovered', 'Recovered'], ['Outstanding', 'Outstanding'], ['Status', 'Status'], ['GivenBy', 'Given By'], ['VoucherID', 'Cash Entry']], x.rows);
-  };
-  $$('[data-emp]', body).forEach(tr => tr.onclick = () => openEmpAdvance(tr.dataset.emp));
-  bindPager(body, p => { f.page = p; viewAdvances(el); });
+  load('listAdvances', { page: 1 }, r => {
+    if (!r || !r.ok) { el.innerHTML = errBox(); return bindRetry(el); }
+    const s = r.summary, todoN = (AR.pending || 0) + (AR.toGive || 0);
+    el.innerHTML = `<div class="kpis">
+        ${kpi('Total pending', inr(s.totalOut), 'to be recovered', { hl: true })}
+        ${kpi('Employees with pending', s.empCount, 'pending > 0')}
+        ${kpi('Recovered this month', inr(s.recMonth), 'salary + cash')}
+      </div>
+      <div class="tabs">${AR.list ? `<button class="tab ${f.tab === 'todo' ? 'on' : ''}" data-tab="todo">To do${todoN ? ` <span class="count">${todoN}</span>` : ''}</button>` : ''}
+        <button class="tab ${f.tab === 'emp' ? 'on' : ''}" data-tab="emp">Employees</button></div>
+      <div id="aBody"></div>`;
+    $$('[data-tab]', el).forEach(t => t.onclick = () => { f.tab = t.dataset.tab; f.hist = false; viewAdvances(el); });
+    const body = $('#aBody', el);
+    if (f.tab === 'todo') return advTodoTab(body, f, el);
+    advEmpTab(body, f, el, r.byEmployee);
   }, el);
+}
+
+/* =========================== Employees: kul liya · recovered · pending =========================== */
+function advEmpTab(body, f, el, all) {
+  const cols = [['EmpID', 'Emp ID', 0], ['EmpName', 'Name', 0], ['total', 'Total taken', 1], ['recovered', 'Recovered', 1], ['outstanding', 'Pending', 1], ['lastAdvance', 'Last advance', 0]];
+  const draw = () => {
+    const q = f.q.toLowerCase();
+    const rows = all.filter(e => (f.only !== 'pending' || e.outstanding > 0) && (!q || (e.EmpName + ' ' + e.EmpID).toLowerCase().includes(q)))
+      .sort((a, b) => { const x = a[f.sort], y = b[f.sort]; return (typeof x === 'number' ? x - y : String(x || '').localeCompare(String(y || ''), undefined, { numeric: true })) * f.dir; });
+    const tot = rows.reduce((t, e) => { t.total += e.total; t.recovered += e.recovered; t.outstanding += e.outstanding; return t; }, { total: 0, recovered: 0, outstanding: 0 });
+    $('#empTbl', body).innerHTML = `<thead><tr>${cols.map(c => `<th class="${c[2] ? 'right ' : ''}sortable" data-sort="${c[0]}">${c[1]}${f.sort === c[0] ? (f.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead>
+      <tbody>${rows.map(e => `<tr class="click" data-emp="${esc(e.EmpID)}"><td>${esc(e.EmpID)}</td><td>${esc(e.EmpName)}</td>
+        <td class="right">${inr(e.total)}</td><td class="right pos">${inr(e.recovered)}</td>
+        <td class="right"><b class="${e.outstanding > 0 ? 'acc-t' : 'muted'}">${inr(e.outstanding)}</b></td><td>${esc(e.lastAdvance || '—')}</td></tr>`).join('') ||
+        '<tr><td colspan="6">' + emptyBox(f.only === 'pending' ? 'No pending advances' : 'No advances yet') + '</td></tr>'}</tbody>
+      ${rows.length ? `<tfoot><tr><td colspan="2">Total · ${rows.length} employee${rows.length === 1 ? '' : 's'}</td><td class="right">${inr(tot.total)}</td><td class="right">${inr(tot.recovered)}</td><td class="right">${inr(tot.outstanding)}</td><td></td></tr></tfoot>` : ''}`;
+    $$('[data-sort]', body).forEach(th => th.onclick = () => { const k = th.dataset.sort; f.dir = f.sort === k ? -f.dir : (k === 'EmpName' || k === 'EmpID' ? 1 : -1); f.sort = k; draw(); });
+    $$('[data-emp]', body).forEach(tr => tr.onclick = () => openEmpAdvance(tr.dataset.emp));
+    body._rows = rows;
+  };
+  body.innerHTML = `<div class="toolbar">
+      <input class="input search" id="q" placeholder="Search Emp ID or name…" value="${esc(f.q)}" />
+      <div class="chips"><button class="chip ${f.only === 'pending' ? 'on' : ''}" data-only="pending">Pending only</button><button class="chip ${f.only !== 'pending' ? 'on' : ''}" data-only="all">All</button></div>
+      <span class="spacer"></span><button class="btn btn-ghost" id="exp">Export CSV</button>
+      ${isAdvMgr() ? '<button class="btn btn-primary btn-auto" id="bulkRec">+ Recovery</button>' : ''}</div>
+    <div class="table-card"><div class="tbl-wrap"><table class="tbl" id="empTbl"></table></div></div>`;
+  draw();
+  $('#q', body).oninput = debounce(e => { f.q = e.target.value; draw(); }, 200);
+  $$('[data-only]', body).forEach(c => c.onclick = () => { f.only = c.dataset.only; $$('[data-only]', body).forEach(x => x.classList.toggle('on', x === c)); draw(); });
+  $('#exp', body).onclick = () => exportCSV('advances_by_employee', [['EmpID', 'Emp ID'], ['EmpName', 'Name'], ['total', 'Total taken'],
+    ['recovered', 'Recovered'], ['outstanding', 'Pending'], ['lastAdvance', 'Last advance']], body._rows || []);
+  const br = $('#bulkRec', body); if (br) br.onclick = () => formBulkRecovery(all.filter(e => e.outstanding > 0));
+}
+
+/* Ek entry me kai employees ki recovery — har employee ka amount uske sabse purane advance se */
+function formBulkRecovery(list) {
+  if (!list.length) return toast('No pending advances', false);
+  const ref = uid(), sal = (S.cfg.RecoveryMode || []).filter(m => /salary/i.test(m))[0] || (S.cfg.RecoveryMode || [])[0] || '';
+  const box = openModal(`
+    <div class="m-head"><div><div class="m-title">Recovery</div><div class="muted sm">One entry for many employees · each amount is taken from that employee's oldest advance first</div></div><button class="x" data-close>&times;</button></div>
+    <form class="form" novalidate>
+      <label>Date<input class="input" type="date" name="Date" max="${today()}" value="${today()}" /></label>
+      <label>Mode<select class="input" name="Mode">${opts(S.cfg.RecoveryMode || [], sal)}</select></label>
+      <label id="smWrap">Salary month<input class="input" type="month" name="SalaryMonth" value="${today().slice(0, 7)}" /></label>
+      <label>Remarks (optional)<input class="input" name="Remarks" maxlength="300" placeholder="e.g. November salary" /></label>
+      <div class="full">
+        <div class="toolbar" style="margin:4px 0 8px"><input class="input search" id="bq" placeholder="Search Emp ID or name…" />
+          <span class="spacer"></span><button type="button" class="btn btn-ghost btn-sm" id="bClear">Clear all</button></div>
+        <div class="table-card" style="max-height:46vh;overflow:auto"><table class="tbl">
+          <thead><tr><th>Emp ID</th><th>Name</th><th class="right">Pending</th><th class="right" style="width:150px">Amount (₹)</th><th></th></tr></thead>
+          <tbody>${list.map(e => `<tr data-row="${esc(e.EmpID)}" data-s="${esc((e.EmpID + ' ' + e.EmpName).toLowerCase())}">
+            <td>${esc(e.EmpID)}</td><td>${esc(e.EmpName)}</td><td class="right">${inr(e.outstanding)}</td>
+            <td class="right"><input class="input" type="number" min="0" step="1" inputmode="decimal" data-amt="${esc(e.EmpID)}" data-max="${e.outstanding}" style="text-align:right;height:34px" /></td>
+            <td><button type="button" class="btn btn-ghost btn-sm" data-full="${esc(e.EmpID)}">Full</button></td></tr>`).join('')}</tbody>
+        </table></div>
+      </div>
+      <div class="full" style="display:flex;justify-content:space-between;align-items:center;font-weight:600"><span id="bCount" class="muted"></span><span>Total: <span id="bTot">${inr(0)}</span></span></div>
+      <div class="m-actions full"><button type="button" class="btn btn-ghost" data-close>Close</button><button type="submit" class="btn btn-primary btn-auto">Save recovery</button></div>
+    </form>`, true);
+  const form = $('form', box), sm = () => $('#smWrap', box).classList.toggle('hidden', !/salary/i.test($('[name=Mode]', form).value));
+  const sum = () => {
+    let t = 0, n = 0, bad = 0;
+    $$('[data-amt]', box).forEach(i => {
+      const v = num(i.value), over = v > num(i.dataset.max) + 0.001;
+      i.closest('tr').classList.toggle('row-bad', over); i.style.borderColor = over ? '#e5484d' : '';
+      if (v > 0) { t += v; n++; } if (over) bad++;
+    });
+    $('#bTot', box).textContent = inr(t);
+    $('#bCount', box).textContent = n ? n + ' employee' + (n === 1 ? '' : 's') + (bad ? ' · ' + bad + ' more than pending' : '') : 'Enter amounts for the employees to recover';
+    return { t, n, bad };
+  };
+  $('[name=Mode]', form).onchange = sm; sm();
+  $$('[data-amt]', box).forEach(i => i.oninput = sum);
+  $$('[data-full]', box).forEach(b => b.onclick = () => { const i = $(`[data-amt="${CSS.escape(b.dataset.full)}"]`, box); i.value = i.dataset.max; sum(); });
+  $('#bClear', box).onclick = () => { $$('[data-amt]', box).forEach(i => { i.value = ''; }); sum(); };
+  $('#bq', box).oninput = e => { const q = e.target.value.toLowerCase(); $$('[data-row]', box).forEach(tr => tr.classList.toggle('hidden', !!q && !tr.dataset.s.includes(q))); };
+  sum();
+  form.onsubmit = async ev => {
+    ev.preventDefault();
+    const st = sum(), rec = formData(form);
+    if (!st.n) return toast('Enter at least one amount', false);
+    if (st.bad) return toast('Some amounts are more than pending', false);
+    const err = vDate(rec.Date) || (!rec.Mode ? 'Select mode' : null) || (/salary/i.test(rec.Mode) && !rec.SalaryMonth ? 'Select salary month' : null);
+    if (err) return toast(err, false);
+    if (!/salary/i.test(rec.Mode)) rec.SalaryMonth = '';
+    rec.rows = $$('[data-amt]', box).filter(i => num(i.value) > 0).map(i => ({ EmpID: i.dataset.amt, Amount: num(i.value) }));
+    rec.ClientRef = ref;
+    if (!(await confirmBox('Save recovery?', st.n + ' employee' + (st.n === 1 ? '' : 's') + ' · total ' + inr(st.t), 'Save'))) return;
+    const r = await submit(form, 'addBulkRecovery', { record: JSON.stringify(rec) });
+    if (!r) return;
+    closeModal(); toast('Recovery saved — ' + r.count + ' employee' + (r.count === 1 ? '' : 's')); refreshView();
+  };
 }
 
 /* Employee advance khata: totals + every advance and recovery with running balance */
@@ -207,43 +256,53 @@ async function viewEmployees(el, params = {}) {
   }, el);
 }
 
-/* =========================== Requests (CashAdvReq.gs) =========================== */
-function advReqTab(body, f, el) {
+/* =========================== To do (CashAdvReq.gs): approve / give · History =========================== */
+function advTodoTab(body, f, el) {
   const AR = S.mods.advreq || {};
+  f.hq = f.hq || ''; f.hs = f.hs || ''; f.reqPage = f.reqPage || 1;
+  const params = f.hist ? { status: f.hs || 'history', q: f.hq, page: f.reqPage } : { status: 'todo', page: f.reqPage };
   body.innerHTML = skel(4);
-  load('advanceRequests', { status: f.reqStatus, page: f.reqPage }, r => {
+  load('advanceRequests', params, r => {
     if (!r || !r.ok) { body.innerHTML = errBox(); return bindRetry(body); }
-    const c = r.count || {}, sts = ['Pending', 'Approved', 'Given', 'Rejected', 'Cancelled', ''];
     const acts = q => {
       if (q.Status === 'Pending' && AR.approve && String(q.EmpID) !== String((S.me && S.me.empId) || ''))
         return `<button class="btn btn-ok btn-sm" data-ap="${esc(q.RequestID)}">Approve</button> <button class="btn btn-danger btn-sm" data-rj="${esc(q.RequestID)}">Reject</button>`;
       if (q.Status === 'Approved' && (AR.give || AR.direct)) return `<button class="btn btn-primary btn-sm" data-gv="${esc(q.RequestID)}">Give advance</button>`;
       return '';
     };
-    body.innerHTML = `<div class="toolbar"><div class="chips">${sts.map(s => `<button class="chip ${f.reqStatus === s ? 'on' : ''}" data-rs="${s}">${s || 'All'}${s && c[s] ? ' · ' + c[s] : ''}</button>`).join('')}</div>
-        <span class="spacer"></span>${AR.direct ? '<button class="btn btn-ghost" id="dirAdv">+ Direct advance</button>' : ''}</div>
-      ${f.reqStatus === 'Approved' && AR.give ? '<p class="hint">"Give advance" deducts the amount from your cash in hand and adds it to the employee\'s ledger.</p>' : ''}
+    const step = q => q.Status === 'Pending' ? '<span class="badge b-pending">To approve</span>' : q.Status === 'Approved' ? '<span class="badge b-open">To give</span>' : advBadge(q.Status);
+    body.innerHTML = `<div class="toolbar">
+        ${f.hist ? `<button class="btn btn-ghost btn-sm" id="hBack">← To do</button>
+          <input class="input search" id="hq" placeholder="Search Emp ID, name or request…" value="${esc(f.hq)}" />
+          <select class="input" id="hs">${opts(['Given', 'Rejected', 'Cancelled'], f.hs, 'All')}</select>`
+          : `<span class="muted sm">Requests waiting for approval or payment</span>`}
+        <span class="spacer"></span>
+        ${!f.hist ? '<button class="btn btn-ghost" id="hOpen">History</button>' : ''}
+        ${AR.direct ? '<button class="btn btn-ghost" id="dirAdv">+ Direct advance</button>' : ''}</div>
       <div class="table-card"><div class="tbl-wrap"><table class="tbl">
-        <thead><tr><th>Request</th><th>Employee</th><th class="right">Amount</th><th>EMI</th><th>Reason</th><th class="right">Current balance</th><th>Status</th><th></th></tr></thead>
+        <thead><tr><th>Request</th><th>Employee</th><th class="right">Amount</th><th>Reason</th><th class="right">Current pending</th><th>Status</th><th></th></tr></thead>
         <tbody>${r.rows.map(q => `<tr><td>${esc(q.RequestID)}<div class="muted sm">${esc(q.Date)}</div></td><td>${who(q.EmpName, q.EmpID)}</td>
-          <td class="right">${advAmt(q)}</td><td>${advEmi(q)}</td><td class="wrap">${esc(q.Reason)}</td>
+          <td class="right">${advAmt(q)}</td><td class="wrap">${esc(q.Reason)}</td>
           <td class="right">${num(q.EmpOutstanding) ? inr(q.EmpOutstanding) : '—'}</td>
-          <td>${advBadge(q.Status)}${q.DecidedBy ? `<div class="muted sm">${esc(q.DecidedBy)}${q.DecideNote ? ' — ' + esc(q.DecideNote) : ''}</div>` : ''}${q.AdvanceID ? `<div class="muted sm">${esc(q.AdvanceID)} · ${esc(q.GivenBy)}</div>` : ''}</td>
-          <td class="right nowrap">${acts(q)}</td></tr>`).join('') ||
-          '<tr><td colspan="8">' + emptyBox('No requests') + '</td></tr>'}</tbody></table></div></div>${pager(r)}`;
+          <td>${step(q)}${q.DecidedBy ? `<div class="muted sm">${esc(q.DecidedBy)}${q.DecideNote ? ' — ' + esc(q.DecideNote) : ''}</div>` : ''}${q.AdvanceID ? `<div class="muted sm">${esc(q.AdvanceID)} · ${esc(q.GivenBy)}</div>` : ''}</td>
+          <td class="right nowrap">${f.hist ? '' : acts(q)}</td></tr>`).join('') ||
+          '<tr><td colspan="7">' + emptyBox(f.hist ? 'Nothing found' : 'Nothing to do — all clear') + '</td></tr>'}</tbody></table></div></div>${pager(r)}`;
     const byId = id => r.rows.find(q => q.RequestID === id);
-    $$('[data-rs]', body).forEach(b => b.onclick = () => { f.reqStatus = b.dataset.rs; f.reqPage = 1; viewAdvances(el); });
     $$('[data-ap]', body).forEach(b => b.onclick = () => approveAdv(byId(b.dataset.ap), b));
     $$('[data-rj]', body).forEach(b => b.onclick = () => rejectAdv(byId(b.dataset.rj), b));
     $$('[data-gv]', body).forEach(b => b.onclick = () => giveAdv(byId(b.dataset.gv), b));
+    const ho = $('#hOpen', body); if (ho) ho.onclick = () => { f.hist = true; f.reqPage = 1; advTodoTab(body, f, el); };
+    const hb = $('#hBack', body); if (hb) hb.onclick = () => { f.hist = false; f.reqPage = 1; advTodoTab(body, f, el); };
+    const hq = $('#hq', body); if (hq) hq.oninput = debounce(e => { f.hq = e.target.value; f.reqPage = 1; advTodoTab(body, f, el); }, 350);
+    const hs = $('#hs', body); if (hs) hs.onchange = e => { f.hs = e.target.value; f.reqPage = 1; advTodoTab(body, f, el); };
     const d = $('#dirAdv', body); if (d) d.onclick = formDirectAdvance;
-    bindPager(body, p => { f.reqPage = p; viewAdvances(el); });
+    bindPager(body, p => { f.reqPage = p; advTodoTab(body, f, el); });
   }, body);
 }
 
 /* Owner / Admin: advance without a request */
 function formDirectAdvance() {
-  const mm = num((S.mods.advreq || {}).maxMonths) || 6, ref = uid();
+  const ref = uid();
   const empOpts = (S.employees || []).map(e => `<option value="${esc(e.id)}">${esc(e.name)} · ${esc(e.id)}</option>`).join('');
   const box = openModal(`
     <div class="m-head"><div><div class="m-title">Direct advance</div><div class="muted sm">Without a request — added straight to the ledger</div></div><button class="x" data-close>&times;</button></div>
@@ -251,7 +310,6 @@ function formDirectAdvance() {
       <label class="full">Employee<select class="input" name="EmpID"><option value="">Select employee</option>${empOpts}</select></label>
       <label>Date<input class="input" type="date" name="Date" max="${today()}" value="${today()}" /></label>
       <label>Amount (₹)<input class="input" type="number" name="Amount" inputmode="decimal" min="1" step="1" /></label>
-      <label>EMI months<select class="input" name="Months">${opts(Array.from({ length: mm }, (_, i) => String(i + 1)), '1')}</select></label>
       <label class="full">Reason<textarea class="input" name="Reason" rows="2" maxlength="300"></textarea></label>
       <div class="m-actions full"><button type="button" class="btn btn-ghost" data-close>Close</button><button type="submit" class="btn btn-primary btn-auto">Save</button></div>
     </form>`);
@@ -265,36 +323,4 @@ function formDirectAdvance() {
     if (!r) return;
     closeModal(); toast('Advance added to the ledger'); refreshView();
   };
-}
-
-/* =========================== EMI — salary deduction due this month =========================== */
-function advEmiTab(body, f, el) {
-  body.innerHTML = skel(4);
-  load('emiDue', { month: f.month }, r => {
-    if (!r || !r.ok) { body.innerHTML = errBox(); return bindRetry(body); }
-    const due = r.rows.filter(x => x.Due > 0);
-    body.innerHTML = `<div class="toolbar"><label class="muted sm">Salary month <input class="input" type="month" id="emiM" value="${esc(r.month)}" /></label>
-        <span class="spacer"></span><button class="btn btn-ghost" id="emiExp">Export CSV</button>
-        ${due.length ? `<button class="btn btn-primary btn-auto" id="emiAll">Recover all · ${inr(r.totalDue)}</button>` : ''}</div>
-      <p class="hint">Only advances with an EMI. Recover = a Salary Deduction entry for that month.</p>
-      <div class="table-card"><div class="tbl-wrap"><table class="tbl">
-        <thead><tr><th>Employee</th><th>Advance</th><th class="right">Balance</th><th class="right">EMI</th><th class="right">Deducted</th><th class="right">Due</th><th></th></tr></thead>
-        <tbody>${r.rows.map(x => `<tr><td>${who(x.EmpName, x.EmpID)}</td><td>${esc(x.AdvanceID)}<div class="muted sm">${esc(x.Date)} · ${inr(x.Amount)}</div></td>
-          <td class="right">${inr(x.Outstanding)}</td><td class="right">${inr(x.EMI)}</td><td class="right pos">${x.Done ? inr(x.Done) : '—'}</td>
-          <td class="right"><b>${x.Due ? inr(x.Due) : '—'}</b></td>
-          <td class="right">${x.Due ? `<button class="btn btn-ghost btn-sm" data-rec="${esc(x.AdvanceID)}">Recover</button>` : badge('Recovered')}</td></tr>`).join('') ||
-          '<tr><td colspan="7">' + emptyBox('No EMI this month') + '</td></tr>'}</tbody>
-        ${r.rows.length ? `<tfoot><tr><td colspan="5">Total due</td><td class="right">${inr(r.totalDue)}</td><td></td></tr></tfoot>` : ''}</table></div></div>`;
-    $('#emiM', body).onchange = e => { f.month = e.target.value || today().slice(0, 7); viewAdvances(el); };
-    $('#emiExp', body).onclick = () => exportCSV('emi_' + r.month, [['EmpID', 'Emp ID'], ['EmpName', 'Employee'], ['AdvanceID', 'Advance'], ['Outstanding', 'Balance'],
-      ['EMI', 'EMI'], ['Done', 'Deducted'], ['Due', 'Due']], r.rows);
-    $$('[data-rec]', body).forEach(b => b.onclick = async () => {
-      if (await act(b, 'emiRecover', { month: r.month, id: b.dataset.rec, ref: uid() }, 'Recovery saved')) refreshView();
-    });
-    const all = $('#emiAll', body);
-    if (all) all.onclick = async () => {
-      if (!(await confirmBox('Recover all EMIs?', due.length + ' advance(s) · ' + inr(r.totalDue) + ' — from ' + r.month + ' salary.', 'Recover'))) return;
-      if (await act(all, 'emiRecover', { month: r.month, all: '1', ref: uid() }, 'All EMIs recovered')) refreshView();
-    };
-  }, body);
 }
