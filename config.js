@@ -20,7 +20,7 @@ window.SUITE = {
   CASH_URL:  'https://script.google.com/macros/s/AKfycbzFoagcxEpLTIchTZB-WjwKrFKAjkMnXxskhkauNHjJySAS8RM_AQp2LvnVgPiFP2NG/exec',   // Cash Ledger GAS
   TASKS_URL: 'https://script.google.com/macros/s/AKfycbwR3x722fIBHmN9d6Q7fGJcUfkQq3wRwVVoc89TMhZXoMdx3hgkPDG02CUYUNn_Yxja/exec',   // Company Tasks GAS
     CORE_URL:  'https://script.google.com/macros/s/AKfycbyMAerzgszPzFhsFgW_JV6oXnQTZGKe4QTq1-8Dr6tfq5XAHMyW2b_EgPseoE-BCKUHXg/exec',   // Litpax_Suite_Core GAS /exec (login). Khaali = login purane ERP se
-  EMP_URL:   'https://script.google.com/macros/s/AKfycbyGD7zSyQKeVgwjAtbCl2213ahLVJKTmsNb9QRHYQCqOq71kcIUBhR5BvC51VS4Mwdl/exec',   // Employee (My Space) GAS — public /exec, access = Anyone
+  EMP_URL:   'https://script.google.com/macros/s/AKfycbzew0CLdn3PWuKov4nZ86-gmYnc2_a9kDtWe3Wwt9g8QnJGV3ZugxdtCP9fQEoiZkog/exec',   // Employee (My Space) GAS — public /exec, access = Anyone
 
   APP_NAME: 'Litpax Suite',
   TIMEOUT_MS: 45000,
