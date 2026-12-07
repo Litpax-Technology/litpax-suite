@@ -30,9 +30,11 @@
       </form>
 
       <form id="setupForm" class="hidden" autocomplete="off">
-        <div class="note">Pehli baar login hai — apna PIN set karo. HR/Admin se mila <b>one-time code</b> daalo (ya mobile ke last 4 digit, agar HR ne number dala hai).</div>
-        <label class="lbl" for="verify">One-time code / Mobile last 4</label>
-        <input id="verify" inputmode="numeric" maxlength="6" placeholder="123456" />
+        <div class="note" id="setupNote">Pehli baar login hai — apna PIN set karo. HR/Admin se mila <b>one-time code</b> daalo (ya mobile ke last 4 digit, agar HR ne number dala hai).</div>
+        <div id="verifyWrap">
+          <label class="lbl" for="verify">One-time code / Mobile last 4</label>
+          <input id="verify" inputmode="numeric" maxlength="6" placeholder="123456" />
+        </div>
         <label class="lbl" for="pin1">Naya PIN (4 digit)</label>
         <input id="pin1" type="password" inputmode="numeric" maxlength="4" placeholder="••••" />
         <label class="lbl" for="pin2">PIN dobara</label>

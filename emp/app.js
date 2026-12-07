@@ -39,7 +39,7 @@
       .then(function (d) {
         clearTimeout(timer);
         if (!d || !d.ok) {
-          var e = new Error((d && (d.message || d.error)) || 'Request failed'); e.code = d && d.error;
+          var e = new Error((d && (d.message || d.error)) || 'Request failed'); e.code = d && d.error; e.data = d;
           if (/token|session|expired|unauth|login|sign in/i.test((d && (d.error + ' ' + d.message)) || '') && !useSuiteToken) { e.auth = true; }
           throw e;
         }
@@ -87,15 +87,18 @@
       done(d);
     }).catch(function (e) {
       busy(btn, false);
-      if (/need.?setup|first time|set your pin/i.test((e.code || '') + ' ' + e.message)) return startSetup(emp);   // PIN abhi set nahi → setup screen
+      if ((e.data && e.data.needSetup) || /need.?setup|first time|set your pin/i.test((e.code || '') + ' ' + e.message)) return startSetup(emp, e.data);   // PIN abhi set nahi → setup screen
       err.textContent = e.message;
     });
   });
-  function startSetup(emp) {
-    S._setupEmp = emp;
+  function startSetup(emp, d) {
+    S._setupEmp = emp; S._setupOpen = !!(d && d.open);           // activateAllEmployees(): code ki zaroorat nahi
     $('#loginForm').classList.add('hidden'); $('#setupForm').classList.remove('hidden');
     $('#lgTitle').textContent = 'Set your PIN'; $('#lgSub').textContent = 'Employee ID ' + emp;
-    $('#verify').focus();
+    $('#verifyWrap').classList.toggle('hidden', S._setupOpen);
+    var note = $('#setupNote'); if (!note.dataset.orig) note.dataset.orig = note.innerHTML;
+    if (S._setupOpen) note.textContent = 'First time here — set your own 4-digit PIN.'; else note.innerHTML = note.dataset.orig;
+    (S._setupOpen ? $('#pin1') : $('#verify')).focus();
   }
   $('#setupBack').addEventListener('click', showLogin);
   $('#setupForm').addEventListener('submit', function (ev) {
@@ -104,9 +107,11 @@
     err.textContent = '';
     if (!/^\d{4}$/.test(p1)) { err.textContent = 'PIN 4 digit ka hona chahiye'; return; }
     if (p1 !== p2) { err.textContent = 'Dono PIN match nahi kar rahe'; return; }
-    if (!v) { err.textContent = 'One-time code ya mobile last 4 daalo'; return; }
     var data = { emp: S._setupEmp, pin: p1 };
-    if (/^\d{6}$/.test(v)) data.code = v; else data.mobile4 = v;
+    if (!S._setupOpen) {
+      if (!v) { err.textContent = 'One-time code ya mobile last 4 daalo'; return; }
+      if (/^\d{6}$/.test(v)) data.code = v; else data.mobile4 = v;
+    }
     busy(btn, true, 'Saving…');
     api('setPin', data).then(function (d) { busy(btn, false); done(d); })
       .catch(function (e) { busy(btn, false); err.textContent = e.message; });
