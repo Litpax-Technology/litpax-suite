@@ -127,13 +127,23 @@
     location.href = '../index.html#m-me';
   }
 
+  /* Suite token ke andar ke roles (sirf UI ke liye; asli check backend karta hai) */
+  function suiteRoles() {
+    try {
+      var p = String(sessionStorage.getItem('suite_token') || '').split('.')[0].replace(/-/g, '+').replace(/_/g, '/');
+      var o = JSON.parse(atob(p));
+      return [].concat(o.roles || o.r || []);
+    } catch (e) { return []; }
+  }
+
   /* ---------- shell ---------- */
   function enter() {
     $('#loginView').classList.add('hidden'); $('#appView').classList.remove('hidden');
     if (S.mode === 'staff') {
-      $('#hello').textContent = 'Employees'; $('#whoSub').textContent = 'Team & employee access';
+      var admin = suiteRoles().indexOf('Admin') > -1;            // My Space login code / PIN reset: sirf Admin
+      $('#hello').textContent = 'Employees'; $('#whoSub').textContent = admin ? 'Team & employee access' : 'Team';
       $('#outBtn').classList.add('hidden');
-      return tabs(['team', 'access'], 'team');
+      return tabs(admin ? ['team', 'access'] : ['team'], 'team');
     }
     var u = S.user || {};
     $('#hello').textContent = 'Hi, ' + (u.name || 'Employee');
@@ -293,24 +303,24 @@
     if (e.data.type === 'logout' && S.mode === 'emp') signOut();
   });
 
-  /* ---------- Admin/HR: employee access ---------- */
+  /* ---------- Admin: employee access (My Space login code / PIN reset) ---------- */
   function viewAccess(m) {
-    m.innerHTML = '<div class="form"><h2 style="margin-bottom:6px">Employee access</h2><p class="hint" style="margin:0 0 18px">Naye employee ke liye one-time code banao, ya bhule hue PIN ko reset karo.</p>' +
+    m.innerHTML = '<div class="form"><h2 style="margin-bottom:6px">Employee access</h2><p class="hint" style="margin:0 0 18px">Issue a one-time code so an employee can set their My Space PIN, or reset a forgotten PIN.</p>' +
       '<label class="lbl" for="acEmp">Employee ID</label><input id="acEmp" inputmode="numeric" placeholder="e.g. 12" />' +
       '<div class="err" id="acErr"></div>' +
       '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="acCode" type="button">Issue one-time code</button><button class="btn ghost" id="acReset" type="button">Reset PIN</button></div></div>';
-    function emp() { var v = $('#acEmp').value.trim(); $('#acErr').textContent = v ? '' : 'Employee ID daalo'; return v; }
+    function emp() { var v = $('#acEmp').value.trim(); $('#acErr').textContent = v ? '' : 'Enter the Employee ID'; return v; }
     $('#acCode').onclick = function () {
       var e = emp(); if (!e) return; var b = this; busy(b, true);
       call('issueCode', { emp: e }).then(function (d) {
         busy(b, false);
-        ask('Code for Emp ' + e, '7 din valid, sirf ek baar chalega. Employee ko My Space me PIN set karte waqt dena hai.', null, null, 'Done', null, '<div class="code-big">' + esc(d.code) + '</div>');
+        ask('Code for Emp ' + e, 'Valid for 7 days, works once. The employee enters it in My Space while setting their PIN.', null, null, 'Done', null, '<div class="code-big">' + esc(d.code) + '</div>');
       }).catch(function (x) { busy(b, false); $('#acErr').textContent = x.message; });
     };
     $('#acReset').onclick = function () {
       var e = emp(); if (!e) return;
-      ask('Reset PIN?', 'Emp ' + e + ' ka PIN hat jayega; use naya code se set karna hoga.', null, function (_, close) {
-        call('resetPin', { emp: e }).then(function () { close(); toast('PIN reset ho gaya'); }).catch(function (x) { toast(x.message, true); });
+      ask('Reset PIN?', 'Emp ' + e + '\'s PIN will be removed; they will need a new code to set it again.', null, function (_, close) {
+        call('resetPin', { emp: e }).then(function () { close(); toast('PIN reset'); }).catch(function (x) { toast(x.message, true); });
       }, 'Reset PIN');
     };
   }
