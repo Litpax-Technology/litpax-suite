@@ -48,7 +48,7 @@ async function viewMyCash(el) {
     ${pager(r)}`;
   $$('[data-v]', body).forEach(c => c.onclick = () => openVoucher(c.dataset.v));
   const gb = $('[data-give]', body);
-  if (gb) gb.onclick = () => { const fa = S.f.advances = S.f.advances || { page: 1, status: '', empId: '', q: '', reqPage: 1, month: today().slice(0, 7) }; fa.tab = 'req'; fa.reqStatus = 'Approved'; go('advances'); };
+  if (gb) gb.onclick = () => { const fa = S.f.advances = S.f.advances || { page: 1, status: '', empId: '', q: '', reqPage: 1, month: today().slice(0, 7) }; fa.tab = 'todo'; fa.hist = false; go('advances'); };
   bindPager(body, p => { f.page = p; viewMyCash(el); });
   animateNums(body, 'mycash');
   }, $('#mcBody', el));

@@ -1,7 +1,7 @@
 'use strict';
-/* Cash Ledger — My Advance · employee requests an advance, tracks status, balance and EMI
+/* Cash Ledger — My Advance · employee requests an advance, tracks status and pending balance
  * Backend: CashAdvReq.gs (myAdvance, requestAdvance, cancelAdvanceRequest)
- * Approve / Give / EMI: Employee Advances page (advances.js) + Owner Approvals */
+ * Approve / Give / Recovery: Employee Advances page (advances.js) + Owner Approvals */
 
 (function registerMyAdvance() {
   const at = NAV.findIndex(n => n.id === 'mycash');
@@ -15,7 +15,6 @@ const ADV_BADGE = { Pending: 'b-pending', Approved: 'b-open', Given: 'b-done', R
 const advBadge = st => `<span class="badge ${ADV_BADGE[st] || 'b-closed'}">${esc(st)}</span>`;
 const advAmt = r => num(r.ApprovedAmount) && num(r.ApprovedAmount) !== num(r.Amount)
   ? `<s class="muted">${inr(r.Amount)}</s> <b>${inr(r.ApprovedAmount)}</b>` : `<b>${inr(r.FinalAmount || r.Amount)}</b>`;
-const advEmi = r => num(r.Months) && num(r.EMI) ? `${esc(r.Months)} mo · ${inr(r.EMI)}/mo` : '<span class="muted">—</span>';
 
 async function viewMyAdvance(el) {
   el.innerHTML = skel(5);
@@ -26,24 +25,23 @@ async function viewMyAdvance(el) {
       ${r.canRequest ? '<div class="toolbar"><span class="spacer"></span><button class="btn btn-primary btn-auto" id="newReq">+ Request advance</button></div>' : ''}
       ${!r.canRequest ? `<div class="note">${esc(r.reason)}</div>` : ''}
       <div class="kpis">
-        ${kpi('Balance due', inr(t.outstanding), t.outstanding > 0 ? 'deducted from salary' : 'nothing due', { hl: true })}
-        ${kpi('This month EMI', inr(t.emi), 'from salary')}
+        ${kpi('Pending', inr(t.outstanding), t.outstanding > 0 ? 'to be recovered' : 'nothing due', { hl: true })}
         ${kpi('Total taken', inr(t.taken))}
-        ${kpi('Repaid', inr(t.recovered))}
+        ${kpi('Recovered', inr(t.recovered))}
       </div>
       <div class="card"><div class="card-h">My requests <span class="muted">${r.requests.length}</span></div>
-        <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Request</th><th class="right">Amount</th><th>EMI</th><th>Reason</th><th>Status</th><th></th></tr></thead>
+        <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Request</th><th class="right">Amount</th><th>Reason</th><th>Status</th><th></th></tr></thead>
         <tbody>${r.requests.map(q => `<tr><td>${esc(q.RequestID)}<div class="muted sm">${esc(q.Date)}</div></td>
-          <td class="right">${advAmt(q)}</td><td>${advEmi(q)}</td><td class="wrap">${esc(q.Reason)}</td>
+          <td class="right">${advAmt(q)}</td><td class="wrap">${esc(q.Reason)}</td>
           <td>${advBadge(q.Status)}${q.DecidedBy ? `<div class="muted sm">${esc(q.DecidedBy)}${q.DecideNote ? ' — ' + esc(q.DecideNote) : ''}</div>` : ''}
             ${q.Status === 'Approved' ? '<div class="muted sm">Payment pending</div>' : ''}</td>
           <td class="right">${q.Status === 'Pending' ? `<button class="btn btn-ghost btn-sm" data-cancel="${esc(q.RequestID)}">Cancel</button>` : ''}</td></tr>`).join('') ||
-          '<tr><td colspan="6">' + emptyBox('No requests yet') + '</td></tr>'}</tbody></table></div></div>
+          '<tr><td colspan="5">' + emptyBox('No requests yet') + '</td></tr>'}</tbody></table></div></div>
       <div class="card"><div class="card-h">Advances received <span class="muted">${r.advances.length}</span></div>
-        <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Advance</th><th>Date</th><th class="right">Amount</th><th class="right">Repaid</th><th class="right">Balance</th><th class="right">EMI</th><th>Status</th></tr></thead>
+        <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Advance</th><th>Date</th><th class="right">Amount</th><th class="right">Recovered</th><th class="right">Pending</th><th>Status</th></tr></thead>
         <tbody>${r.advances.map(a => `<tr><td>${esc(a.AdvanceID)}</td><td>${esc(a.Date)}</td><td class="right">${inr(a.Amount)}</td>
-          <td class="right pos">${inr(a.Recovered)}</td><td class="right"><b>${inr(a.Outstanding)}</b></td><td class="right">${num(a.EMI) ? inr(a.EMI) : '—'}</td><td>${badge(a.Status)}</td></tr>`).join('') ||
-          '<tr><td colspan="7">' + emptyBox('No advances') + '</td></tr>'}</tbody></table></div></div>
+          <td class="right pos">${inr(a.Recovered)}</td><td class="right"><b>${inr(a.Outstanding)}</b></td><td>${badge(a.Status)}</td></tr>`).join('') ||
+          '<tr><td colspan="6">' + emptyBox('No advances') + '</td></tr>'}</tbody></table></div></div>
       ${r.recoveries.length ? `<div class="card"><div class="card-h">Repayments</div>
         <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Date</th><th>Mode</th><th>Salary month</th><th class="right">Amount</th></tr></thead>
         <tbody>${r.recoveries.map(x => `<tr><td>${esc(x.Date)}</td><td>${esc(x.Mode)}</td><td>${esc(x.SalaryMonth || '—')}</td><td class="right">${inr(x.Amount)}</td></tr>`).join('')}</tbody></table></div></div>` : ''}`;
@@ -78,33 +76,28 @@ function formAdvanceRequest() {
 }
 
 /* ---- shared dialogs (Employee Advances page + Owner Approvals) ---- */
-/* Approve: amount can be reduced; approver sets the EMI months */
+/* Approve: amount can be reduced */
 function decideAdvDialog(q) {
   return new Promise(resolve => {
-    const max = num(q.Amount), mm = num((S.mods.advreq || {}).maxMonths) || 12;
+    const max = num(q.Amount);
     const box = dialog(`<div class="m-head"><div class="m-title">Approve · ${esc(q.EmpName)}</div></div>
       <div class="form">
-        <label>Amount (₹)<input class="input" type="number" min="1" max="${max}" step="1" value="${max}" data-amt></label>
-        <label>EMI months<input class="input" type="number" min="1" max="${mm}" step="1" value="${num(q.Months) || 1}" data-m></label>
-        <p class="hint full" data-emi></p>
+        <label class="full">Amount (₹)<input class="input" type="number" min="1" max="${max}" step="1" value="${max}" data-amt></label>
         <label class="full">Note (optional)<textarea class="input" rows="2" maxlength="300" data-note></textarea></label>
       </div>
       <div class="m-actions"><button class="btn btn-ghost" data-no>Cancel</button><button class="btn btn-ok btn-auto" data-yes>Approve</button></div>`);
-    const upd = () => { const a = num($('[data-amt]', box).value), m = num($('[data-m]', box).value) || 1; $('[data-emi]', box).textContent = 'EMI ≈ ' + inr(Math.ceil(a / m)) + ' / month'; };
-    $('[data-amt]', box).oninput = upd; $('[data-m]', box).oninput = upd; upd();
     $('[data-no]', box).onclick = () => { closeDialog(); resolve(null); };
     $('[data-yes]', box).onclick = () => {
-      const amount = num($('[data-amt]', box).value), months = Math.floor(num($('[data-m]', box).value));
+      const amount = num($('[data-amt]', box).value);
       if (!(amount > 0) || amount > max) return toast('Amount must be between 1 and ' + inr(max), false);
-      if (!(months >= 1) || months > mm) return toast('EMI months must be between 1 and ' + mm, false);
-      closeDialog(); resolve({ amount, months, note: $('[data-note]', box).value.trim() });
+      closeDialog(); resolve({ amount, note: $('[data-note]', box).value.trim() });
     };
   });
 }
 
 async function approveAdv(q, btn) {
   const v = await decideAdvDialog(q); if (!v) return null;
-  const r = await act(btn, 'decideAdvanceRequest', { id: q.RequestID, decision: 'approve', amount: v.amount, months: v.months, note: v.note }, 'Approved');
+  const r = await act(btn, 'decideAdvanceRequest', { id: q.RequestID, decision: 'approve', amount: v.amount, note: v.note }, 'Approved');
   if (r) { refreshView(); refreshBadge(); }
   return r;
 }
@@ -120,7 +113,7 @@ async function rejectAdv(q, btn) {
 function giveAdv(q, btn) {
   const own = !isMgr();
   const box = dialog(`<div class="m-head"><div class="m-title">Give advance · ${esc(q.EmpName)}</div></div>
-    <p class="muted">${inr(q.FinalAmount)} · ${esc(q.Months)} months · EMI ${inr(q.EMI)}<br>
+    <p class="muted">${inr(q.FinalAmount)}<br>
       ${own ? 'This amount will be deducted from <b>your cash in hand</b> (an expense will be created).' : 'Given directly — not deducted from anyone\'s cash in hand.'}</p>
     <div class="form"><label class="full">Date<input class="input" type="date" max="${today()}" value="${today()}" data-d></label></div>
     <div class="m-actions"><button class="btn btn-ghost" data-no>Cancel</button><button class="btn btn-primary btn-auto" data-yes>Give</button></div>`);
