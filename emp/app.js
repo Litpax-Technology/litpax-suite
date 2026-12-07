@@ -21,7 +21,7 @@
     var t = $('#toast'); t.textContent = msg; t.className = 'toast show' + (bad ? ' bad' : '');
     clearTimeout(toast._t); toast._t = setTimeout(function () { t.className = 'toast'; }, 3200);
   }
-  function busy(btn, on, txt) { if (!btn) return; if (on) { btn._t = btn.textContent; btn.textContent = txt || 'Please wait…'; } else if (btn._t) btn.textContent = btn._t; btn.disabled = !!on; }
+  function busy(btn, on, txt) { if (!btn) return; if (on) { btn._t = btn.innerHTML; btn.textContent = txt || 'Please wait…'; } else if (btn._t) btn.innerHTML = btn._t; btn.disabled = !!on; }
   function chipFor(st) {
     var c = /given|recovered|approved/i.test(st) ? 'ok' : /reject|cancel/i.test(st) ? 'bad' : /pending/i.test(st) ? 'warn' : '';
     return '<span class="chip ' + c + '">' + esc(st || '—') + '</span>';
@@ -64,9 +64,54 @@
   function showLogin() {
     $('#appView').classList.add('hidden'); $('#loginView').classList.remove('hidden');
     $('#loginForm').classList.remove('hidden'); $('#setupForm').classList.add('hidden');
-    $('#lgTitle').textContent = 'Sign in'; $('#lgSub').textContent = 'Apna Employee ID aur 4-digit PIN daalo.';
+    $('#lgHello').textContent = 'Welcome back';
+    $('#lgTitle').textContent = 'Sign in to My Space'; $('#lgSub').textContent = 'Enter your Employee ID and 4-digit PIN.';
+    ['pin', 'pin1', 'pin2'].forEach(function (id) { $('#' + id).value = ''; pinDraw(id); });
     setTimeout(function () { $('#emp').focus(); }, 50);
   }
+
+  /* ---------- PIN boxes (4 alag box; asli input upar invisible) ---------- */
+  function pinBox(id) { return document.querySelector('.pinbox[data-pin="' + id + '"]'); }
+  function pinDraw(id) {
+    var box = pinBox(id), inp = $('#' + id); if (!box || !inp) return;
+    var v = inp.value, show = inp.type === 'text', cells = box.querySelectorAll('span');
+    for (var i = 0; i < cells.length; i++) {
+      var c = cells[i], f = i < v.length;
+      c.className = (f ? 'f' + (show ? '' : ' dot') : '') + (i === Math.min(v.length, 3) ? ' cur' : '');
+      c.textContent = f && show ? v.charAt(i) : '';
+    }
+  }
+  function pinBad(id) { var b = pinBox(id); if (!b) return; b.classList.remove('bad'); void b.offsetWidth; b.classList.add('bad'); setTimeout(function () { b.classList.remove('bad'); }, 600); }
+  ['pin', 'pin1', 'pin2'].forEach(function (id) {
+    var inp = $('#' + id), box = pinBox(id); if (!inp || !box) return;
+    inp.addEventListener('input', function () {
+      inp.value = inp.value.replace(/\D/g, '').slice(0, 4); pinDraw(id);
+      if (id === 'pin') $('#loginErr').textContent = ''; else $('#setupErr').textContent = '';
+      if (inp.value.length === 4) {
+        if (id === 'pin' && $('#emp').value.trim()) $('#loginBtn').click();           // 4 digit → seedha sign in
+        else if (id === 'pin1') $('#pin2').focus();
+      }
+    });
+    inp.addEventListener('focus', function () { box.classList.add('focus'); pinDraw(id); });
+    inp.addEventListener('blur', function () { box.classList.remove('focus'); });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-eye]'), function (b) {
+    b.addEventListener('click', function () {
+      var ids = b.dataset.eye.split(','), show = $('#' + ids[0]).type === 'password';
+      ids.forEach(function (id) { $('#' + id).type = show ? 'text' : 'password'; pinDraw(id); });
+      b.textContent = show ? 'Hide' : 'Show';
+    });
+  });
+  $('#emp').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('#pin').focus(); } });
+  (function heroTilt() {                                            // login hero: mouse ke saath halka 3D tilt (Suite jaisa)
+    var h = $('#lgHero'); if (!h || !window.matchMedia || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    h.addEventListener('mousemove', function (e) {
+      var r = h.getBoundingClientRect();
+      h.style.setProperty('--mx', (((e.clientX - r.left) / r.width) - .5).toFixed(3));
+      h.style.setProperty('--my', (((e.clientY - r.top) / r.height) - .5).toFixed(3));
+    });
+    h.addEventListener('mouseleave', function () { h.style.setProperty('--mx', 0); h.style.setProperty('--my', 0); });
+  })();
   function signOut(silent) {
     ['emp_token', 'emp_user'].forEach(function (k) { sessionStorage.removeItem(k); });
     S.token = ''; S.user = null; S.dash = null;
@@ -79,7 +124,7 @@
     ev.preventDefault();
     var emp = $('#emp').value.trim(), pin = $('#pin').value.trim(), err = $('#loginErr'), btn = $('#loginBtn');
     err.textContent = '';
-    if (!emp) { err.textContent = 'Employee ID daalo'; return; }
+    if (!emp) { err.textContent = 'Enter your Employee ID'; $('#emp').focus(); return; }
     busy(btn, true, 'Signing in…');
     api('empLogin', { emp: emp, pin: pin }).then(function (d) {
       busy(btn, false);
@@ -88,16 +133,16 @@
     }).catch(function (e) {
       busy(btn, false);
       if ((e.data && e.data.needSetup) || /need.?setup|first time|set your pin/i.test((e.code || '') + ' ' + e.message)) return startSetup(emp, e.data);   // PIN abhi set nahi → setup screen
-      err.textContent = e.message;
+      err.textContent = e.message; $('#pin').value = ''; pinDraw('pin'); pinBad('pin');
     });
   });
   function startSetup(emp, d) {
     S._setupEmp = emp; S._setupOpen = !!(d && d.open);           // activateAllEmployees(): code ki zaroorat nahi
     $('#loginForm').classList.add('hidden'); $('#setupForm').classList.remove('hidden');
-    $('#lgTitle').textContent = 'Set your PIN'; $('#lgSub').textContent = 'Employee ID ' + emp;
+    $('#lgHello').textContent = 'First time';
+    $('#lgTitle').textContent = 'Set your PIN'; $('#lgSub').textContent = 'Employee ID ' + emp + ' · choose a 4-digit PIN you will remember.';
     $('#verifyWrap').classList.toggle('hidden', S._setupOpen);
-    var note = $('#setupNote'); if (!note.dataset.orig) note.dataset.orig = note.innerHTML;
-    if (S._setupOpen) note.textContent = 'First time here — set your own 4-digit PIN.'; else note.innerHTML = note.dataset.orig;
+    $('#setupNote').classList.toggle('hidden', S._setupOpen);      // subtitle hi kaafi hai
     (S._setupOpen ? $('#pin1') : $('#verify')).focus();
   }
   $('#setupBack').addEventListener('click', showLogin);
@@ -105,11 +150,11 @@
     ev.preventDefault();
     var v = $('#verify').value.trim(), p1 = $('#pin1').value.trim(), p2 = $('#pin2').value.trim(), err = $('#setupErr'), btn = $('#setupBtn');
     err.textContent = '';
-    if (!/^\d{4}$/.test(p1)) { err.textContent = 'PIN 4 digit ka hona chahiye'; return; }
-    if (p1 !== p2) { err.textContent = 'Dono PIN match nahi kar rahe'; return; }
+    if (!/^\d{4}$/.test(p1)) { err.textContent = 'PIN must be 4 digits'; pinBad('pin1'); return; }
+    if (p1 !== p2) { err.textContent = 'PINs do not match'; $('#pin2').value = ''; pinDraw('pin2'); pinBad('pin2'); return; }
     var data = { emp: S._setupEmp, pin: p1 };
     if (!S._setupOpen) {
-      if (!v) { err.textContent = 'One-time code ya mobile last 4 daalo'; return; }
+      if (!v) { err.textContent = 'Enter the one-time code or the last 4 digits of your mobile'; return; }
       if (/^\d{6}$/.test(v)) data.code = v; else data.mobile4 = v;
     }
     busy(btn, true, 'Saving…');
