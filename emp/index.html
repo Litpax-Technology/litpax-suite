@@ -15,35 +15,188 @@
 <body>
   <!-- Login -->
   <div id="loginView" class="lg hidden">
-    <div class="lg-card">
-      <div class="lg-brand">Litpax <span>My Space</span></div>
-      <h1 id="lgTitle">Sign in</h1>
-      <p class="lg-sub" id="lgSub">Apna Employee ID aur 4-digit PIN daalo.</p>
+    <section class="lg-hero" id="lgHero">
+      <img class="lg-logo" src="../assets/logo-white.png" alt="Litpax" width="150" height="44" />
+      <div class="lg-art" aria-hidden="true">
+        <svg class="ms-art" viewBox="0 0 600 470">
+          <defs>
+            <linearGradient id="msGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#8ea2ff"/><stop offset=".35" stop-color="#f5cd47"/><stop offset=".7" stop-color="#ec4f55"/><stop offset="1" stop-color="#46e39b"/>
+            </linearGradient>
+            <linearGradient id="msGlass" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#ffffff" stop-opacity=".13"/><stop offset="1" stop-color="#ffffff" stop-opacity=".04"/>
+            </linearGradient>
+            <linearGradient id="msBadge" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#23264a"/><stop offset="1" stop-color="#14162e"/>
+            </linearGradient>
+            <radialGradient id="msHalo"><stop offset="0" stop-color="#ec4f55" stop-opacity=".32"/><stop offset=".55" stop-color="#f5cd47" stop-opacity=".08"/><stop offset="1" stop-color="#f5cd47" stop-opacity="0"/></radialGradient>
+            <radialGradient id="msFade" cx=".5" cy=".5" r=".55"><stop offset="0" stop-color="#fff"/><stop offset=".65" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#000"/></radialGradient>
+            <pattern id="msGrid" width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="matrix(.866 -.5 -.866 -.5 0 0)">
+              <path d="M26 0H0V26" fill="none" stroke="rgba(255,255,255,.09)" stroke-width="1"/>
+            </pattern>
+            <mask id="msMask" maskUnits="userSpaceOnUse" x="0" y="160" width="600" height="320"><rect x="0" y="160" width="600" height="320" fill="url(#msFade)"/></mask>
+            <filter id="msBlur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10"/></filter>
+          </defs>
 
-      <form id="loginForm" autocomplete="off">
-        <label class="lbl" for="emp">Employee ID</label>
-        <input id="emp" inputmode="numeric" autocomplete="username" placeholder="e.g. 2" />
-        <label class="lbl" for="pin">PIN</label>
-        <input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password" placeholder="••••" />
-        <div class="err" id="loginErr"></div>
-        <button class="btn" id="loginBtn" type="submit">Sign in</button>
-      </form>
+          <g class="ms-far">
+            <ellipse cx="300" cy="250" rx="250" ry="190" fill="url(#msHalo)" class="ms-halo"/>
+            <g mask="url(#msMask)">
+              <polygon points="300,190 580,352 300,514 20,352" fill="rgba(142,162,255,.05)"/>
+              <polygon points="300,190 580,352 300,514 20,352" fill="url(#msGrid)"/>
+            </g>
+            <!-- orbit rings on the floor -->
+            <ellipse class="ms-orbit" cx="300" cy="352" rx="170" ry="58"/>
+            <ellipse class="ms-orbit o2" cx="300" cy="352" rx="118" ry="40"/>
+            <g class="ms-parts"><circle cx="70" cy="90" r="2.2"/><circle cx="540" cy="70" r="2"/><circle cx="560" cy="300" r="2.4"/><circle cx="40" cy="330" r="2"/><circle cx="420" cy="440" r="1.8"/><circle cx="150" cy="200" r="1.6"/><circle cx="470" cy="190" r="1.6"/></g>
+          </g>
 
-      <form id="setupForm" class="hidden" autocomplete="off">
-        <div class="note" id="setupNote">Pehli baar login hai — apna PIN set karo. HR/Admin se mila <b>one-time code</b> daalo (ya mobile ke last 4 digit, agar HR ne number dala hai).</div>
-        <div id="verifyWrap">
-          <label class="lbl" for="verify">One-time code / Mobile last 4</label>
-          <input id="verify" inputmode="numeric" maxlength="6" placeholder="123456" />
-        </div>
-        <label class="lbl" for="pin1">Naya PIN (4 digit)</label>
-        <input id="pin1" type="password" inputmode="numeric" maxlength="4" placeholder="••••" />
-        <label class="lbl" for="pin2">PIN dobara</label>
-        <input id="pin2" type="password" inputmode="numeric" maxlength="4" placeholder="••••" />
-        <div class="err" id="setupErr"></div>
-        <button class="btn" id="setupBtn" type="submit">Set PIN &amp; sign in</button>
-        <button class="link" id="setupBack" type="button">← Back</button>
-      </form>
-    </div>
+          <!-- data streams: badge → cards (flowing dashes + travelling spark) -->
+          <g class="ms-links">
+            <path id="msL1" class="ms-link" d="M250 210 C 200 190, 170 150, 150 128"/>
+            <path id="msL2" class="ms-link" d="M352 224 C 410 214, 440 196, 462 178"/>
+            <path id="msL3" class="ms-link" d="M262 300 C 210 320, 170 336, 150 352"/>
+            <path id="msL4" class="ms-link" d="M340 296 C 390 322, 430 340, 452 356"/>
+            <circle r="3" class="ms-spark"><animateMotion dur="2.6s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#msL1"/></animateMotion></circle>
+            <circle r="3" class="ms-spark s2"><animateMotion dur="2.9s" begin=".6s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#msL2"/></animateMotion></circle>
+            <circle r="3" class="ms-spark s3"><animateMotion dur="2.4s" begin="1.1s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#msL3"/></animateMotion></circle>
+            <circle r="3" class="ms-spark s4"><animateMotion dur="2.7s" begin="1.6s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#msL4"/></animateMotion></circle>
+          </g>
+
+          <!-- ===== centre: employee ID badge ===== -->
+          <g class="ms-badge-wrap">
+            <ellipse cx="300" cy="352" rx="62" ry="16" class="ms-shadow"/>
+            <g class="ms-badge">
+              <path d="M300 92 V 150" class="ms-lanyard"/>
+              <rect x="288" y="146" width="24" height="12" rx="3" class="ms-clip"/>
+              <rect x="236" y="156" width="128" height="166" rx="16" fill="url(#msBadge)" class="ms-card"/>
+              <rect x="236" y="156" width="128" height="166" rx="16" fill="none" stroke="url(#msGrad)" stroke-width="1.6" class="ms-edge"/>
+              <rect x="236" y="156" width="128" height="30" rx="16" fill="rgba(255,255,255,.05)"/>
+              <text x="300" y="176" class="ms-tag">LITPAX · EMPLOYEE</text>
+              <!-- avatar with charging ring -->
+              <circle cx="300" cy="226" r="27" fill="rgba(255,255,255,.06)"/>
+              <circle cx="300" cy="226" r="31" class="ms-ring-bg"/>
+              <circle cx="300" cy="226" r="31" class="ms-ring" stroke="url(#msGrad)" transform="rotate(-90 300 226)"/>
+              <circle cx="300" cy="218" r="8.5" class="ms-av"/>
+              <path d="M284 241 c2-9 9-13 16-13 s14 4 16 13" class="ms-av"/>
+              <rect x="262" y="268" width="76" height="7" rx="3.5" fill="rgba(255,255,255,.75)"/>
+              <rect x="274" y="282" width="52" height="5" rx="2.5" fill="rgba(255,255,255,.28)"/>
+              <g class="ms-chips"><rect x="256" y="298" width="38" height="12" rx="6"/><rect x="300" y="298" width="44" height="12" rx="6"/></g>
+              <circle cx="345" cy="171" r="3.5" class="ms-live"/>
+              <!-- shine sweep -->
+              <clipPath id="msBadgeClip"><rect x="236" y="156" width="128" height="166" rx="16"/></clipPath>
+              <g clip-path="url(#msBadgeClip)"><rect x="200" y="150" width="34" height="190" fill="rgba(255,255,255,.10)" transform="skewX(-18)" class="ms-shine"/></g>
+            </g>
+          </g>
+
+          <!-- ===== card: tasks ===== -->
+          <g class="ms-float f1">
+            <g transform="translate(36 54)"><g class="ms-bob">
+              <rect width="150" height="112" rx="14" class="ms-glass"/>
+              <text x="14" y="24" class="ms-ct">TODAY'S TASKS</text>
+              <text x="136" y="24" class="ms-cn" text-anchor="end">3/3</text>
+              <g class="ms-task t1" transform="translate(14 40)"><rect width="16" height="16" rx="5" class="ms-cb"/><path d="M4 8.5l3 3 5-6" class="ms-tick"/><rect x="24" y="5" width="80" height="6" rx="3" class="ms-tl"/></g>
+              <g class="ms-task t2" transform="translate(14 62)"><rect width="16" height="16" rx="5" class="ms-cb"/><path d="M4 8.5l3 3 5-6" class="ms-tick"/><rect x="24" y="5" width="96" height="6" rx="3" class="ms-tl"/></g>
+              <g class="ms-task t3" transform="translate(14 84)"><rect width="16" height="16" rx="5" class="ms-cb"/><path d="M4 8.5l3 3 5-6" class="ms-tick"/><rect x="24" y="5" width="64" height="6" rx="3" class="ms-tl"/></g></g>
+            </g>
+          </g>
+
+          <!-- ===== card: cash in hand ===== -->
+          <g class="ms-float f2">
+            <g transform="translate(424 62)"><g class="ms-bob">
+              <rect width="146" height="118" rx="14" class="ms-glass"/>
+              <text x="14" y="24" class="ms-ct">CASH IN HAND</text>
+              <text x="14" y="50" class="ms-big">₹ 12,400</text>
+              <g transform="translate(14 104)">
+                <rect class="ms-bar b1" x="0"  y="-30" width="14" height="30" rx="3"/>
+                <rect class="ms-bar b2" x="22" y="-42" width="14" height="42" rx="3"/>
+                <rect class="ms-bar b3" x="44" y="-22" width="14" height="22" rx="3"/>
+                <rect class="ms-bar b4" x="66" y="-38" width="14" height="38" rx="3"/>
+                <rect class="ms-bar b5" x="88" y="-46" width="14" height="46" rx="3"/>
+              </g></g>
+            </g>
+          </g>
+
+          <!-- ===== card: advance + EMI ===== -->
+          <g class="ms-float f3">
+            <g transform="translate(30 318)"><g class="ms-bob">
+              <rect width="150" height="96" rx="14" class="ms-glass"/>
+              <text x="14" y="24" class="ms-ct">ADVANCE</text>
+              <circle cx="40" cy="60" r="20" class="ms-pr-bg"/>
+              <circle cx="40" cy="60" r="20" class="ms-pr" transform="rotate(-90 40 60)"/>
+              <text x="40" y="64" class="ms-pc">72%</text>
+              <text x="72" y="55" class="ms-cs">EMI this month</text>
+              <text x="72" y="73" class="ms-cv">₹ 2,000</text></g>
+            </g>
+          </g>
+
+          <!-- ===== card: weekly score ===== -->
+          <g class="ms-float f4">
+            <g transform="translate(428 324)"><g class="ms-bob">
+              <rect width="136" height="86" rx="14" class="ms-glass"/>
+              <text x="14" y="24" class="ms-ct">WEEKLY SCORE</text>
+              <text x="14" y="62" class="ms-score">92</text>
+              <path d="M70 62 L84 52 L96 56 L112 40 L122 44" class="ms-spark-line"/>
+              <circle cx="122" cy="44" r="3.5" class="ms-dot"/></g>
+            </g>
+          </g>
+        </svg>
+      </div>
+      <div class="lg-copy-h">
+        <div class="lg-kicker">Employee portal</div>
+        <div class="lg-hero-t">Your work, cash &amp; advances —<br><em>all in one space.</em></div>
+      </div>
+      <div class="lg-motto"><span>Our <b>Quality</b></span><i></i><span>Our <b>Commitment</b></span><i></i><span>Our <b>Future</b></span></div>
+    </section>
+
+    <section class="lg-side">
+      <div class="lg-card">
+        <img class="lg-card-logo" src="../assets/logo.png" alt="Litpax" width="112" height="33" />
+        <div class="lg-hello" id="lgHello">Welcome back</div>
+        <h1 id="lgTitle">Sign in to My Space</h1>
+        <p class="lg-sub" id="lgSub">Enter your Employee ID and 4-digit PIN.</p>
+
+        <form id="loginForm" autocomplete="off" novalidate>
+          <label class="lbl" for="emp">Employee ID</label>
+          <div class="ifield">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0 2c-4.4 0-8 2.2-8 5v1.5h16V19c0-2.8-3.6-5-8-5Z"/></svg>
+            <input id="emp" inputmode="numeric" autocomplete="username" placeholder="e.g. 24" />
+          </div>
+          <div class="lbl-row"><label class="lbl" for="pin">PIN</label><button type="button" class="eye" data-eye="pin" aria-label="Show PIN">Show</button></div>
+          <div class="pinbox" data-pin="pin">
+            <input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="current-password" aria-label="4-digit PIN" />
+            <span></span><span></span><span></span><span></span>
+          </div>
+          <div class="err" id="loginErr" role="alert"></div>
+          <button class="btn btn-lg" id="loginBtn" type="submit">Sign in <span class="arr">→</span></button>
+          <p class="lg-help">First time? Enter your Employee ID and tap Sign in — you will set your own PIN.</p>
+        </form>
+
+        <form id="setupForm" class="hidden" autocomplete="off" novalidate>
+          <div class="note" id="setupNote">First time here — set your PIN. Enter the <b>one-time code</b> from HR / Admin (or the last 4 digits of your mobile, if it is saved).</div>
+          <div id="verifyWrap">
+            <label class="lbl" for="verify">One-time code / Mobile last 4</label>
+            <div class="ifield">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3Zm-1 14-4-4 1.4-1.4L11 13.2l5.6-5.6L18 9l-7 7Z"/></svg>
+              <input id="verify" inputmode="numeric" maxlength="6" placeholder="123456" />
+            </div>
+          </div>
+          <div class="lbl-row"><label class="lbl" for="pin1">New PIN</label><button type="button" class="eye" data-eye="pin1,pin2" aria-label="Show PIN">Show</button></div>
+          <div class="pinbox" data-pin="pin1">
+            <input id="pin1" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" aria-label="New 4-digit PIN" />
+            <span></span><span></span><span></span><span></span>
+          </div>
+          <label class="lbl" for="pin2">Confirm PIN</label>
+          <div class="pinbox" data-pin="pin2">
+            <input id="pin2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" aria-label="Confirm 4-digit PIN" />
+            <span></span><span></span><span></span><span></span>
+          </div>
+          <div class="err" id="setupErr" role="alert"></div>
+          <button class="btn btn-lg" id="setupBtn" type="submit">Set PIN &amp; sign in <span class="arr">→</span></button>
+          <button class="link" id="setupBack" type="button">← Back to sign in</button>
+        </form>
+      </div>
+      <div class="lg-copy">© Litpax Technology Pvt. Ltd.</div>
+    </section>
   </div>
 
   <!-- App -->
