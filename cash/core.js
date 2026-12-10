@@ -382,7 +382,7 @@ function askText(title, label, required = true, okLabel = 'Submit') {
 /* Partial confirm: Owner kam amount approve kare (voucher ke liye "kisne diya" bhi) */
 function askPartial(title, full, needGivenBy) {
   return new Promise(resolve => {
-    const list = CONFIG.OWNERS || [];
+    const list = ownerList();
     const box = dialog(`<div class="m-head"><div class="m-title">Partial confirm · ${esc(title)}</div></div>
       <div class="form">
         <label class="full">Requested<input class="input" value="${inr(full)}" disabled></label>
@@ -415,10 +415,13 @@ async function partialConfirm(type, id, full, btn) {
   return x;
 }
 
+/* "Given by" ke naam: server (Cash GAS → Cfg_Lists CASH_OWNERS) · na mile to Suite login wali list */
+function ownerList() { return (S.owners && S.owners.length) ? S.owners : (CONFIG.OWNERS || []); }
+
 /* Owner confirm: kis owner ne cash diya — returns name or null */
 function askGivenBy() {
   return new Promise(resolve => {
-    const list = CONFIG.OWNERS || [];
+    const list = ownerList();
     const box = dialog(`<div class="m-head"><div class="m-title">Cash kisne diya?</div></div>
       <div class="form"><label class="full">Given by<select class="input" data-gb>
         <option value="">Select owner</option>${list.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}
@@ -616,6 +619,7 @@ async function startApp(pre) {
 /* config + first screen data arrive together; seed the page cache with them */
 function applyStartup(r) {
   S.me = r.me; S.cfg = r.config; S.settings = r.settings; S.persons = r.persons; S.employees = r.employees;
+  S.owners = r.owners || [];                                                  // Suite Config → Lists → CASH_OWNERS (server se)
   S.personIds = r.personIds || {};
   S.mods = r.modules || {};                                // which modules this user can open
   setRoles(r.roles);
