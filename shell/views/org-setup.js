@@ -119,7 +119,9 @@
     d.departments.forEach(function (dp) {
       var rs = d.roles.filter(function (r) { return r.deptId === dp.id; });
       html += '<div class="card"><div class="card-h"><div><div class="card-t">' + esc(dp.name) + (dp.active ? '' : ' <span class="chip chip-off">Closed</span>') + '</div>' +
-        '<div class="card-s">' + rs.length + ' role' + (rs.length === 1 ? '' : 's') + '</div></div><div style="display:flex;gap:6px;flex-wrap:wrap">' +
+        '<div class="card-s">' + rs.length + ' role' + (rs.length === 1 ? '' : 's') + '</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">' +
+        '<label class="hint" style="display:flex;gap:6px;align-items:center" title="Who approves Leave and Gate Pass requests of this department in My Space">Approver' +
+        '<select data-dappr="' + esc(dp.id) + '"><option value="">Admin</option>' + orgRoleOpts(dp.approverRoleId || '', false) + '</select></label>' +
         '<button class="btn btn-sm" data-dacc="' + esc(dp.id) + '"' + (ORG.st ? '' : ' disabled') + '>App access</button>' +
         '<button class="btn btn-sm" data-dren="' + esc(dp.id) + '">Rename</button>' +
         '<button class="btn btn-sm" data-dtog="' + esc(dp.id) + '">' + (dp.active ? 'Close' : 'Reopen') + '</button>' +
@@ -294,6 +296,7 @@
       }
       return;
     }
+    if (ds.dappr) { var da = ORG.d.departments.filter(function (x) { return x.id === ds.dappr; })[0]; if (!da) return; orgRun('orgSaveDept', { id: da.id, name: da.name, active: da.active, approverRoleId: t.value }, t.value ? 'Approver set for ' + da.name : da.name + ' requests now go to Admin'); return; }
     if (ds.rmove) { var r = ORG.d.roles.filter(function (x) { return x.id === ds.rmove; })[0]; orgRun('orgSaveRole', { id: r.id, deptId: t.value, name: r.name, active: r.active }, function (res) { return 'Moved' + (res.moved ? ' · ' + res.moved + ' employees updated in master' : ''); }); return; }
     if (t.id === 'orgF') { ORG.f = t.value; orgDrawEmps(); return; }
     if (t.id === 'orgAll') { $$('#orgEmps input[data-esel]').forEach(function (c) { c.checked = t.checked; ORG.sel[c.dataset.esel] = t.checked; }); return; }
