@@ -183,15 +183,32 @@
     if (S.mode === 'staff') {
       $('#hello').textContent = 'Employees'; $('#whoSub').textContent = 'Team & employee access';
       $('#outBtn').classList.add('hidden');
-      return tabs(['team', 'access'], 'team');
+      tabs(['team', 'access'], 'team');
+      return lgTabs();
     }
     var u = S.user || {};
     $('#hello').textContent = 'Hi, ' + (u.name || 'Employee');
     $('#whoSub').textContent = ['Emp ' + u.empId, u.designation, u.department].filter(Boolean).join(' · ');
     $('#outBtn').classList.toggle('hidden', inShell);
-    tabs(inShell ? ['home'] : ['home', 'tasks', 'cash'], 'home');
+    tabs((inShell ? ['home'] : ['home', 'tasks', 'cash']).concat(['leaves', 'gatepass']), 'home');
+    lgTabs();
   }
-  var TAB_L = { home: 'Dashboard', access: 'Employee Access', team: 'Team', tasks: 'Tasks', cash: 'Cash Ledger' };
+  var TAB_L = { home: 'Dashboard', access: 'Employee Access', team: 'Team', tasks: 'Tasks', cash: 'Cash Ledger',
+    leaves: 'Leaves', gatepass: 'Gate Pass', approvals: 'Approvals', gate: 'Gate' };
+  /* Leaves + Gate Pass (leavegate.js): Approvals / Gate tab sirf jinko server haan bole · count badge */
+  var LG = window.LGViews ? window.LGViews({ call: function (a, d) { return call(a, d); }, esc: esc, toast: toast, busy: busy, SKEL: SKEL,
+    ask: function () { return ask.apply(null, arguments); }, refresh: function () { lgTabs(); } }) : null;
+  function lgTabs() {
+    if (!LG) return;
+    call('lgCan').then(function (r) {
+      var base = (S.tabList || []).filter(function (t) { return t !== 'approvals' && t !== 'gate'; });
+      if (r.can.approve) base.push('approvals');
+      if (r.can.gate) base.push('gate');
+      tabs(base, S.tab, true);
+      var badge = function (t, n) { var b = document.querySelector('.tab[data-t="' + t + '"]'); if (b && n) b.innerHTML = TAB_L[t] + ' <span class="count">' + n + '</span>'; };
+      badge('approvals', r.counts.toApprove); badge('gate', r.counts.toOut + r.counts.outNow);
+    }).catch(function () {});
+  }
   function tabs(list, cur, keep) {
     S.tabList = list;
     $('#tabs').innerHTML = list.map(function (t) {
@@ -207,7 +224,9 @@
     if (inShell && (t === 'tasks' || t === 'cash')) { try { window.parent.postMessage({ source: 'litpax-suite', type: 'go-app', app: t, page: t === 'cash' ? (cashPage || '') : '' }, location.origin); } catch (e) {} return; }
     S.tab = t; mark();
     var m = $('#main'); m.onclick = function (e) { var ob = e.target.closest('[data-openapp]'); if (ob) return openApp(ob.dataset.openapp, ob); var b = e.target.closest('[data-go]'); if (b) go(b.dataset.go, b.dataset.page); }; m.classList.toggle('wide', t === 'tasks' || t === 'cash'); m.innerHTML = SKEL;
-    ({ home: viewHome, tasks: viewTasks, cash: viewCash, access: viewAccess, team: viewTeam })[t](m);
+    m.onclick = LG && LG[t] ? null : m.onclick;
+    ({ home: viewHome, tasks: viewTasks, cash: viewCash, access: viewAccess, team: viewTeam,
+      leaves: LG && LG.leaves, gatepass: LG && LG.gatepass, approvals: LG && LG.approvals, gate: LG && LG.gate })[t](m);
   }
   /** My Space → Suite me bina dobara login ke (2-min signed token) */
   function openApp(app, btn) {
