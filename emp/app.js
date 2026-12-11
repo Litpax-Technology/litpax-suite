@@ -196,10 +196,47 @@
   var TAB_L = { home: 'Dashboard', access: 'Employee Access', team: 'Team', tasks: 'Tasks', cash: 'Cash Ledger',
     leaves: 'Leaves', gatepass: 'Gate Pass', approvals: 'Approvals', gate: 'Gate' };
   /* Leaves + Gate Pass (leavegate.js): Approvals / Gate tab sirf jinko server haan bole · count badge */
-  var LG = window.LGViews ? window.LGViews({ call: function (a, d) { return call(a, d); }, esc: esc, toast: toast, busy: busy, SKEL: SKEL,
-    ask: function () { return ask.apply(null, arguments); }, refresh: function () { lgTabs(); } }) : null;
+  /* Leaves / Gate Pass / Approvals / Gate — modules/<naam>/<naam>.js (window.EMP_MODS) · common helpers yahan (LGH) */
+  function ymd(d) { d = d || new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function dmy(v) {
+    if (!v) return '—'; var d = new Date(String(v).slice(0, 10) + 'T00:00:00');
+    return isNaN(d) ? esc(v) : d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+  }
+  function tm(v) { return v ? esc(String(v).slice(11, 16)) : '—'; }
+  function hm12(v) {
+    if (!v) return '—'; var p = String(v).split(':'), h = Number(p[0]);
+    return ((h % 12) || 12) + ':' + p[1] + (h < 12 ? ' AM' : ' PM');
+  }
+  function ref() { return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function chip(st) {
+    var c = /approved|returned/i.test(st) ? 'ok' : /reject|cancel/i.test(st) ? 'bad' : /pending|out/i.test(st) ? 'warn' : '';
+    return '<span class="chip ' + c + '">' + esc(st || '—') + '</span>';
+  }
+  function late(min) { return min ? '<span class="chip bad">' + (min >= 60 ? Math.floor(min / 60) + 'h ' + (min % 60) + 'm' : min + ' min') + ' late</span>' : '<span class="chip ok">On time</span>'; }
+  function opts(list, ph) { return '<option value="">' + esc(ph) + '</option>' + list.map(function (v) { return '<option>' + esc(v) + '</option>'; }).join(''); }
+  function empty(t) { return '<div class="card empty">' + esc(t) + '</div>'; }
+  function leaveWhen(l) { return dmy(l.from) + (l.to && l.to !== l.from ? ' → ' + dmy(l.to) : '') + ' · ' + (l.half ? 'Half day' : l.days + ' day' + (l.days === 1 ? '' : 's')); }
+  function decided(x) {
+    if (!x.by) return '';
+    var st = /^(out|returned)$/i.test(x.status) ? 'Approved' : x.status;          // gate pass OUT/IN ke baad bhi "Approved by"
+    return '<div class="req-m">' + esc(st) + ' by ' + esc(x.by) + (x.at ? ' · ' + dmy(x.at) + ' ' + tm(x.at) : '') + '</div>' +
+      (x.note ? '<div class="req-note">' + esc(x.note) + '</div>' : '');
+  }
+
+  function cancel(m, kind, id, again) {
+    ask('Cancel this request?', 'It will be withdrawn. You can apply again later.', null, function (_, close) {
+      call('lgCancel', { kind: kind, id: id }).then(function () { close(); toast('Request cancelled'); lgTabs(); again(m); })
+        .catch(function (x) { toast(x.message, true); });
+    }, 'Cancel request');
+  }
+  var LGH = { call: function (a, d) { return call(a, d); }, esc: esc, toast: toast, busy: busy, SKEL: SKEL, $: $,
+    ask: function () { return ask.apply(null, arguments); }, refresh: function () { lgTabs(); },
+    ymd: ymd, dmy: dmy, tm: tm, hm12: hm12, ref: ref, chip: chip, late: late, opts: opts, fail: fail, empty: empty,
+    leaveWhen: leaveWhen, decided: decided, cancel: cancel };
+  var LG = {};
+  Object.keys(window.EMP_MODS || {}).forEach(function (k) { LG[k] = window.EMP_MODS[k](LGH); });
   function lgTabs() {
-    if (!LG) return;
+    if (!Object.keys(LG).length) return;
     call('lgCan').then(function (r) {
       var base = (S.tabList || []).filter(function (t) { return t !== 'approvals' && t !== 'gate'; });
       if (r.can.approve) base.push('approvals');
