@@ -5,12 +5,11 @@
    VIEW: Employees (Admin)
    ================================================================= */
 async function viewUsers() {
-  setTop('Employees', `<button class="btn btn-primary" id="newUserBtn">${IC.plus}<span class="lbl">Add Employee</span></button>`);
+  setTop('Employees', '');                                   // Employees: Common Employees sheet · roles: Suite → Org Setup
   const r = await fetchSWR('users', 'listUsers', {}, viewUsers);
   if (!r || S.view !== 'users') return;
   const all = r.rows;
   S.allUsers = {}; all.forEach(u => S.allUsers[u.UserID] = u);
-  $('#newUserBtn').onclick = () => userForm(null, all);
   const rows = all.slice().sort((a, b) => (b.Active - a.Active) || String(a.Name).localeCompare(String(b.Name)));
   const depts = [...new Set(all.map(u => u.Department).filter(Boolean))].sort();
   const status = u => !u.Active ? 'inactive' : u.HasAccess ? 'active' : 'noaccess';
@@ -30,10 +29,10 @@ async function viewUsers() {
       <td>${esc(u.Manager ? (S.allUsers[u.Manager] || {}).Name || u.Manager : '—')}</td>
       <td>${esc(u.Role || '—')}</td>
       <td>${!u.Active ? '<span class="badge">Inactive</span>' : u.HasAccess ? '<span class="badge st-done">Active</span>' : '<span class="badge st-pending">No app access</span>'}</td>
-      <td class="right"><button class="btn btn-ghost btn-sm" data-edit="${esc(u.UserID)}">${!u.Active ? 'Reactivate' : u.HasAccess ? 'Edit' : 'Give access'}</button>
-        ${u.Active && u.UserID !== S.me.id ? `<button class="btn btn-danger btn-sm" data-del="${esc(u.UserID)}">Deactivate</button>` : ''}</td></tr>`).join('')}</tbody></table></div></div>
-    <p class="legend">Employee details are saved in the common <b>Employee Master</b> sheet; PIN and role are saved in this app.
-      Managers see and assign tasks for employees who report to them, and approve their date changes. Admins see everything.</p>`;
+      <td></td></tr>`).join('')}</tbody></table></div></div>
+    <p class="legend">Every active employee in the common <b>Employee Master</b> sheet is listed here automatically.
+      <b>Manager / Member</b> comes from <b>Suite → Org Setup</b> (job role → App access → Tasks). Managers see and assign tasks
+      for their department and approve its date changes. Admins see everything.</p>`;
   const applyF = () => {
     const q = $('#uQ').value.toLowerCase(), d = $('#uDept').value, st = $('#uStatus').value;
     $$('#uBody tr').forEach(tr => tr.classList.toggle('hidden', !tr.dataset.s.includes(q) || (d && tr.dataset.d !== d) || (st && tr.dataset.st !== st)));
