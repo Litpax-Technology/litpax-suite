@@ -53,7 +53,7 @@ function templateForm(x) {
     body: `<form id="tpForm" novalidate><div class="form-grid">
       ${field('Title', `<input class="input" name="Title" maxlength="200" value="${esc(d.Title)}" placeholder="e.g. Send daily stock report" />`, { req: true, full: true })}
       ${field('Description', `<textarea class="textarea" name="Description" maxlength="1000">${esc(d.Description)}</textarea>`, { full: true })}
-      ${field('Assign to', `<select class="select" name="AssignedTo">${opts(assignable().map(u => ({ v: u.UserID, l: u.Name })), d.AssignedTo, 'Select employee')}</select>`, { req: true })}
+      ${field('Assign to', empPick('name="AssignedTo"', d.AssignedTo, assignable(), 'Select employee'), { req: true })}
       ${field('Project', `<select class="select" name="ProjectID">${opts(S.projects.map(p => ({ v: p.ProjectID, l: p.Name })), d.ProjectID, 'No project')}</select>`)}
       ${field('Repeats', `<select class="select" name="Frequency">${opts([{ v: 'Daily', l: 'Daily (working days)' }, { v: 'Weekly', l: 'Weekly' }], d.Frequency)}</select>`, { req: true })}
       ${field('Day of week', `<select class="select" name="WeekDay">${opts(DAYS.map((n, i) => ({ v: String(i), l: n })), d.WeekDay)}</select>`)}

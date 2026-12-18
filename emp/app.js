@@ -192,6 +192,20 @@
     $('#outBtn').classList.toggle('hidden', inShell);
     tabs((inShell ? ['home'] : ['home', 'tasks', 'cash']).concat(['leaves', 'gatepass']), 'home');
     lgTabs();
+    taskNew(); if (!S.tnTimer) S.tnTimer = setInterval(taskNew, 120000);
+  }
+  /* Company Tasks: naye assign hue / @mention (unread) ka count → Suite sidebar ke "Company Tasks" par badge (aur Tasks tab par) */
+  function taskNew() {
+    if (S.mode !== 'emp') return;
+    call('taskNew').then(function (r) {
+      S.taskNew = r.unread || 0;
+      try { window.parent.postMessage({ source: 'litpax-suite', type: 'app-badge', app: 'tasks', n: S.taskNew }, location.origin); } catch (e) {}
+      tnBadge();
+    }).catch(function () {});
+  }
+  function tnBadge() {
+    var b = document.querySelector('.tab[data-t="tasks"]');
+    if (b) b.innerHTML = TAB_L.tasks + (S.taskNew ? ' <span class="count">' + S.taskNew + '</span>' : '');
   }
   var TAB_L = { home: 'Dashboard', access: 'Employee Access', team: 'Team', tasks: 'Tasks', cash: 'Cash Ledger',
     leaves: 'Leaves', gatepass: 'Gate Pass', approvals: 'Approvals', gate: 'Gate' };
@@ -243,7 +257,7 @@
       if (r.can.gate) base.push('gate');
       tabs(base, S.tab, true);
       var badge = function (t, n) { var b = document.querySelector('.tab[data-t="' + t + '"]'); if (b && n) b.innerHTML = TAB_L[t] + ' <span class="count">' + n + '</span>'; };
-      badge('approvals', r.counts.toApprove); badge('gate', r.counts.toOut + r.counts.outNow);
+      badge('approvals', r.counts.toApprove); badge('gate', r.counts.toOut + r.counts.outNow); tnBadge();
     }).catch(function () {});
   }
   function tabs(list, cur, keep) {

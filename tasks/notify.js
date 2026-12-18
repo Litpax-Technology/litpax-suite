@@ -60,6 +60,7 @@ const notifVerb = n => n.Type === 'assign' ? ' assigned you' : ' tagged you in';
 
 function setUnread(n) {
   S.unread = n || 0;
+  try { if (window.parent !== window) window.parent.postMessage({ source: 'litpax-suite', type: 'app-badge', app: 'tasks', n: S.unread }, location.origin); } catch (e) {}   // Suite sidebar badge turant
   const b = $('#bellCount');
   b.textContent = S.unread > 9 ? '9+' : S.unread;
   b.classList.toggle('hidden', !S.unread);

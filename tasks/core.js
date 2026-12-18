@@ -294,6 +294,26 @@ function opts(list, sel, blank) {
       return `<option value="${esc(v)}" ${String(v) === String(sel ?? '') ? 'selected' : ''}>${esc(l)}</option>`;
     }).join('');
 }
+/* Employee picker: naam · Emp ID · department + search box (type karo → list chhoti). select ka name/id wahi rehta hai */
+const EMP_PICK = {};
+function empLabel(u) { return u.Name + ' · Emp ' + u.UserID + (u.Department ? ' · ' + u.Department : ''); }
+function empPick(attr, sel, users, blank) {
+  if (Object.keys(EMP_PICK).length > 200) Object.keys(EMP_PICK).forEach(x => delete EMP_PICK[x]);   // purane forms ke
+  const k = 'ep' + Object.keys(EMP_PICK).length + Date.now().toString(36);
+  EMP_PICK[k] = { list: users.map(u => ({ v: u.UserID, l: empLabel(u) })), blank: blank };
+  return `<div class="emp-pick"><input class="input emp-q" type="search" data-ep="${k}" placeholder="Search name or Emp ID…" autocomplete="off" />
+    <select class="select" ${attr} data-epsel="${k}">${opts(EMP_PICK[k].list, sel, blank)}</select></div>`;
+}
+document.addEventListener('input', e => {
+  const q = e.target.closest && e.target.closest('.emp-q'); if (!q) return;
+  const P = EMP_PICK[q.dataset.ep], sel = q.parentNode.querySelector('select'); if (!P || !sel) return;
+  const t = q.value.trim().toLowerCase(), cur = sel.value;
+  const hit = P.list.filter(o => !t || o.l.toLowerCase().indexOf(t) !== -1);
+  const keep = cur && !hit.some(o => o.v === cur) ? P.list.filter(o => o.v === cur) : [];   // chuna hua gayab na ho
+  sel.innerHTML = opts(keep.concat(hit), cur, P.blank);
+  if (t && hit.length === 1 && !cur) { sel.value = hit[0].v; sel.dispatchEvent(new Event('change', { bubbles: true })); }
+});
+
 function field(label, input, { req = false, full = false, hint = '' } = {}) {
   return `<div class="field ${full ? 'full' : ''}"><label>${esc(label)}${req ? ' <span class="req">*</span>' : ''}</label>${input}
     ${hint ? `<span class="faint small">${esc(hint)}</span>` : ''}<span class="field-err"></span></div>`;

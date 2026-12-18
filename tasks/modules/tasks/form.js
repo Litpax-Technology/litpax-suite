@@ -12,7 +12,7 @@ function taskForm(t) {
     body: `<form id="tkForm" novalidate><div class="form-grid">
       ${field('Title', `<input class="input" name="Title" maxlength="200" value="${esc(d.Title)}" placeholder="What needs to be done?" />`, { req: true, full: true })}
       ${field('Description', `<textarea class="textarea" name="Description" maxlength="1000" placeholder="Details, expected output…">${esc(d.Description)}</textarea>`, { full: true })}
-      ${field('Assign to', `<select class="select" name="AssignedTo">${opts(assignable().map(u => ({ v: u.UserID, l: u.Name + (u.Department ? ' · ' + u.Department : '') })), d.AssignedTo, 'Select employee')}</select>`, { req: true })}
+      ${field('Assign to', empPick('name="AssignedTo"', d.AssignedTo, assignable(), 'Select employee'), { req: true })}
       ${field('Project', `<select class="select" name="ProjectID">${opts(S.projects.map(p => ({ v: p.ProjectID, l: p.Name })), d.ProjectID, 'No project')}</select>`)}
       ${field('Priority', `<select class="select" name="Priority">${opts(S.cfg.priorities.map(p => p.name), d.Priority)}</select>`, { req: true })}
       ${field('Due date', `<input class="input" type="date" name="DueDate" value="${esc(d.DueDate)}" ${editing ? '' : `min="${todayStr()}"`} />`, { req: true })}

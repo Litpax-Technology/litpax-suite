@@ -105,7 +105,9 @@
       if (!q && n.sec !== sec) { sec = n.sec; html += '<div class="sn-grp">' + esc(sec) + '</div>'; }
       html += '<div class="nav-item' + (cur ? ' cur' : '') + (cur && !sub.length ? ' active' : '') + (open ? ' open' : '') + '" data-id="' + n.id + '" title="' + esc(n.label) + '">' +
         ico(APPICO[n.id]) + '<span class="sn-lbl">' + esc(n.label) + '</span>' +
-        (n.badge ? '<span class="badge' + (S.apr ? '' : ' hidden') + '" id="aprBadge">' + S.apr + '</span>' : '') + (sub.length ? '<i class="sn-chev"></i>' : '') + '</div>';
+        (n.badge ? '<span class="badge' + (S.apr ? '' : ' hidden') + '" id="aprBadge">' + S.apr + '</span>' : '') +
+        (n.mod && (S.appBadge || {})[n.mod] ? '<span class="badge">' + esc(S.appBadge[n.mod]) + '</span>' : '') +   // app ka count (jaise naye tasks)
+        (sub.length ? '<i class="sn-chev"></i>' : '') + '</div>';
       if (!sub.length) return;
       html += '<div class="sn-sub' + (open ? ' open' : '') + '">';
       var ps = '';

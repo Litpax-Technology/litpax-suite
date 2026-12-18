@@ -186,7 +186,18 @@ async function viewMy() {
       ${list.length ? `<div class="tlist">${list.map(t => taskRow(t)).join('')}</div>` : `<div class="tgroup-empty">${esc(emptyText)}</div>`}
     </section>`;
 
-  $('#page').innerHTML = `
+  // New for you: naye assign hue tasks / @mention (unread notifications) — click → task khule + read
+  const fresh = (S.notifs || []).filter(n => String(n.Read).toUpperCase() !== 'TRUE').slice(0, 10);
+  const freshHtml = !fresh.length ? '' : `
+    <section class="card tgroup newfor">
+      <div class="tgroup-head"><span class="tgroup-dot acc"></span><span class="tgroup-name">New for you</span><span class="tgroup-count">${fresh.length}</span>
+        <button class="link-btn" id="nfAll" type="button" style="margin-left:auto">Mark all read</button></div>
+      ${fresh.map(n => `<div class="notif unread" data-n="${esc(n.NotifID)}" data-t="${esc(n.TaskID)}"><span class="notif-dot"></span>
+        <div class="notif-body"><div><b>${esc(userName(n.FromUser))}</b>${esc(notifVerb(n))} <b>${esc(n.TaskTitle)}</b></div>
+        <div class="notif-msg">${renderMentions(n.Message)}</div><div class="notif-time">${esc(niceDateTime(n.CreatedAt))}</div></div></div>`).join('')}
+    </section>`;
+
+  $('#page').innerHTML = freshHtml + `
     <section class="card ws" aria-label="This week">
       <div class="ws-score">
         <div class="ws-label">Week score · to date</div>
@@ -209,6 +220,8 @@ async function viewMy() {
     ${group('This week', '', week)}
     ${group('Later', '', later)}
     ${group('Completed this week', 'ok', doneWk.slice().sort((a, b) => String(b.CompletedAt).localeCompare(String(a.CompletedAt))))}`}`;
+  $$('.newfor .notif').forEach(el => el.onclick = () => { markNotifs([el.dataset.n]); el.remove(); openTask(el.dataset.t); });
+  if ($('#nfAll')) $('#nfAll').onclick = () => { markNotifs(); const s = $('.newfor'); if (s) s.remove(); };
 }
 
 /** Same formulas as the server, for a quick personal view */
