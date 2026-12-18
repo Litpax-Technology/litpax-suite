@@ -61,6 +61,10 @@
       if (e.data.type === 'open-replace') openReplace();   // ERP → Service Hub → Advance Replacement
       if (e.data.type === 'open-record') openRecordX(e.data.rtype, e.data.id);   // kisi bhi app ka linked record
       if (e.data.type === 'nav') onAppNav(e);     // app ke pages → common sidebar
+      if (e.data.type === 'app-badge' && e.data.app) {   // My Space: Company Tasks ke naye (unread) tasks ka count
+        S.appBadge = S.appBadge || {}; var bn = Math.max(0, Number(e.data.n) || 0);
+        if ((S.appBadge[e.data.app] || 0) !== bn) { S.appBadge[e.data.app] = bn; buildNav(); }
+      }
       if (e.data.type === 'go-app' && e.data.app) {   // My Space ka "Cash Ledger →" / "Advance maango →" button
         var gApp = String(e.data.app), gHad = !!S.frames[gApp];
         go('m-' + gApp);

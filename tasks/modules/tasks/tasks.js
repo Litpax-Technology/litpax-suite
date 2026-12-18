@@ -28,7 +28,7 @@ async function viewTasks() {
         <input class="input search" id="tQ" placeholder="Search title, description or ID…" value="${esc(f.q)}" />
         <select class="select" id="tStatus">${opts(S.cfg.statuses, f.status, 'All statuses')}</select>
         <select class="select" id="tProject">${opts(S.projects.map(p => ({ v: p.ProjectID, l: p.Name })), f.projectId, 'All projects')}</select>
-        <select class="select" id="tAssignee">${opts(assignable().map(u => ({ v: u.UserID, l: u.Name })), f.assignee, 'All employees')}</select>
+        ${empPick('id="tAssignee"', f.assignee, assignable(), 'All employees')}
         <select class="select" id="tPriority">${opts(S.cfg.priorities.map(p => p.name), f.priority, 'All priorities')}</select>
         <input class="input" type="date" id="tFrom" value="${esc(f.from)}" title="Due from" />
         <input class="input" type="date" id="tTo" value="${esc(f.to)}" title="Due to" />

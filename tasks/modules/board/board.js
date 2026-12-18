@@ -31,7 +31,7 @@ async function viewBoard() {
     <div class="filters">
       ${scopeOpts.length > 1 ? `<select class="select" id="bScope">${opts(scopeOpts, f.scope)}</select>` : ''}
       <select class="select" id="bProject">${opts(S.projects.map(p => ({ v: p.ProjectID, l: p.Name })), f.projectId, 'All projects')}</select>
-      ${isMgr() ? `<select class="select" id="bAssignee">${opts(assignable().map(u => ({ v: u.UserID, l: u.Name })), f.assignee, 'All employees')}</select>` : ''}
+      ${isMgr() ? empPick('id="bAssignee"', f.assignee, assignable(), 'All employees') : ''}
       <span class="faint small">Drag cards between columns to change status. Done shows this week only.</span>
     </div>
     <div class="board">${cols}</div>`;
