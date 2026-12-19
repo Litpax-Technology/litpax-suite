@@ -31,6 +31,7 @@ async function settingsUsers(body) {
         <td class="right nowrap"><button class="btn btn-ghost btn-sm" data-rej="${i}">Reject</button>
           <button class="btn btn-primary btn-sm btn-auto" data-apr="${i}">Approve</button></td></tr>`).join('')}</tbody>
       </table></div></div>` : ''}
+    <div class="note muted sm" style="margin-bottom:10px">Module access (My Cash, Ledger, Employee Advances, Field Tickets, Scrap Khata) comes from <b>Org Setup → Cash</b> ticks. Owner and Admin are special logins.</div>
     <div class="toolbar"><span class="muted">Every person who takes cash from the Owner needs a user with a PIN.</span>
       <span class="spacer"></span><button class="btn btn-primary btn-auto" id="add">+ Add User</button></div>
     <div class="table-card"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Name</th><th>Emp ID</th><th>Role</th><th>PIN</th><th>Status</th></tr></thead>

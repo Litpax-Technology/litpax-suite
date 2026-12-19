@@ -625,13 +625,19 @@ function cashLogout() {
 }
 
 /* =========================== Navigation =========================== */
+/* Org Setup → Cash ticks: server batata hai (modules.mycash / modules.ledger); purana server ho to role list */
+function orgFlag(key, legacy) {
+  const v = S.mods && S.mods[key];
+  return typeof v === 'boolean' ? v : legacy.includes(role());
+}
+
 const NAV = [
   { id: 'dashboard', label: 'Dashboard', roles: ['Owner', 'Admin'], render: (el, p) => viewDashboard(el, p) },
   { id: 'approvals', label: 'Approvals', roles: ['Owner', 'Admin'], render: (el, p) => viewApprovals(el, p) },
-  { id: 'mycash', label: 'My Cash', roles: CASH_ROLES, render: (el, p) => viewMyCash(el, p) },
+  { id: 'mycash', label: 'My Cash', roles: ROLES, show: () => orgFlag('mycash', CASH_ROLES), render: (el, p) => viewMyCash(el, p) },
   { id: 'vouchers', label: 'All Cash Entries', roles: ['Owner', 'Admin'], render: (el, p) => viewVouchers(el, p) },
   { id: 'expenses', label: 'Expenses', roles: ['Owner', 'Admin'], render: (el, p) => viewExpenses(el, p) },
-  { id: 'ledger', label: 'Ledger', roles: ROLES, render: (el, p) => viewLedger(el, p) },
+  { id: 'ledger', label: 'Ledger', roles: ROLES, show: () => orgFlag('ledger', ROLES), render: (el, p) => viewLedger(el, p) },
   { id: 'settings', label: 'Settings', roles: ['Admin'], render: (el, p) => viewSettings(el, p) }
 ];
 
