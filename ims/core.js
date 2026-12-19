@@ -80,6 +80,11 @@ async function doLogin() {
   }
   if (btn) { btn.disabled = false; btn.style.opacity = '1'; }
 
+  if (res && !res.ok && res.error) {                 // server ne PIN login band kiya ho ("Please sign in from Litpax Suite")
+    err.style.display = 'block';
+    err.textContent = '⚠ ' + res.error;
+    return;
+  }
   if (!res || !res.ok) {
     _pinAttempts++;
     document.getElementById('login-pin').value = '';
