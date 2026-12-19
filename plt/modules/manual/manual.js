@@ -9,7 +9,7 @@ function supToday() {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 function supSetDate(v) { state.sup.date = v || supToday(); state.sup.pick = ''; state.sup.loaded = false; renderContentOnly(); }
-try { state.sup.token = sessionStorage.getItem('plt_sup') || ''; } catch (e) {}
+try { state.sup.token = sessionStorage.getItem('plt_sup') || sessionStorage.getItem('suite_token') || ''; } catch (e) {}   // Suite login (Org Setup → PLT → Supervisor)
 
 function supByVal() { try { return localStorage.getItem('plt_sup_by') || ''; } catch (e) { return ''; } }
 function supBy() {
@@ -138,11 +138,9 @@ function renderManual() {
   var s = state.sup;
 
   if (!s.token) {
-    return '<div class="panel" style="max-width:420px;"><div class="panel-title">Supervisor login</div>' +
-      '<p style="color:var(--text-muted);font-size:13.5px;margin-top:-6px;">Manual Entry is for supervisors only.</p>' +
-      '<div class="field"><label>Supervisor PIN</label>' +
-      '<input id="supPin" type="password" onkeydown="if(event.key===\'Enter\')supLogin()"></div>' +
-      '<div style="margin-top:10px;"><button class="btn" onclick="supLogin()">Login</button></div></div>';
+    return '<div class="panel" style="max-width:460px;"><div class="panel-title">Supervisor access needed</div>' +
+      '<p style="color:var(--text-muted);font-size:13.5px;margin-top:-6px;">Manual Entry is for supervisors only. ' +
+      'Open PLT from the Suite or My Space. Access comes from Org Setup (PLT → Supervisor).</p></div>';
   }
 
   if (!s.loaded) { setTimeout(supLoad, 10); return '<div class="empty">Loading plans...</div>'; }

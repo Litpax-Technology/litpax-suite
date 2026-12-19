@@ -36,11 +36,9 @@ function addStaff() {
   if (/\s/.test(id)) { alert('Badge ID cannot contain spaces. Check that Name and Badge ID are not swapped.'); return; }
   if (!hall) { alert('Pick or type the hall for this employee.'); return; }
   var empId = (document.getElementById('staffEmp').value || '').trim();
-  var role = '';   // role Org Setup se aata hai
-  var station = document.getElementById('staffStation').value;
-  if (!role) { alert('Pick a role for this employee.'); return; }
-  call('addStaff', { id: id, name: name, hall: hall, empId: empId, role: role, station: station }).then(function () {
-    state.staff.push({ id: id, name: name, hall: hall, empId: empId, role: role, station: station });
+  var station = document.getElementById('staffStation').value;   // role Org Setup se aata hai (Emp ID se)
+  call('addStaff', { id: id, name: name, hall: hall, empId: empId, station: station }).then(function () {
+    state.staff.push({ id: id, name: name, hall: hall, empId: empId, role: '', station: station });
     if (state.halls.indexOf(hall) < 0) state.halls.push(hall);
     nameEl.value = ''; idEl.value = '';
     renderContentOnly();
@@ -80,7 +78,7 @@ function removeRoleAt(i) {
 function setStaffAccess(i, field, value) {
   var s = state.staff[i]; if (!s) return;
   var prev = s[field]; s[field] = value;
-  call('setStaffAccess', { id: s.id, empId: s.empId || '', role: s.role || '', station: s.station || '' }).then(null, function (err) {
+  call('setStaffAccess', { id: s.id, empId: s.empId || '', station: s.station || '' }).then(null, function (err) {
     s[field] = prev; alert('Not saved: ' + err.message); renderContentOnly();
   });
 }
