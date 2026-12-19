@@ -29,7 +29,8 @@
           return '<tr><td><b>' + a + '</b></td><td class="mono">' + (v ? esc(v) : '<span class="chip chip-bad">Not registered</span>') + '</td></tr>';
         }).join('') + '</tbody></table></div></div>' +
         '<div class="card"><div class="card-h"><div><div class="card-t">Team logins</div><div class="card-s">' +
-          (U.central ? 'One login per team (sales, store, purchase…). People inside a team pick their own name + PIN (Staff below).'
+          (U.central ? 'One login per team (sales, store, purchase…). People inside a team pick their own name + PIN (Staff below).' +
+                       ' Job, IMS / SOMS / ERP role and PLT Supervisor here are used only for logins without an Org Setup job role. Org Setup decides for everyone else.'
                      : 'Users still come from the Opportunities (ERP) sheet. Run <b>suiteCentralSetup</b> once in the ERP script to move them here.') +
           '</div></div>' + (U.central ? '<button class="btn btn-sm btn-primary" id="userAdd">+ Add login</button>' : '') + '</div>' +
         '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>User</th><th>Active</th><th>Job</th><th></th></tr></thead><tbody>' +
