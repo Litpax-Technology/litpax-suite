@@ -11,7 +11,7 @@ function suiteCfgSetting(key, def) { var v = (suiteCfg_().settings || {})[key]; 
 
 window.SUITE = {
   ERP_URL:  'https://script.google.com/macros/s/AKfycbzUWN04YL_xzIXvYb2Ut73GYJqvR29S7cjDUqXF9HG5QnLCPkHIuI_bz7rOVVpMBQKy/exec',
-  IMS_URL:  'https://script.google.com/macros/s/AKfycbxD9-Vh0KTJ0wzkQVfOnfjUTt7GLw6ohMUAq9ewUAj4LWtKPdgZmBUULeKkOgkx0Eg09A/exec',
+  IMS_URL:  'https://script.google.com/macros/s/AKfycbwXq2d0B-lxFBOvFseNQHbkdnkNEcV5Bc41VEQ_Id79L2FhZJIhFXuvmaJQypyft0lirw/exec',
   PLT_URL:  'https://script.google.com/macros/s/AKfycbwsRGhKuy1zyrlwpn_ToupooRauKCwEbzO5Vhjkyjx2EcuU6QLgrHbiKEqifnoJl8TWwQ/exec',
   SOMS_URL: 'https://script.google.com/macros/s/AKfycbx5AQZO1qyhHUg_dV0fkLXoZbk2sXHljEK1ibj24N3ia_2PSgvD5jSpFOtB6LmeCW4v1g/exec',
   SERVICE_URL: 'https://script.google.com/macros/s/AKfycbxjc486VwvBUKuZaSnWNsIWtVoPpnWWYRwuEmvRse9zg0mCKqwUdEViaUoV9XVdBiWUoA/exec',
