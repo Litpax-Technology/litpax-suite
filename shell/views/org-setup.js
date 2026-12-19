@@ -127,11 +127,14 @@
         '<button class="btn btn-sm" data-dtog="' + esc(dp.id) + '">' + (dp.active ? 'Close' : 'Reopen') + '</button>' +
         (rs.length ? '' : '<button class="btn btn-sm" data-ddel="' + esc(dp.id) + '">Delete</button>') + '</div></div>';
       if (rs.length) {
-        html += '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Role</th><th>Employees</th><th>Department</th><th>Status</th><th></th></tr></thead><tbody>' +
+        html += '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Role</th><th>Employees</th><th>Department</th><th title="Who approves Leave and Gate Pass of this role in My Space">Approved by</th><th>Status</th><th></th></tr></thead><tbody>' +
           rs.map(function (r) {
             var ac = orgAccOf(r.id), acs = ORG_APPS.filter(function (a) { return ac[a]; }).map(function (a) { return esc(ORG_APP_TXT[a]) + ': ' + esc(ac[a]); }).join(' · ');
             return '<tr><td><b>' + esc(r.name) + '</b><div class="hint">' + (acs || 'No app access set') + '</div></td><td>' + r.count + '</td>' +
               '<td><select data-rmove="' + esc(r.id) + '">' + d.departments.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === r.deptId ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></td>' +
+              '<td><select data-rappr="' + esc(r.id) + '"><option value="">Dept approver</option><option value="ADMIN"' + (r.approverRoleId === 'ADMIN' ? ' selected' : '') + '>Admin</option>' +
+                d.roles.filter(function (x) { return x.id !== r.id && (x.active || x.id === r.approverRoleId); }).map(function (x) {
+                  return '<option value="' + esc(x.id) + '"' + (x.id === r.approverRoleId ? ' selected' : '') + '>' + esc(x.name) + (x.dept ? ' · ' + esc(x.dept) : '') + '</option>'; }).join('') + '</select></td>' +
               '<td>' + (r.active ? '<span class="chip chip-ok">Active</span>' : '<span class="chip chip-off">Closed</span>') + '</td>' +
               '<td style="white-space:nowrap"><button class="btn btn-sm" data-racc="' + esc(r.id) + '"' + (ORG.st ? '' : ' disabled') + '>Access</button> <button class="btn btn-sm" data-rren="' + esc(r.id) + '">Rename</button> ' +
               '<button class="btn btn-sm" data-rtog="' + esc(r.id) + '">' + (r.active ? 'Close' : 'Reopen') + '</button>' +
@@ -297,6 +300,9 @@
       return;
     }
     if (ds.dappr) { var da = ORG.d.departments.filter(function (x) { return x.id === ds.dappr; })[0]; if (!da) return; orgRun('orgSaveDept', { id: da.id, name: da.name, active: da.active, approverRoleId: t.value }, t.value ? 'Approver set for ' + da.name : da.name + ' requests now go to Admin'); return; }
+    if (ds.rappr) { var ra = ORG.d.roles.filter(function (x) { return x.id === ds.rappr; })[0]; if (!ra) return;
+      orgRun('orgSaveRole', { id: ra.id, deptId: ra.deptId, name: ra.name, active: ra.active, approverRoleId: t.value },
+        t.value === 'ADMIN' ? ra.name + ' requests now go to Admin' : t.value ? 'Approver set for ' + ra.name : ra.name + ' requests now go to the department approver'); return; }
     if (ds.rmove) { var r = ORG.d.roles.filter(function (x) { return x.id === ds.rmove; })[0]; orgRun('orgSaveRole', { id: r.id, deptId: t.value, name: r.name, active: r.active }, function (res) { return 'Moved' + (res.moved ? ' · ' + res.moved + ' employees updated in master' : ''); }); return; }
     if (t.id === 'orgF') { ORG.f = t.value; orgDrawEmps(); return; }
     if (t.id === 'orgAll') { $$('#orgEmps input[data-esel]').forEach(function (c) { c.checked = t.checked; ORG.sel[c.dataset.esel] = t.checked; }); return; }
