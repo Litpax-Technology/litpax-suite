@@ -250,11 +250,12 @@ function navRender(nav) {
 /** Org Setup ke module ticks (Suite login par sessionStorage 'suite_mods'). null = set nahi → purana menu */
 function suiteOrgMods(app) { try { const m = JSON.parse(sessionStorage.getItem('suite_mods') || 'null'); return m && Array.isArray(m[app]) ? m[app] : null; } catch (e) { return null; } }
 function navList(nav) {
-  const n0 = navListBase(nav), org = can('admin') ? null : suiteOrgMods('SERVICE');
-  if (!org || role() === 'replace') return n0;
-  const ok = k => org.indexOf(k) !== -1 || (k === 'replace' && org.indexOf('batteryexchange') !== -1) || k === 'settings' || k === 'masters' || k === 'reports';
-  const n = n0.filter(ok);
-  return n.length ? n : n0;
+  const org = can('admin') ? null : suiteOrgMods('SERVICE');
+  if (!org || role() === 'replace') return navListBase(nav);
+  // Org Setup ticks → screens seedha unhi se (role ki permission ke saath). "Screens per role" setting sirf backup
+  const need = typeof SCREEN_NEED !== 'undefined' ? SCREEN_NEED : {};
+  const fromOrg = Object.keys(SCREENS).filter(k => org.indexOf(k) !== -1 && (!need[k] || can(need[k])));
+  return navListBase(fromOrg.length ? fromOrg : nav);
 }
 function navListBase(nav) {
   if (role() === 'replace') return ['replace'];   // Service Hub ka role nahi (Sales / Production) — sirf Advance Replacement

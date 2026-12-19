@@ -78,7 +78,9 @@ function setRender() {
   const groups = {};
   rows.forEach(x => (groups[x.group] = groups[x.group] || []).push(x));
   $('setForm').innerHTML = (can('admin') ? '<div id="secBox"></div>' : '') + Object.keys(groups).map(g =>
-    '<div class="card set-card"><div class="card-head"><span>' + esc(g) + '</span></div>' + groups[g].map(setField).join('') + '</div>'
+    '<div class="card set-card"><div class="card-head"><span>' + esc(g) + '</span></div>' +
+    (g === 'Screens per role' ? '<div class="muted-sm" style="margin:0 0 10px">Used only for people whose job role has no Service Hub ticks in Org Setup. Org Setup ticks decide the screens for everyone else.</div>' : '') +
+    groups[g].map(setField).join('') + '</div>'
   ).join('') +
     '<div class="set-bar"><span>Saved values apply to everyone within 5 minutes (or on refresh). These are also in the <b>Settings</b> tab of the sheet.</span>' +
     '<button id="setSave" class="btn btn-primary" onclick="setSave(this)">Save settings ✓</button></div>';
