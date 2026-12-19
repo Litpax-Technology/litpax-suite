@@ -310,7 +310,7 @@ async function arRolesOpen() {
   modalOpen('Roles & lists', '<div class="sk"></div>');
   let r = null; try { r = await arApi({ action: 'repRoles' }); } catch (e) {}
   if (!r || !r.ok) { modalClose(); return toast('❌ ' + ((r && r.msg) || 'Could not load roles')); }
-  AR.perms = r.perms; AR.roles = r.roles; AR.set = r.settings;
+  AR.perms = r.perms; AR.roles = r.roles; AR.set = r.settings; AR.orgManaged = !!r.orgManaged;
   const P = AR.perms, S = AR.set || {};
   const cb = (k, on, lbl) => '<td class="c"><input type="checkbox" data-k="' + k + '"' + (on ? ' checked' : '') + ' aria-label="' + esc(lbl) + '"></td>';
   const row = x => '<tr><td><input class="rn" value="' + esc(x.role) + '" maxlength="40" placeholder="Role" aria-label="Role name"></td>' +
@@ -319,11 +319,13 @@ async function arRolesOpen() {
     '<td><button type="button" class="btn btn-sm btn-danger" onclick="this.closest(\'tr\').remove()" aria-label="Remove role">✕</button></td></tr>';
   const lst = (id, lbl, v, hint) => '<div class="fg full"><label for="' + id + '">' + lbl + '</label><input id="' + id + '" value="' + esc((v || []).join(', ')) + '" maxlength="400">' + (hint ? '<small class="muted">' + hint + '</small>' : '') + '</div>';
   AR.rowHtml = row;
-  $('rpMdBody').innerHTML =
-    '<div class="note">Login match = which logins get this role: Suite role (Service, Repair…), ERP role (Sales, Production…) or Staff team — comma-separated. Admin always gets everything.</div>' +
+  const rolesHtml = AR.orgManaged
+    ? '<div class="note">Who can do what is set in <b>Org Setup</b>: open the job role and tick <b>Replacement</b> → ' + P.map(esc).join(', ') + '. Admin always gets everything.</div>'
+    : '<div class="note">Login match = which logins get this role: Suite role (Service, Repair…), ERP role (Sales, Production…) or Staff team — comma-separated. Admin always gets everything.</div>' +
     '<div class="roles-wrap"><table class="roles"><thead><tr><th>Role</th><th>Login match</th>' + P.map(k => '<th>' + esc(k) + '</th>').join('') + '<th>Active</th><th></th></tr></thead>' +
     '<tbody id="arRoleRows">' + AR.roles.map(row).join('') + '</tbody></table></div>' +
-    '<button type="button" class="btn btn-sm" style="margin:8px 0 18px" onclick="arRoleAdd()">+ Add role</button>' +
+    '<button type="button" class="btn btn-sm" style="margin:8px 0 18px" onclick="arRoleAdd()">+ Add role</button>';
+  $('rpMdBody').innerHTML = rolesHtml +
     '<div class="form-grid">' + lst('al_cat', 'Battery categories', S.categories) + lst('al_war', 'Warranty options', S.warranty) +
       lst('al_app', 'Needs admin approval for', S.approvalFor, 'Empty = never') + lst('al_src', 'New battery from', S.sendFrom) + lst('al_out', 'Old battery goes to (on close)', S.outcomes) + '</div>' +
     '<button type="button" class="btn btn-primary btn-block" onclick="arRolesSave(this)">Save</button>';
@@ -341,8 +343,10 @@ async function arRolesSave(btn) {
     tr.querySelectorAll('input[type=checkbox]').forEach(c => { o[c.dataset.k] = c.checked; });
     return o;
   }).filter(o => o.role || o.match);
-  if (roles.some(o => !o.role || !o.match)) return toast('⚠️ Every role needs a name and a login match');
-  const r1 = await arRun({ action: 'repRolesSave', roles: JSON.stringify(roles) }, btn); if (!r1) return;
+  if (!AR.orgManaged) {                                   // naya server: roles Org Setup me — sirf lists save
+    if (roles.some(o => !o.role || !o.match)) return toast('⚠️ Every role needs a name and a login match');
+    const r1 = await arRun({ action: 'repRolesSave', roles: JSON.stringify(roles) }, btn); if (!r1) return;
+  }
   const v = id => $(id).value;
   const r2 = await arRun({ action: 'repSettingsSave', categories: v('al_cat'), warranty: v('al_war'), approvalFor: v('al_app'), sendFrom: v('al_src'), outcomes: v('al_out') }, btn); if (!r2) return;
   AR.set = r2.settings; modalClose(); toast('✅ Roles & lists saved');
