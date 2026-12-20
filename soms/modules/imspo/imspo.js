@@ -3,51 +3,77 @@
 /* =========================================================
  *  FROM IMS  (pending POs raised in IMS — read only)
  * ========================================================= */
+function imsItemRow(i){
+  const u = esc(i.Unit||'');
+  const ord = Number(i.OrderedQty)||0;
+  const recv = Number(i.IMSReceived)>0
+    ? `<div style="font-size:10px;color:var(--muted)">IMS received ${esc(i.IMSReceived)}</div>` : '';
+  const done = ord>0
+    ? `<span style="color:var(--green);font-weight:600">${esc(ord)} ${u}</span>`
+    : `<span style="color:var(--muted)">—</span>`;
+  const act = ord>0 ? '' :
+    `<button class="btn btn-light btn-sm" style="color:var(--red)" onclick="rejectIMS(this)">Reject</button>`;
+  return `<tr data-mat="${esc(i.Material)}">
+    <td>${esc(i.Material)}${recv}</td>
+    <td>${esc(i.Qty)} ${u}</td>
+    <td>${done}</td>
+    <td style="color:var(--amber);font-weight:600">${esc(i.PendingQty)} ${u}</td>
+    <td>${act}</td></tr>`;
+}
+
 function renderIMSPOs(){
   const list = State.imsPOs || [];
+  const items = list.reduce((a,po)=>a+po.items.length,0);
   $('#viewRoot').innerHTML = `
     <div class="panel"><div class="panel-head">
-      <h3>IMS Pending POs</h3>
-      <span class="stat-hint">${list.length} PO${list.length===1?'':'s'}</span>
+      <h3>IMS Requests</h3>
+      <span class="stat-hint">${list.length} PO${list.length===1?'':'s'} · ${items} item${items===1?'':'s'} pending</span>
     </div>
     <div class="panel-body flush">${list.length ? list.map(po=>{
-      const st = po.ImportState||'none';
-      const stBadge = st==='full'
-        ? `<span class="badge b-green" style="margin-left:6px">Imported ✓${po.SMS_POs&&po.SMS_POs.length?' · '+po.SMS_POs.map(esc).join(', '):''}</span>`
-        : st==='partial'
-          ? `<span class="badge b-amber" style="margin-left:6px">Partial ${po.ImportedCount}/${po.TotalCount}</span>`
-          : '';
-      const btn = st==='full'
-        ? `<button class="btn btn-light btn-sm" disabled>Imported</button>`
-        : `<button class="btn btn-primary btn-sm" onclick="openImportIMS('${esc(po.POID)}')">${st==='partial'?'Import remaining':'Import to Order'}</button>`;
+      const smsBadge = po.SMS_POs && po.SMS_POs.length
+        ? `<span class="badge b-green" style="margin-left:6px">Orders · ${po.SMS_POs.map(esc).join(', ')}</span>` : '';
       return `
-      <div style="border-bottom:1px solid var(--border);padding:12px 16px">
+      <div data-po="${esc(po.POID)}" style="border-bottom:1px solid var(--border);padding:12px 16px">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
           <div class="row-strong">${esc(po.POID)}
             <span class="badge ${po.Status==='Partial'?'b-amber':'b-blue'}" style="margin-left:6px">${esc(po.Status)}</span>
-            ${stBadge}
+            ${smsBadge}
           </div>
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
             <div style="font-size:12px;color:var(--muted)">${esc(po.Date||'')}${po.Supplier?' · '+esc(po.Supplier):''}</div>
-            ${btn}
+            <button class="btn btn-primary btn-sm" onclick="openImportIMS('${esc(po.POID)}')">Approve &amp; Order</button>
           </div>
         </div>
-        <table class="mini-table" style="margin-top:8px"><tbody>
-          ${po.items.map(i=>{
-            const s=i.ImportState||'none';
-            const tick=s==='full'?'<span style="color:var(--green)">✓</span> ':'';
-            const info=s==='full'?'fully ordered':s==='partial'?`${i.OrderedQty}/${i.Qty} ordered · ${i.PendingQty} pending`:'pending';
-            const col=s==='full'?'var(--green)':s==='partial'?'var(--amber)':'var(--muted)';
-            return `<tr>
-              <td>${tick}${esc(i.Material)}</td>
-              <td>${esc(i.Qty)} ${esc(i.Unit||'')}</td>
-              <td style="color:${col};font-size:11px">${info}</td>
-            </tr>`;
-          }).join('')}
-        </tbody></table>
+        <table class="mini-table" style="margin-top:8px">
+          <thead><tr style="font-size:11px;color:var(--muted);text-align:left">
+            <th>Item</th><th>IMS Qty</th><th>Approved &amp; Ordered</th><th>Pending</th><th></th>
+          </tr></thead>
+          <tbody>${po.items.map(imsItemRow).join('')}</tbody>
+        </table>
       </div>`;
-    }).join('') : emptyState('No pending POs from IMS','')}
+    }).join('') : emptyState('No pending IMS requests','')}
     </div></div>`;
+}
+
+function imsRowInfo(btn){
+  const tr = btn.closest('tr');
+  return { tr, po: btn.closest('[data-po]').dataset.po, mat: tr.dataset.mat };
+}
+async function reloadIMS(){
+  State.imsPOs = await api({action:'getIMSPendingPOs'}) || [];
+  render();
+}
+async function rejectIMS(btn){
+  const {po,mat} = imsRowInfo(btn);
+  const reason = prompt('Reason for rejecting (also shown in IMS) — '+mat);
+  if(reason===null) return;
+  if(!reason.trim()) return toast('Reason is required','error');
+  btn.disabled = true;
+  try{
+    await api({action:'rejectIMSItem', IMS_POID:po, Material:mat, Reason:reason.trim()});
+    toast(mat+' rejected — also Cancelled in IMS','success');
+    await reloadIMS();
+  }catch(e){ toast(e.message,'error'); btn.disabled=false; }
 }
 
 /* ----- Sync items + categories from IMS ----- */
@@ -82,7 +108,7 @@ function openImportIMS(poid){
   po.items.forEach(i=>{ impPending[i.Material] = Number(i.PendingQty)||0; });
   const pending = po.items.filter(i=>Number(i.PendingQty)>0);
   const done = po.items.filter(i=>Number(i.PendingQty)<=0 && Number(i.OrderedQty)>0);
-  openModal('Import '+poid+' → Order(s)', `
+  openModal('Approve & Order — '+poid, `
     ${done.length?`<div style="font-size:12px;color:var(--muted);margin-bottom:10px">Fully ordered: ${done.map(i=>esc(i.Material)).join(', ')}</div>`:''}
     <h4 class="mini-head">Items — vendor, qty, rate</h4>
     <div class="table-wrap"><table class="mini-table split-table" id="impRows">
@@ -99,7 +125,7 @@ function openImportIMS(poid){
     </div>
     <div class="modal-actions">
       <button class="btn btn-light" onclick="closeModal()">Cancel</button>
-      <button class="btn btn-primary" id="impSave" onclick="saveImportIMS()">Create Order(s)</button>
+      <button class="btn btn-primary" id="impSave" onclick="saveImportIMS()">Approve &amp; Place Order</button>
     </div>`);
   impRecalc();
 }
@@ -147,9 +173,9 @@ async function saveImportIMS(){
   if(!items.length) return toast('Enter a vendor + qty for at least one item','error');
   const btn=$('#impSave'); btn.disabled=true; btn.innerHTML='<span class="spinner"></span>';
   try{
-    const res=await api({action:'importIMSPO', IMS_POID:importPOID, Date:$('#impDate').value,
-      CreatedBy:State.user.Name, items:JSON.stringify(items)});
-    toast('Order(s) bane: '+(res.created||[]).map(c=>c.PO_No).join(', '),'success');
+    const res=await api({action:'approveAndOrderIMS', IMS_POID:importPOID, Date:$('#impDate').value,
+      items:JSON.stringify(items)});
+    toast('Order(s) created: '+(res.created||[]).map(c=>c.PO_No).join(', '),'success');
     closeModal(); await loadAll(); loadIMSPOsBackground(); switchView('orders');
-  }catch(e){ toast(e.message,'error'); btn.disabled=false; btn.textContent='Create Order(s)'; }
+  }catch(e){ toast(e.message,'error'); btn.disabled=false; btn.textContent='Approve & Place Order'; }
 }

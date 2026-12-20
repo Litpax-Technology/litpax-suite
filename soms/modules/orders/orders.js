@@ -409,15 +409,21 @@ async function saveReceiving(po){
   const mat=$('#rvMat').value; if(!mat) return toast('Select material','error');
   const recv=Number($('#rvRecv').value);
   if(!(recv>0)) return toast('Received qty must be greater than 0','error');
-  const pend=Number($('#rvMat').selectedOptions[0].dataset.pend);
-  if(recv>pend) return toast('Only '+pend+' pending — cannot over-receive','error');
   let acc=$('#rvAcc').value==='' ? recv : Number($('#rvAcc').value);
   let rej=$('#rvRej').value==='' ? 0 : Number($('#rvRej').value);
   if(acc+rej!==recv) return toast('Accepted + Rejected must equal Received','error');
+  const pend=Number($('#rvMat').selectedOptions[0].dataset.pend)||0;
+  let allowExcess='';
+  if(recv>pend){
+    if(!confirm(`Only ${pend} pending. Receive ${recv-pend} extra?`)) return;
+    if(!$('#rvRemarks').value.trim()) return toast('Write in Remarks why the extra material came','error');
+    allowExcess='1';
+  }
   const btn=$('#rvSave'); btn.disabled=true; btn.innerHTML='<span class="spinner"></span>';
   try{
     await api({action:'addReceiving',PO_No:po,Material:mat,ReceivedQty:recv,AcceptedQty:acc,RejectedQty:rej,
-      ReceivedDate:$('#rvDate').value,ReceivedBy:State.user.Name,Remarks:$('#rvRemarks').value});
+      ReceivedDate:$('#rvDate').value,ReceivedBy:State.user.Name,Remarks:$('#rvRemarks').value,
+      AllowExcess:allowExcess});
     toast('Receiving recorded','success');
     closeModal(); await loadAll(); render();
   }catch(e){ toast(e.message,'error'); btn.disabled=false; btn.textContent='Save GRN'; }
