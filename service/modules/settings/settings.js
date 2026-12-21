@@ -23,6 +23,7 @@ function applySettings(S) {
   if (!S || !S.cfg) return;
   const c = S.cfg;
   if (c.STAGES && c.STAGES.length >= 2) CONFIG.STAGES.splice(0, CONFIG.STAGES.length, ...c.STAGES);
+  if (c.CHARGER_STAGES && c.CHARGER_STAGES.length >= 2) CONFIG.CHARGER_STAGES.splice(0, CONFIG.CHARGER_STAGES.length, ...c.CHARGER_STAGES);
   ['PURCHASE_AGE', 'WARRANTY', 'STATES'].forEach(k => { if (c[k] && c[k].length) CONFIG[k] = c[k]; });
   ['TRACK_URL', 'WA_COUNTRY', 'COMPANY'].forEach(k => { if (c[k]) CONFIG[k] = c[k]; });
   CONFIG.SUPPORT_PHONE = c.SUPPORT_PHONE || '';

@@ -6,6 +6,11 @@
 let boardItems = [];
 let boardSel = {};
 const STAGES = CONFIG.STAGES;
+// a charger has only Check → Repair (then Dispatch or Replace); a battery has the 5 repair stages
+if (!CONFIG.CHARGER_STAGES) CONFIG.CHARGER_STAGES = ['Check & Diagnose', 'Repair'];
+const isChg = t => /charg/i.test(String(t || ''));
+const stagesFor = it => isChg(it && (it.itemType || it.type || it['Item Type'])) ? CONFIG.CHARGER_STAGES : STAGES;
+const lastOf = it => { const l = stagesFor(it); return l[l.length - 1]; };
 
 function mapItem(it) {
   return {
@@ -58,13 +63,11 @@ function boardRender() {
   }
 
   // planned cards
-  const mineBar = me() && role() === 'repair' || techs.length ? '<div class="brd-mine vt-toggle">' +
-    '<button type="button" class="' + (mineOn ? 'on' : '') + '" onclick="brdSetMine(true)"' + (me() ? '' : ' disabled title="Pick your name to see your own work"') + '>👤 Mine</button>' +
-    '<button type="button" class="' + (mineOn ? '' : 'on') + '" onclick="brdSetMine(false)">All</button></div>' : '';
-  $('boardActive').innerHTML = mineBar + (active.length ? active.map(it => {
-    const idx = STAGES.indexOf(it.status), inPlan = idx === -1, last = STAGES.length - 1;
-    const pct = inPlan ? 0 : Math.round((idx + 1) / STAGES.length * 100);
-    const opts = STAGES.map(s => '<option value="' + esc(s) + '"' + (s === it.status ? ' selected' : '') + '>' + esc(s) + '</option>').join('');
+  const card = it => {
+    const SL = stagesFor(it), chg = isChg(it.itemType);
+    const idx = SL.indexOf(it.status), inPlan = idx === -1, last = SL.length - 1;
+    const pct = inPlan ? 0 : Math.round((idx + 1) / SL.length * 100);
+    const opts = SL.map(s => '<option value="' + esc(s) + '"' + (s === it.status ? ' selected' : '') + '>' + esc(s) + '</option>').join('');
     return '<div class="board-card' + (idx === last ? ' ready' : '') + '">' +
       '<div class="bc-top"><span class="bc-id">' + esc(it.itemId) + '</span>' +
         '<button class="bc-remove" title="Move back to Pending" data-id="' + esc(it.itemId) + '" onclick="boardRemovePlan(this.dataset.id)">✕</button></div>' +
@@ -77,15 +80,24 @@ function boardRender() {
       '<button type="button" class="bc-fault' + (it.fault ? '' : ' empty') + '" data-id="' + esc(it.itemId) + '" onclick="itemInfoOpen(this.dataset.id)">' +
         (it.fault ? '🔎 ' + esc(it.fault) + (it.cost !== '' ? ' · ' + rupee(it.cost) : '') : '＋ Add fault code &amp; cost') + '</button>' +
       '<button type="button" class="bc-fault bc-report' + (it.result ? '' : ' empty') + '" data-id="' + esc(it.itemId) + '" data-t="' + esc(it.ticketId) + '" onclick="reportOpen(this.dataset.id, this.dataset.t)">' +
-        (it.result ? '🧾 ' + esc(it.result) + (it.cost !== '' && it.cost != null ? ' · ' + rupee(it.cost) : '') : '🧾 Repair report — needed before ' + esc(STAGES[last])) + '</button>' +
+        (it.result ? '🧾 ' + esc(it.result) + (it.cost !== '' && it.cost != null ? ' · ' + rupee(it.cost) : '') : (chg ? '🧾 Repair report (optional)' : '🧾 Repair report — needed before ' + esc(SL[last]))) + '</button>' +
       (it.replacementId ? '<div class="bc-info"><span class="tag tag-violet">🔁 Exchange · ' + esc(it.replacementId) + '</span></div>' : '') +
       '<div class="bc-prog"><div style="width:' + pct + '%"></div></div>' +
-      '<div class="bc-lbl">' + (inPlan ? 'In Planning — pick a stage' : 'Stage ' + (idx + 1) + '/' + STAGES.length + (idx === last ? ' · Ready ✅' : '')) + '</div>' +
+      '<div class="bc-lbl">' + (inPlan ? 'In Planning — pick a stage' : 'Stage ' + (idx + 1) + '/' + SL.length + (idx === last ? ' · Ready ✅' : '')) + '</div>' +
       '<select data-id="' + esc(it.itemId) + '" onchange="boardSetStage(this.dataset.id, this.value)">' +
         (inPlan ? '<option value="" selected disabled>-- Select stage --</option>' : '') + opts + '</select>' +
       (it.stageAt ? '<div class="bc-at">Updated: ' + esc(it.stageAt) + '</div>' : '') +
     '</div>';
-  }).join('') : '<div class="empty">' + (mineOn ? 'Nothing assigned to you' + (df ? ' for this date' : '') + ' 👍' : df ? 'No items planned for this date 📅' : 'No planned items') + '</div>');
+  };
+  const mineBar = me() && role() === 'repair' || techs.length ? '<div class="brd-mine vt-toggle">' +
+    '<button type="button" class="' + (mineOn ? 'on' : '') + '" onclick="brdSetMine(true)"' + (me() ? '' : ' disabled title="Pick your name to see your own work"') + '>👤 Mine</button>' +
+    '<button type="button" class="' + (mineOn ? '' : 'on') + '" onclick="brdSetMine(false)">All</button></div>' : '';
+  $('boardActive').innerHTML = mineBar + (active.length ? active.map(card).join('') : '<div class="empty">' + (mineOn ? 'Nothing assigned to you' + (df ? ' for this date' : '') + ' 👍' : df ? 'No items planned for this date 📅' : 'No planned items') + '</div>');
+
+  const prev = df ? boardItems.filter(it => live(it) && it.planned && it.planDate && it.planDate < df && (!mineOn || itMine(it)))
+                      .sort((a, b) => a.planDate < b.planDate ? -1 : 1) : [];
+  $('prevCount').textContent = prev.length;
+  $('boardPrev').innerHTML = prev.length ? prev.map(card).join('') : '<div class="empty">No previous pending ✅</div>';
 }
 
 /* ---- item details: fault code, repair cost, serial, warranty ---- */
@@ -141,7 +153,7 @@ async function boardRemovePlan(itemId) {
 async function boardSetStage(itemId, stage) {
   if (!stage) return;
   const it = boardItems.find(x => x.itemId === itemId);
-  if (stage === STAGES[STAGES.length - 1] && it && !it.result) {   // report first
+  if (it && !isChg(it.itemType) && stage === lastOf(it) && !it.result) {   // battery: report first (charger has no gate)
     boardRender(); toast('🧾 Fill the Repair Report first'); return reportOpen(itemId, it.ticketId);
   }
   const prev = it ? it.status : '';
@@ -149,5 +161,5 @@ async function boardSetStage(itemId, stage) {
   const r = await run({ action: 'updateStage', itemId, stage });
   if (!r) { if (it) { it.status = prev; boardRender(); } return; }
   cacheSet('board_items', boardItems); cacheDel('tickets'); cacheDel('tracker');
-  if (stage === STAGES[STAGES.length - 1]) toast('✅ ' + itemId + ' is ready — it will appear in Dispatch');
+  if (it && stage === lastOf(it)) toast('✅ ' + itemId + ' is ready — it will appear in Dispatch');
 }

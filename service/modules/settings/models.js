@@ -33,7 +33,7 @@ function unitModel(inp) {
   const row = inp.closest('.u-card'), brand = row.querySelector('.u-brand'), v = inp.value.trim();
   inp.classList.remove('bad');
   if (v === OTHER_MODEL) {
-    row.dataset.src = 'Other'; inp.value = ''; inp.placeholder = 'Other company model *';
+    row.dataset.src = 'Other'; inp.value = ''; inp.placeholder = 'Model, e.g. 48V-45AH';
     brand.hidden = false; brand.focus();
     return;
   }

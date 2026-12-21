@@ -21,6 +21,7 @@ const ICO = {
   x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
   check: '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/>',
   alert: '<circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
   info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
   refresh: '<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>',
   logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
@@ -237,12 +238,14 @@ const SCREENS = {
   settings:  { id: 'scrSettings', icon: '🛠️', label: 'Settings',     title: 'Settings',     sub: 'SLA targets, lists, WhatsApp messages and screens per role', open: (...a) => openSettings(...a) },
   reports:   { id: 'scrReports',  icon: '📊', label: 'Reports',      title: 'Reports',      sub: 'Filter any data and download exactly what you see as CSV', open: (...a) => openReports(...a) },
   replace:   { id: 'scrReplace',  icon: '🔁', label: 'Advance Replacement', title: 'Advance Replacement', sub: 'New battery goes first, the old one comes back later', open: (...a) => openReplace(...a) },
+  delays:    { id: 'scrDelays',   icon: '⏰', label: 'Delays', title: 'Delays', sub: 'Every step with planned time, actual time and delay', open: (...a) => openDelays(...a) },
+  alerts:    { id: 'scrAlerts',   icon: '⚠️', label: 'Alerts', title: 'Alerts', sub: 'Something looks wrong — data errors, stuck work and system health', open: (...a) => openAlerts(...a) },
   records:   { id: 'scrRecords',  icon: '🗂️', label: 'Records',      title: 'Records',      sub: 'Every customer, call, pickup, repair job, item and dispatch — click any row to open it', open: () => openRecords() }
 };
-const NAV_ICO = { reports: 'chart', newTicket: 'plus', tickets: 'ticket', board: 'wrench', dispatch: 'truck', masters: 'list', tracker: 'activity', settings: 'sliders', records: 'folder', replace: 'refresh' };
+const NAV_ICO = { reports: 'chart', newTicket: 'plus', tickets: 'ticket', board: 'wrench', dispatch: 'truck', masters: 'list', tracker: 'activity', delays: 'clock', alerts: 'alert', settings: 'sliders', records: 'folder', replace: 'refresh' };
 const NAV_ADMIN = { reports: 1, masters: 1, settings: 1 };
 function navRender(nav) {
-  const item = k => '<button class="sb-item' + (k === CURRENT ? ' active' : '') + '" data-nav="' + k + '" onclick="go(this.dataset.nav)">' + ico(NAV_ICO[k] || 'list') + '<span>' + SCREENS[k].label + '</span></button>';
+  const item = k => '<button class="sb-item' + (k === CURRENT ? ' active' : '') + '" data-nav="' + k + '" onclick="go(this.dataset.nav)">' + ico(NAV_ICO[k] || 'list') + '<span>' + SCREENS[k].label + '</span>' + (k === 'alerts' ? '<em id="alBadge" class="sb-badge"' + (AL.counts.total ? '' : ' hidden') + '>' + (AL.counts.total > 99 ? '99+' : AL.counts.total) + '</em>' : '') + '</button>';
   const work = nav.filter(k => !NAV_ADMIN[k]), adm = nav.filter(k => NAV_ADMIN[k]);
   $('sbNav').innerHTML = '<div class="sb-grp">Workspace</div>' + work.map(item).join('') + (adm.length ? '<div class="sb-grp">Admin</div>' + adm.map(item).join('') : '');
 }
@@ -259,10 +262,11 @@ function navList(nav) {
 }
 function navListBase(nav) {
   if (role() === 'replace') return ['replace'];   // Service Hub ka role nahi (Sales / Production) — sirf Advance Replacement
-  const n = nav.filter(k => k !== 'records' && k !== 'reports' && k !== 'replace'), i = n.indexOf('settings');
+  const n = nav.filter(k => k !== 'records' && k !== 'reports' && k !== 'replace' && k !== 'alerts'), i = n.indexOf('settings');
   if (repOk()) n.splice(i === -1 ? n.length : i, 0, 'replace');   // Advance Replacement (alag GAS) — Roles tab me role ho to
   const j = n.indexOf('settings');
   if (j === -1) n.push('records'); else n.splice(j, 0, 'records');
+  if (can('admin') || can('service') || can('repair')) n.splice(n.indexOf('records'), 0, 'alerts');   // ⚠️ har working role apni team ke alerts dekhta hai
   if (can('admin')) { const m = n.indexOf('masters') !== -1 ? n.indexOf('masters') : n.indexOf('settings'); if (m === -1) n.push('reports'); else n.splice(m, 0, 'reports'); }
   return n;
 }
@@ -354,6 +358,7 @@ function enterApp(r) {
   ensureSettings().then(applySettings);   // SLA, lists, WhatsApp text, screens — from the Settings tab
   tkFilter = defaultTkFilter(); BRD_MINE = r === 'repair';
   staffBoot(wantRep && repOk() ? 'replace' : R.nav[0]);   // v13 — team ke log hain to pehle naam + PIN
+  alStart();                 // v20 — Alerts badge
   setTimeout(recPending, 700);   // Suite se aaya "ye ticket / case kholo"
   idleStart(); weakPinBanner();
 }
@@ -369,4 +374,5 @@ function afterChange() {
   AS.data = {};
   ['tickets', 'board_items', 'tracker'].concat(Object.keys(REC_LISTS).map(k => 'rec_' + k)).forEach(cacheDel);
   if (CURRENT === 'tickets') tkLoad(true);
+  clearTimeout(AL.soon); AL.soon = setTimeout(alRefresh, 4000);   // a change may add or clear alerts
 }
