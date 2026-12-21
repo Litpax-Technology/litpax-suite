@@ -95,7 +95,11 @@ async function loadPOItems(poId) {
   if (!wrap) return;
   try {
     const po = _pos.find(p => p.poId === poId);
-    const items = await api('getPOItems', { poId });
+    const [items, pend] = await Promise.all([
+      api('getPOItems', { poId }),
+      api('getPendingInwards', { poId, status: 'Pending' }).catch(() => ({ data: [] })),
+    ]);
+    const pendSet = new Set((pend.data || []).map(p => String(p.itemName).toLowerCase()));
     if (!items.length) {
       wrap.innerHTML = `
         <div style="color:var(--muted);font-size:12px;padding:8px 0;">No items found</div>
@@ -150,7 +154,9 @@ async function loadPOItems(poId) {
             const hist = (item.receipts || []).map(rc =>
               `<div>📥 ${fmtD(rc.date)} · <b style="font-family:var(--mono);">${rc.qty}</b>${rc.invoice ? ' · ' + rc.invoice : ''}${rc.by ? ' · ' + rc.by : ''}</div>`).join('');
             let action = '—';
-            if (isOpen) {
+            if (isOpen && pendSet.has(item.itemName.toLowerCase())) {
+              action = '<span class="badge b-dep">⏳ Approval Pending</span>';
+            } else if (isOpen) {
               action = `<button class="btn bgn bsm" style="font-size:11px;padding:4px 10px;" onclick="openReceivePOItemModal('${poId}','${nm}',${item.orderedQty},'${sup}',${bal},${item.receivedQty})">📥 Receive</button>`;
               if (item.status === 'Pending')
                 action += `<button class="btn brd bsm" style="font-size:11px;padding:4px 8px;margin-left:4px;" title="Cancel item" onclick="cancelPOItemConfirm('${poId}','${nm}')">✕</button>`;

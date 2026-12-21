@@ -2,7 +2,7 @@
 
 // ── INWARD ──
 async function loadInward() {
-  if (suiteTok()) loadInwardApprovals();
+  loadInwardApprovals();          // Accountant approval status (Suite ERP → Inward Approval)
   const dateF = document.getElementById('in-date-f').value;
   document.getElementById('in-tb').innerHTML = `<tr class="lrow"><td colspan="9"><span class="loader"></span></td></tr>`;
   try {
@@ -87,31 +87,29 @@ function selInwardPO() {
 }
 async function loadInwardApprovals() {
   const card = document.getElementById('in-apr-card');
-  if (!card) return;
-  card.style.display = '';
-  const h = document.getElementById('in-stock-h'); if (h) h.style.display = '';
-  const tb = document.getElementById('in-apr-tb');
-  tb.innerHTML = `<tr class="lrow"><td colspan="8"><span class="loader"></span></td></tr>`;
+  const tb   = document.getElementById('in-apr-tb');
+  if (!card || !tb) return;
   try {
-    const r = await api('suiteMyInwards', { token: suiteTok() });
-    const list = r.list || [];
-    document.getElementById('in-apr-empty').style.display = list.length ? 'none' : 'block';
-    const col = { Pending: 'var(--amber,#b45309)', Approved: 'var(--green,#16a34a)', Rejected: 'var(--red,#dc2626)' };
-    tb.innerHTML = list.map(a => {
-      const st = String(a.Status || '');
-      const c = col[st] || (st.indexOf('Approved') === 0 ? col.Approved : 'var(--muted)');
-      return `<tr>
-        <td style="color:var(--muted);font-size:12px;">${htmlEnc(a['Raised At'] || '')}</td>
-        <td style="font-weight:500;">${htmlEnc(a.Item || '')}</td>
-        <td style="font-family:var(--mono);font-weight:700;">${htmlEnc(a.Qty)} ${htmlEnc(a.Unit || '')}</td>
-        <td style="font-family:var(--mono);font-size:11px;">${htmlEnc(a['PO ID'] || '—')}</td>
-        <td style="font-family:var(--mono);font-size:11px;color:var(--muted);">${htmlEnc(a.Invoice || '—')}</td>
-        <td><span style="font-weight:700;color:${c};">${st === 'Pending' ? '⏳ Pending approval' : htmlEnc(st)}</span></td>
-        <td style="font-family:var(--mono);">${a['Accepted Qty'] !== '' && a['Accepted Qty'] != null ? htmlEnc(a['Accepted Qty']) : '—'}</td>
-        <td style="font-size:12px;color:var(--muted);">${htmlEnc(a['Decision Note'] || a.Result || '')}</td>
-      </tr>`;
-    }).join('');
-  } catch (e) { tb.innerHTML = ''; toast(e.message, 'err'); }
+    const d = await api('getPendingInwards', {});
+    const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - 15);
+    const rows = (d.data || []).filter(p => p.status === 'Pending' ||
+      (p.status === 'Rejected' && new Date(p.actionAt) >= cutoff));
+    if (!rows.length) { card.style.display = 'none'; return; }
+    card.style.display = '';
+    const pend = rows.filter(p => p.status === 'Pending').length;
+    setEl('in-apr-count', `${pend} pending · ${rows.length - pend} rejected (15 days)`);
+    tb.innerHTML = rows.map(p => `<tr>
+      <td style="color:var(--muted);font-size:12px;">${fmtD(p.date)}</td>
+      <td style="font-weight:500;">${htmlEnc(p.itemName)} ${catBadge(p.cat)}</td>
+      <td style="font-family:var(--mono);font-weight:700;">${p.qty} <span style="font-size:10px;color:var(--muted);">${p.unit || ''}</span></td>
+      <td style="font-family:var(--mono);font-size:11px;color:var(--muted);">${htmlEnc(p.source === 'PO' ? p.poId : (p.invoice || '—'))}</td>
+      <td>${p.status === 'Pending' ? '<span class="badge b-dep">⏳ Pending</span>' : '<span class="badge b-cr">✕ Rejected</span>'}</td>
+      <td style="font-size:12px;">${p.status === 'Rejected'
+        ? `<b style="color:var(--red);">${htmlEnc(p.reason)}</b>${p.actionBy ? ' — ' + htmlEnc(p.actionBy) : ''}<div style="font-size:10px;color:var(--muted);">Fix it and enter again</div>`
+        : `<span style="color:var(--muted);">${htmlEnc(p.remarks || '—')}</span>`}</td>
+      <td>${photoBtn(p)}</td>
+    </tr>`).join('');
+  } catch (e) { card.style.display = 'none'; }
 }
 
 function filterInwardItems() {
@@ -147,7 +145,7 @@ async function saveInward() {
   const itemName = document.getElementById('in-item').value;
   const qty      = Number(document.getElementById('in-qty').value);
   const date     = document.getElementById('in-date').value;
-  const suiteRM  = suiteTok() && (document.querySelector('input[name="in-purpose"]:checked')?.value || 'Raw Material') === 'Raw Material';
+  const suiteRM  = false;  // SOMS order wala inward band — Accountant approval
   let rows = [];
   if (suiteRM) {   // SOMS order wala inward: ek order line = ek item
     if (!_inLine) { toast('Select a SOMS order', 'err'); return; }
@@ -222,21 +220,21 @@ async function saveInward() {
         throw new Error(`${rows[i].item}: ${e.message} — ${i} item(s) were already sent, re-enter the rest`);
       }
     }
-    if (pending) toast(`⏳ ${pending} item(s) sent for approval — they will be added to stock once approved`, 'warn');
+    if (pending) toast(`⏳ ${pending} item(s) sent for Accountant approval — they will be added to stock once approved`, 'warn');
     else toast(`Inward saved ✓ — ${saved} item`, 'ok');
     closeM('inward-modal');
     _stocks = [];
     loadInward();
     loadDash();
   } catch(e) { toast(e.message, 'err'); }
-  finally { btn.disabled = false; btn.textContent = (suiteTok() && (document.querySelector('input[name="in-purpose"]:checked')?.value || 'Raw Material') === 'Raw Material') ? 'Send for Approval' : 'Save Inward'; }
+  finally { btn.disabled = false; btn.textContent = 'Save Inward'; }
 }
 
 function updInwardPurpose() {
   const purpose = document.querySelector('input[name="in-purpose"]:checked')?.value;
   const supWrap = document.getElementById('in-supplier-wrap');
   if (supWrap) supWrap.style.display = purpose === 'From Production' ? 'none' : '';
-  const suiteRM = !!suiteTok() && purpose !== 'From Production';
+  const suiteRM = false;   // SOMS order wala inward band — Raw Material ab Accountant approval me jaata hai (ERP → Inward Approval)
   const show = (id, on) => { const el = document.getElementById(id); if (el) el.style.display = on ? '' : 'none'; };
   show('in-po-wrap', suiteRM);
   show('in-cat-wrap', false);            // category/item ab rows me (neeche)

@@ -76,6 +76,7 @@
   <div class="nav-item" onclick="nav('suppliers',this)" id="nav-suppliers"><span class="nav-icon">🏭</span>Suppliers</div>
   <div class="nav-sec" id="sec-finance">Finance</div>
   <div class="nav-item" onclick="nav('accounts',this)" id="nav-accounts"><span class="nav-icon">💰</span>Finance</div>
+  <div class="nav-item" onclick="nav('inwardapproval',this)" id="nav-inwardapproval"><span class="nav-icon">📥</span>Inward Approval<span id="iaBadge" style="display:none;margin-left:auto;background:var(--error);color:#fff;font-size:10px;font-weight:700;padding:1px 7px;border-radius:10px;">0</span></div>
   <div class="nav-sec" id="sec-admin">Admin</div>
   <div class="nav-item" onclick="nav('users',this)" id="nav-users"><span class="nav-icon">🔐</span>Users</div>
   <div class="sidebar-foot">
@@ -503,6 +504,28 @@
         <tbody id="accountsTable"><tr><td colspan="14"><div class="loading"><div class="spin"></div> Loading...</div></td></tr></tbody>
       </table>
     </div>
+  </div>
+</div>
+
+<div class="page" id="page-inwardapproval">
+  <div class="pipeline" id="iaPipeline">
+    <div class="pipe-node active" onclick="filterInwardApproval('Pending',this)"><div class="pipe-icon">⏳</div><div class="pipe-count" id="iac-pending">0</div><div class="pipe-lbl">Pending</div></div>
+    <div class="pipe-sep">›</div>
+    <div class="pipe-node" onclick="filterInwardApproval('Approved',this)"><div class="pipe-icon">✅</div><div class="pipe-count" id="iac-approved">0</div><div class="pipe-lbl">Approved</div></div>
+    <div class="pipe-sep">›</div>
+    <div class="pipe-node" onclick="filterInwardApproval('Rejected',this)"><div class="pipe-icon">✕</div><div class="pipe-count" id="iac-rejected">0</div><div class="pipe-lbl">Rejected</div></div>
+    <div class="pipe-sep">›</div>
+    <div class="pipe-node" onclick="filterInwardApproval('all',this)"><div class="pipe-icon">📋</div><div class="pipe-count" id="iac-all">0</div><div class="pipe-lbl">All</div></div>
+  </div>
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title">📥 IMS Inward Approval — All Items</div>
+      <div class="card-actions">
+        <input class="search-input" id="iaSearch" placeholder="Search item / invoice / PO..." oninput="renderInwardApproval()" style="width:200px;padding:6px 10px;font-size:12px;">
+        <button class="btn btn-sm" onclick="loadInwardApproval()">↻ Refresh</button>
+      </div>
+    </div>
+    <div id="ia-list" style="padding:12px 16px;"><div class="loading"><div class="spin"></div></div></div>
   </div>
 </div>
 
@@ -1473,6 +1496,18 @@
   </div>
 </div>
 
+<div class="modal-overlay" id="iaRejectModal">
+  <div class="modal" style="max-width:460px;">
+    <div class="modal-head"><div class="modal-title">✕ Reject Inward</div><button class="modal-close" onclick="closeModal('iaRejectModal')">✕</button></div>
+    <div class="modal-body">
+      <div id="ia-rej-info" style="font-size:13px;margin-bottom:10px;"></div>
+      <label class="form-label">Reject Reason <span class="req-mark">*</span></label>
+      <textarea class="form-control" id="ia-rej-reason" placeholder="e.g. Bill photo not clear / Qty does not match the bill"></textarea>
+    </div>
+    <div class="modal-foot"><button class="btn" onclick="closeModal('iaRejectModal')">Cancel</button><button class="btn btn-danger" id="ia-rej-btn" onclick="submitIAReject()">✕ Reject</button></div>
+  </div>
+</div>
+
 <script src="../config.js?v=ec6476ea"></script>
 <!-- ERP: core pehle, phir har module (purane app.js jaisa hi order — order mat badlo) -->
 <script src="core.js?v=286133f0"></script>
@@ -1492,6 +1527,7 @@
 <script src="modules/accounts/billing.js?v=355c7056"></script>
 <script src="modules/leads/leads.js?v=53b8c47f"></script>
 <script src="launcher.js?v=b6249886"></script>
+<script src="modules/accounts/inward.js"></script>
 <script src="modules/accounts/slips.js?v=b438c3d6"></script>
 <script src="modules/customers/docs.js?v=40c7e3ad"></script>
 <script src="modules/customers/spec.js?v=752fd980"></script>
