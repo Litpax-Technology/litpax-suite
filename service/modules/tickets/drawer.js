@@ -144,10 +144,12 @@ function pickupOpen() {
       fg('🔋 Batteries coming', 'p_expB', 'number', t['Exp Battery Qty'], ' min="0" max="50" placeholder="0"') +
       fg('⚡ Chargers coming', 'p_expC', 'number', t['Exp Charger Qty'], ' min="0" max="50" placeholder="0"') +
       fg('No. of Boxes', 'p_boxes', 'number', t['No. of Boxes'], ' min="0" max="999"') +
-      fg('Pickup Date <b>*</b>', 'p_date', 'date', t['Pickup Date'] || todayStr()) +
+      fg('Pickup Date <b>*</b>', 'p_date', 'date', t['Pickup Date'] || todayStr(),
+         ' min="' + String(t0['Created At'] || '').substring(0, 10) + '"') +
       fg('Place', 'p_place', 'text', t['Pickup Place'], ' maxlength="150"') +
       fg('Transport Name', 'p_transport', 'text', t['Transport Name'], ' maxlength="100"') +
       fg('LR No', 'p_lr', 'text', t['LR No'], ' maxlength="60"') +
+      '<div class="fg full"><label>Tracking Detail</label><input id="p_track" maxlength="300" value="' + esc(t['Tracking Detail'] || '') + '" placeholder="Tracking no. / link / driver contact"></div>' +
       '<div class="fg full"><label>Builty (photo or PDF, max ' + CONFIG.BUILTY_MAX_MB + ' MB)</label>' +
         '<label class="file-drop" for="p_file"><span id="p_fileName">📎 ' + (cur ? 'Replace builty' : 'Choose file') + '</span>' +
         '<input type="file" id="p_file" accept="image/jpeg,image/png,image/webp,application/pdf" onchange="pickupFilePick(this)"></label>' +
@@ -165,9 +167,11 @@ async function pickupSave(btn) {
     action: 'arrangePickup', ticketId: id, pickupBy: segVal('p_bySeg'),
     boxes: $('p_boxes').value, pickupDate: $('p_date').value, place: $('p_place').value.trim(),
     expB: $('p_expB').value, expC: $('p_expC').value,
-    transport: $('p_transport').value.trim(), lr: $('p_lr').value.trim()
+    transport: $('p_transport').value.trim(), lr: $('p_lr').value.trim(), trackInfo: $('p_track').value.trim()
   };
   if (!d.pickupBy) return toast('⚠️ Select Company or Customer');
+  const _tc = String(CUR.ticket['Created At'] || '').substring(0, 10);
+  if (_tc && d.pickupDate && d.pickupDate < _tc) return toast('⚠️ Pickup date cannot be before the ticket date (' + _tc + ')');
   if (!d.pickupDate) return toast('⚠️ Enter pickup date');
   const file = $('p_file').files[0];
   if (file) {
@@ -199,11 +203,13 @@ async function receiveOpen(pickupId) {
   RECV = { pid: pk ? pk['Pickup ID'] : '', eb, ec, from, start };
   modalOpen('📥 Mark Received' + (pk ? ' — ' + pk['Pickup ID'] : ''),
     '<div class="form-grid">' +
-      fg('Received Date <b>*</b>', 'r_date', 'date', todayStr()) +
+      fg('Received Date <b>*</b>', 'r_date', 'date', todayStr(),
+         ' min="' + String(t['Created At'] || '').substring(0, 10) + '" max="' + todayStr() + '"') +
       '<div class="fg"><label>Expected' + (from ? ' (from ' + esc(from) + ')' : '') + '</label><div class="r-exp">' + ((eb || ec) ? esc(itemsText(eb, ec)) : 'Not given') + '</div></div>' +
       fg('Battery Qty', 'r_bq', 'number', eb, ' min="0" max="50" oninput="recvUnits()"') +
       fg('Charger Qty', 'r_cq', 'number', ec, ' min="0" max="50" oninput="recvUnits()"') +
     '</div>' +
+    (!pk ? arrivalHtml() : '') +
     '<div id="r_units"></div>' +
     '<div class="fg full" style="margin-bottom:12px"><label>Received along with the items</label><div id="r_acc" class="chk-list">' +
       ((M().accessory || []).length ? M().accessory.map(x => '<label class="set-chk"><input type="checkbox" value="' + esc(x) + '"> ' + esc(x) + '</label>').join('') : '<span class="muted-sm">Admin can add these in Masters → Accessory</span>') + '</div></div>' +
@@ -281,7 +287,10 @@ async function recvSave(btn) {
   for (const [k, type] of [['B', 'Battery'], ['C', 'Charger']]) {
     const rows = document.querySelectorAll('.u-row[data-u="' + k + '"]');
     for (let i = 0; i < rows.length; i++) {
-      const c = rows[i].querySelector('.u-type').value, m = rows[i].querySelector('.u-model').value.trim();
+      const c = rows[i].querySelector('.u-type').value;
+      let m = rows[i].querySelector('.u-model').value.trim();
+      // Other company battery: model box khaali ho to brand wala text hi model maano
+      if (k === 'B' && rows[i].dataset.src === 'Other' && !m) m = ((rows[i].querySelector('.u-brand') || {}).value || '').trim();
       const sn = rows[i].querySelector('.u-serial').value.trim(), w = rows[i].querySelector('.u-war').value;
       const cond = rows[i].querySelector('.u-cond').value, volt = rows[i].querySelector('.u-volt').value.trim();
       const mfg = rows[i].querySelector('.u-mfg').value, batch = rows[i].querySelector('.u-batch').value.trim();
@@ -300,10 +309,21 @@ async function recvSave(btn) {
   }
   if (!items.length) return toast('⚠️ Enter battery or charger quantity');
   if (!$('r_date').value) return toast('⚠️ Enter received date');
+  const _created = String(CUR.ticket['Created At'] || '').substring(0, 10);
+  if (_created && $('r_date').value < _created) return toast('⚠️ Received date cannot be before the ticket date (' + _created + ')');
+  if ($('r_date').value > todayStr()) return toast('⚠️ Received date cannot be in the future');
+  let arr = {};
+  if ($('r_arrSeg')) {
+    const a = segVal('r_arrSeg');
+    if (!a) return toast('⚠️ Select how the items reached us');
+    arr = { arrivedBy: a, arrTransport: a === 'By hand' ? '' : $('r_arrTr').value.trim(),
+            arrLr: a === 'By hand' ? '' : $('r_arrLr').value.trim(), arrBoxes: $('r_arrBoxes').value };
+    if (a !== 'By hand' && !arr.arrTransport) return toast('⚠️ Enter the transport / courier name');
+  }
   if (!confirm(items.length + ' items will be received and sent to Repair. Continue?')) return;
 
   const accessories = Array.from(document.querySelectorAll('#r_acc input:checked')).map(i => i.value);
-  const r = await run({ action: 'markReceived', ticketId: id, pickupId: RECV.pid, receivedDate: $('r_date').value, items, accessories, remarks: $('r_rem').value.trim() }, btn, true);
+  const r = await run(Object.assign({ action: 'markReceived', ticketId: id, pickupId: RECV.pid, receivedDate: $('r_date').value, items, accessories, remarks: $('r_rem').value.trim() }, arr), btn, true);
   if (!r) return;
   afterChange();
   const rep = r.repeats || [];
@@ -408,4 +428,23 @@ const nb = items.filter(i => i['Item Type'] === 'Battery').length, nc = items.le
     '</div><button class="btn btn-primary btn-block" onclick="slipPrint()">🖨️ Print Slip</button>' +
     '<div class="wa-after">' + wa + '</div>';
   modalOpen('📥 Receiving Slip — ' + t['Ticket ID'], html);
+}
+
+/* ---------- Arrival (kaise aaya) (existing Service app se) ---------- */
+function arrivalHtml() {
+  return '<div class="fg full" style="margin-bottom:12px"><label>How did the items reach us? <b>*</b></label>' +
+    '<div class="seg" id="r_arrSeg">' +
+      '<button type="button" data-v="By hand" onclick="segPick(this);arrToggle()">🚶 By hand</button>' +
+      '<button type="button" data-v="Transport" onclick="segPick(this);arrToggle()">🚚 Transport</button>' +
+      '<button type="button" data-v="Courier" onclick="segPick(this);arrToggle()">📦 Courier</button>' +
+    '</div></div>' +
+    '<div id="r_arrBox" class="form-grid" style="display:none">' +
+      fg('Transport / Courier name <b>*</b>', 'r_arrTr', 'text', '', ' maxlength="100"') +
+      fg('LR / Docket No', 'r_arrLr', 'text', '', ' maxlength="60"') +
+      fg('No. of Boxes', 'r_arrBoxes', 'number', '', ' min="0" max="999"') +
+    '</div>';
+}
+function arrToggle() {
+  const v = segVal('r_arrSeg');
+  $('r_arrBox').style.display = v && v !== 'By hand' ? '' : 'none';
 }

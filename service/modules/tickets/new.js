@@ -49,6 +49,7 @@ function newReset() {
   dealerAddToggle(false);
   document.querySelectorAll('#n_sentSeg button').forEach(b => b.classList.remove('on'));
   newAssignFill(); if (!STF.loaded) staffLoad().then(newAssignFill);   // v13
+  newSourceChange();
   $('newForm').style.display = 'block'; $('newSuccess').style.display = 'none';
 }
 
@@ -58,6 +59,8 @@ async function ticketCreate() {
     city: v('n_city'), state: v('n_state'), complaint: v('n_complaint'), customerType: v('n_ctype'), source: v('n_source'),
     vehicle: v('n_vehicle'), invoice: v('n_invoice'), purchaseDate: v('n_pdate'), expB: v('n_expB'), expC: v('n_expC'),
     batterySent: segVal('n_sentSeg') };
+  const walkIn = isWalkIn(d.source);
+  if (walkIn) { d.batterySent = 'Yes'; d.expB = ''; d.expC = ''; }
   if (!d.company || !d.person || !d.phone) return toast('⚠️ Please fill all required fields');
   if (!/^\d{10}$/.test(d.phone)) return toast('⚠️ Phone must be 10 digits');
   if (d.purchaseDate && d.purchaseDate > todayStr()) return toast('⚠️ Purchase date cannot be in the future');
@@ -67,6 +70,7 @@ async function ticketCreate() {
   if (!r) return;
   // v13 — assign to a Service person straight away (ticket is already saved even if this fails)
   if (asTo) { const a = await run({ action: 'assignTicket', ticketId: r.id, empId: asTo }); if (a && a.to) toast('✅ ' + r.id + ' created → ' + a.to.name); }
+  if (walkIn) { newReset(); toast('✅ ' + r.id + ' created — now enter the items'); return walkInReceive(r.id); }
   afterChange();
   $('newForm').style.display = 'none'; $('newSuccess').style.display = 'block';
   $('newId').textContent = r.id; $('newOpenBtn').dataset.id = r.id;
@@ -86,27 +90,31 @@ async function phoneCheck() {
   const ph = $('n_phone').value.replace(/\D/g, ''), box = $('n_phoneInfo'), seq = ++_phoneSeq;
   if (ph.length !== 10) { box.style.display = 'none'; box.innerHTML = ''; return; }
   let r;
-  try { r = await api({ action: 'lookupPhone', phone: ph, company: $('n_company').value.trim() }); } catch (e) { return; }
+  try { r = await api({ action: 'lookupPhone', phone: ph }); } catch (e) { return; }
   if (seq !== _phoneSeq || !r || !r.ok) return;
+  if (!r.count) { box.style.display = 'none'; box.innerHTML = ''; return; }
   const L = r.last || {}, filled = [];
   const fill = (id, v) => { if (v && !$(id).value) { $(id).value = v; if ($(id).value === v) filled.push(id); } };
-  // ERP Account (phone → contact → account)
-  const A = r.account;
-  let accHtml = '';
-  if (A && A.id) {
-    fill('n_company', A.name); fill('n_person', A.contact); fill('n_city', A.city); fill('n_state', A.state);
-    accHtml = '<div class="note">🏢 <b>' + esc(A.name) + '</b>' + (A.type ? ' <span class="tag">' + esc(A.type) + '</span>' : '') +
-      (A.contact ? ' — ' + esc(A.contact) + (A.role ? ' (' + esc(A.role) + ')' : '') : '') + ' · ERP account <b>' + esc(A.id) + '</b>. The ticket will be linked to it.</div>';
-  } else if (A && A.many) {
-    accHtml = '<div class="note">🏢 This number is saved on more than one account (' + A.many.map(esc).join(', ') + '). Type the company name exactly to link the right one.</div>';
-  }
-  if (!r.count) { box.innerHTML = accHtml; box.style.display = accHtml ? 'block' : 'none'; return; }
   fill('n_company', L.company); fill('n_person', L.person); fill('n_city', L.city); fill('n_vehicle', L.vehicle);
   fill('n_state', L.state); fill('n_ctype', L.customerType);
   if (L.dealer && !$('n_brand').value && dealerSelect(L.dealer)) filled.push('n_brand');
-  box.innerHTML = accHtml + '<div class="note">🔁 <b>Repeat customer</b>' + (r.customerId ? ' ' + idChip(r.customerId) : '') + ' — ' + r.count + ' earlier ticket' + (r.count > 1 ? 's' : '') +
+  box.innerHTML = '<div class="note">🔁 <b>Repeat customer</b>' + (r.customerId ? ' ' + idChip(r.customerId) : '') + ' — ' + r.count + ' earlier ticket' + (r.count > 1 ? 's' : '') +
     '. Last: <b>' + esc(L.id) + '</b> (' + esc(L.status) + ', ' + esc(niceDate(L.created)) + ').' + (filled.length ? ' Empty fields filled from it — please check.' : '') + '</div>' +
     ((r.open || []).length ? '<div class="note note-red">⚠️ Open ticket already: ' + r.open.map(o => '<b>' + esc(o.id) + '</b> (' + esc(o.status) + (o.complaint ? ' · ' + esc(o.complaint) : '') + ')').join(', ') +
       ' — check it before creating a new one.</div>' : '');
   box.style.display = 'block';
+}
+
+/* ---------- Walk-in (existing Service app se) ---------- */
+function isWalkIn(v) { return /walk/i.test(String(v || '')); }
+function newSourceChange() {
+  const w = isWalkIn($('n_source').value);
+  document.querySelectorAll('.n-notwalk').forEach(el => { el.style.display = w ? 'none' : ''; });
+  $('n_walkNote').style.display = w ? '' : 'none';
+  $('n_submit').textContent = w ? 'Create & Receive Items →' : 'Create Ticket ✓';
+}
+async function walkInReceive(id) {
+  go('tickets');
+  await drawerOpen(id);
+  if (CUR && CUR.ticket && CUR.ticket['Ticket ID'] === id) receiveOpen();
 }

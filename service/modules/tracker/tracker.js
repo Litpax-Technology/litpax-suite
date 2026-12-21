@@ -36,10 +36,10 @@ function trkModel(t) {
     const ev = it.events || [], times = n => ev.filter(e => e.e === n).map(e => tsOf(e.t)).filter(Boolean);
     const isDisp = itemDone(it.status);
     const planned = times('Planned').sort((a, b) => a - b)[0] || 0;
-    const qc = times(last).sort((a, b) => b - a)[0] || 0;
+    const SL = stagesFor(it), qc = times(SL[SL.length - 1]).sort((a, b) => b - a)[0] || 0;
     const disp = times('Dispatched').sort((a, b) => b - a)[0] || 0;
-    const idx = ST.indexOf(it.status);
-    return Object.assign({}, it, { isDisp, planned, disp, qc: qc || (isDisp ? disp : 0), step: isDisp ? ST.length : (idx >= 0 ? idx + 1 : 0) });
+    const idx = SL.indexOf(it.status);
+    return Object.assign({}, it, { isDisp, planned, disp, qc: qc || (isDisp ? disp : 0), n: SL.length, step: isDisp ? SL.length : (idx >= 0 ? idx + 1 : 0) });
   });
   const nItems = items.length, nDisp = items.filter(i => i.isDisp).length, qcCount = items.filter(i => i.qc).length;
   const repStart = items.reduce((a, i) => (i.planned && (!a || i.planned < a)) ? i.planned : a, 0);
@@ -73,7 +73,7 @@ function trkModel(t) {
   if (!closed && !solved) {
     eta = now + segs.reduce((a, s) => a + (s.state === 'todo' ? s.tgt : s.running ? Math.max(s.tgt - s.dur, 0) : 0), 0);
   }
-  const itemFrac = nItems ? items.reduce((a, i) => a + i.step / (ST.length || 1), 0) / nItems : 0;
+  const itemFrac = nItems ? items.reduce((a, i) => a + i.step / (i.n || 1), 0) / nItems : 0;
   const pct = closed ? 100 : Math.round(((curIdx - 1) + (curIdx === 5 ? itemFrac : 0)) / (list.length - 1) * 100);
   const nowLabel = cancelled ? 'Cancelled' : closed ? 'Completed' : (curIdx === 5 && !repStart ? 'Waiting for repair' : TRK_NOW[Math.min(curIdx, 5)]);
 
@@ -106,7 +106,7 @@ async function trkLoad(silent) {
   } catch (e) { if (e !== 'auth' && !silent && !TRK.length) $('trkList').innerHTML = '<div class="empty">Could not load data ❌</div>'; }
 }
 
-function trkSetFilter(f) { trkFilter = f; trkRender(); }
+function trkSetFilter(f) { trkFilter = f; trkStage = ''; trkRender(); }
 function trkSetStage(s) { trkStage = trkStage === s ? '' : s; if (trkStage) trkFilter = 'open'; trkRender(); }
 function trkMatch(m, f) {
   if (f === 'all') return true;
@@ -178,7 +178,6 @@ function trkCard(m) {
     '<div class="tr-top"><span class="tr-id">' + esc(t.id) + '</span><span class="tr-badge ' + badge[1] + '">' + badge[0] + '</span></div>' +
     '<div class="tr-co">' + esc(t.company) + ' <span>· ' + esc(t.person) + (t.brand ? ' · 🏪 ' + esc(t.brand) : '') + (t.city ? ' · 📍 ' + esc(t.city) : '') +
       (t.complaint ? ' · ⚠️ ' + esc(t.complaint) : '') + '</span></div>' +
-      trkWho(m) +
     '<div class="tr-steps">' + steps + '</div>' +
     '<div class="tr-foot">' + foot.join('') + '</div></div>';
 }
@@ -189,6 +188,8 @@ function trkEvLabel(e) {
   if (e === 'Dispatched') return 'Dispatched';
   if (e === 'Removed from plan') return 'Removed from plan';
   if (e === last) return 'Final QC & Pack — ready';
+  const CS = CONFIG.CHARGER_STAGES || [];
+  if (CS.indexOf(e) !== -1) return e === CS[CS.length - 1] ? 'Charger ' + e.toLowerCase() + ' — ready' : 'Charger stage: ' + e;
   return 'Repair stage: ' + e;
 }
 
@@ -212,8 +213,8 @@ function trkOpen(id) {
     '<div class="trd-item"><div class="r1"><b>' + (/charg/i.test(it.type || '') ? '⚡ ' : '🔋 ') + esc(it.id) + '</b><span>' +
     esc([it.category, it.model].filter(Boolean).join(' · ')) + '</span></div>' +
     ((it.serial || it.fault) ? '<div class="r1"><span>' + esc([it.serial && 'SN ' + it.serial, it.fault && 'Fault: ' + it.fault].filter(Boolean).join(' · ')) + '</span>' + repeatTag(it.repeat) + '</div>' : '') +
-    '<div class="r1"><span>' + esc(it.isDisp ? 'Dispatched' : (it.status || 'Received')) + (it.assignedTo ? ' · 🧑‍🔧 ' + esc(it.assignedTo) : '') + '</span><span>' + it.step + '/' + ST.length + '</span></div>' +
-    '<div class="bar"><i style="width:' + Math.round(it.step / (ST.length || 1) * 100) + '%"></i></div></div>').join('') + '</div>' : '';
+    '<div class="r1"><span>' + esc(it.isDisp ? 'Dispatched' : (it.status || 'Received')) + (it.assignedTo ? ' · 🧑‍🔧 ' + esc(it.assignedTo) : '') + '</span><span>' + it.step + '/' + (it.n || ST.length) + '</span></div>' +
+    '<div class="bar"><i style="width:' + Math.round(it.step / (it.n || ST.length || 1) * 100) + '%"></i></div></div>').join('') + '</div>' : '';
 
   const evs = [], add = (ts, title, sub, tag) => { if (ts) evs.push({ ts, title, sub, tag }); };
   add(m.created, 'Ticket registered', t.createdBy ? 'by ' + t.createdBy : '');

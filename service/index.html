@@ -268,7 +268,7 @@
           <div id="n_phoneInfo" class="fg full" style="display:none"></div>
           <div class="fg full"><label>Customer Company Name <b>*</b></label><input id="n_company" maxlength="150" placeholder="e.g. ABC Motors"></div>
           <div class="fg"><label>Customer Type</label><select id="n_ctype"></select></div>
-          <div class="fg"><label>How did they reach us?</label><select id="n_source"></select></div>
+          <div class="fg"><label>How did they reach us?</label><select id="n_source" onchange="newSourceChange()"></select></div>
           <div class="fg full"><label>Dealer <span class="opt">(optional)</span></label>
             <div class="sel-add"><select id="n_brand"></select><button type="button" class="btn btn-ghost" onclick="dealerAddToggle(true)">＋ Add</button></div>
             <div id="dealerAddRow" class="sel-add" style="display:none;margin-top:8px">
@@ -287,9 +287,10 @@
           <div class="fg"><label>Invoice No</label><input id="n_invoice" maxlength="60"></div>
           <div class="fg"><label>Purchase Date</label><input id="n_pdate" type="date"></div>
           <div class="fg"></div>
-          <div class="fg"><label>Batteries coming</label><input id="n_expB" type="number" min="0" max="50" placeholder="0"></div>
-          <div class="fg"><label>Chargers coming</label><input id="n_expC" type="number" min="0" max="50" placeholder="0"></div>
-          <div class="fg full"><label>Have the items been sent to the company? <b>*</b></label>
+          <div class="fg n-notwalk"><label>Batteries coming</label><input id="n_expB" type="number" min="0" max="50" placeholder="0"></div>
+          <div class="fg n-notwalk"><label>Chargers coming</label><input id="n_expC" type="number" min="0" max="50" placeholder="0"></div>
+          <div class="fg full" id="n_walkNote" style="display:none"><div class="note">🚶 <b>Walk-in</b> — after Create, the item form opens (battery / charger, model, serial). The ticket goes straight to Repair, no service call needed.</div></div>
+          <div class="fg full n-notwalk"><label>Have the items been sent to the company? <b>*</b></label>
             <div class="seg" id="n_sentSeg">
               <button type="button" data-v="Yes" onclick="segPick(this)">🚚 Yes, already sent</button>
               <button type="button" data-v="No" onclick="segPick(this)">✋ No</button>
@@ -356,6 +357,30 @@
       <iframe id="arFrame" class="ar-frame" title="Advance Replacement"></iframe>
     </section>
 
+    <!-- ===== DELAYS (v14) · ALERTS (v20) — existing Service app se ===== -->
+    <section id="scrDelays" class="screen">
+      <div id="dlyKpis" class="trk-kpis"></div>
+      <div class="toolbar">
+        <input id="dlySearch" class="search" placeholder="Search ticket, item, company, phone, step…" oninput="dlyRender()">
+<button class="btn btn-ghost btn-icon" title="Refresh" aria-label="Refresh" onclick="dlyLoad(false)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></button>
+        <button id="dlyStepsBtn" type="button" class="btn btn-ghost" style="display:none" onclick="dlySteps()">⚙ Steps</button>
+      </div>
+      <div id="dlyMode" class="chips"></div>
+      <div id="dlyViews" class="chips"></div>
+      <div id="dlyTeams" class="chips"></div>
+      <div id="dlyBody"></div>
+    </section>
+
+    <section id="scrAlerts" class="screen">
+      <div class="toolbar">
+        <input id="alSearch" class="search" placeholder="Search ticket, item, company, check…" oninput="alRender()">
+        <button class="btn btn-ghost btn-icon" title="Scan again" aria-label="Scan again" onclick="alRefresh(true)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></button>
+      </div>
+      <div id="alChips" class="chips"></div>
+      <div id="alNote" class="muted-sm" style="margin-bottom:8px"></div>
+      <div id="alBody"></div>
+    </section>
+
     <!-- ===== PHASE 3: REPAIR BOARD ===== -->
     <section id="scrBoard" class="screen">
       <div class="board-grid">
@@ -368,6 +393,8 @@
           <div class="card-head"><span>🔧 Planned <b id="repairCount" class="count">0</b></span>
             <input type="date" id="boardDateFilter" class="date-sm" onchange="boardRender()" title="Plan date (empty = all)"></div>
           <div id="boardActive" class="board-cards"></div>
+          <div class="card-head" style="margin-top:14px"><span>⏳ Previous planned — still pending <b id="prevCount" class="count">0</b></span></div>
+          <div id="boardPrev" class="board-cards"></div>
         </div>
       </div>
     </section>
@@ -393,6 +420,7 @@
       <div class="toolbar">
         <input id="recSearch" class="search" placeholder="Filter by ID, customer, serial, transport…" oninput="REC_LIMIT = 100; recRender()">
         <span id="recCount" class="rec-count"></span>
+        <button id="recAddStock" class="btn btn-primary btn-sm" hidden onclick="stockAddOpen()">＋ Add opening stock</button>
         <button class="btn btn-ghost btn-icon" title="Refresh" aria-label="Refresh" onclick="recLoad(true)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></button>
       </div>
       <div id="recList"></div>
@@ -428,6 +456,7 @@
           <div class="fg"><label>Dispatched By <b>*</b></label><select id="d_by"></select></div>
           <div class="fg"><label>Transport (Outward)</label><input id="d_transport" maxlength="150" placeholder="Transport / courier name"></div>
           <div class="fg"><label>LR / Docket No</label><input id="d_lr" maxlength="60"></div>
+          <div class="fg full"><label>Tracking Detail</label><input id="d_track" maxlength="300" placeholder="Tracking no. / link / driver contact"></div>
           <div class="fg"><label>Dispatch Charges (₹) <span class="opt">(whole dispatch)</span></label><input id="d_cost" type="number" min="0" step="1" inputmode="decimal" placeholder="0"></div>
           <div class="fg full"><label>Actual Problem Found <span class="opt">(fault code per item is set on the Repair Board)</span></label><textarea id="d_problem" maxlength="500"></textarea></div>
           <div class="fg full"><label>Dispatch Address</label><textarea id="d_address" maxlength="300"></textarea></div>
@@ -472,6 +501,9 @@
 <script src="modules/tracker/tracker.js?v=42380db3"></script>
 <script src="modules/settings/settings.js?v=f9f45f8f"></script>
 <script src="modules/settings/models.js?v=279df333"></script>
+<script src="modules/records/stock.js"></script>
+<script src="modules/alerts/alerts.js"></script>
+<script src="modules/delays/delays.js"></script>
 <script src="modules/records/records.js?v=b4a91e87"></script>
 <script src="modules/assistant/assistant.js?v=7b238fb5"></script>
 <script src="modules/replace/replacements.js?v=91af20ad"></script>

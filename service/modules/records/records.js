@@ -224,6 +224,9 @@ function renderTicket() {
       (opk && inRepair ? '<div class="note">🚚 Another lot is on the way — ' + esc(opk['Pickup ID']) + (opk['Exp Battery Qty'] || opk['Exp Charger Qty'] ? ' (' + esc(itemsText(+opk['Exp Battery Qty'] || 0, +opk['Exp Charger Qty'] || 0)) + ')' : '') + '</div>' : '') +
       '<div class="btn-wrap">' + b.join('') + '</div>' + callFormHtml(t) + '</div>';
   }
+  if (!can('service') && can('repair') && open && early && isWalkIn(t['Source']))
+    h += '<div class="dsec actions"><div class="note">🚶 Walk-in — items not received yet.</div>' +
+      '<div class="btn-wrap"><button class="btn btn-teal" onclick="receiveOpen()">📥 Mark Received</button></div></div>';
 
   h += tabsHtml([['overview', 'Overview'], ['calls', 'Calls', calls.length], ['pickups', 'Pickups', pks.length], ['jobs', 'Repair Jobs', rcs.length],
     ['batteries', '🔋 Batteries', bats.length], ['chargers', '⚡ Chargers', chgs.length], ['dispatches', 'Dispatches', dsp.length],
@@ -338,7 +341,7 @@ function renderPickup() {
   if (DR_TAB === 'details') {
     body += sec('📦 Coming in this pickup', kvh([['Batteries', tv(p['Exp Battery Qty'] || 0)], ['Chargers', tv(p['Exp Charger Qty'] || 0)], ['Boxes', tv(p['No. of Boxes'])],
       ['Received', r ? esc(itemsText(+r['Battery Qty'] || 0, +r['Charger Qty'] || 0)) + (r['Qty Note'] ? ' <span class="tag tag-red">⚠️ short</span>' : ' <span class="tag tag-green">✓ matches</span>') : '']]));
-    body += sec('🚚 Transport', kvh([['Arranged by', tv(p['Pickup By'])], ['Place', tv(p['Pickup Place'])], ['Transport', tv(p['Transport Name'])], ['LR No', tv(p['LR No'])],
+    body += sec('🚚 Transport', kvh([['Arranged by', tv(p['Pickup By'])], ['Place', tv(p['Pickup Place'])], ['Transport', tv(p['Transport Name'])], ['LR No', tv(p['LR No'])], ['Tracking', tv(p['Tracking Detail'])],
       ['Builty', safeUrl(p['Builty URL']) ? '<a class="call-link" href="' + esc(safeUrl(p['Builty URL'])) + '" target="_blank" rel="noopener">📎 View builty</a>' : tv('')],
       ['Saved', tv(p['Created At'] + (p['Created By'] ? ' · ' + p['Created By'] : ''))]]));
   }
@@ -407,8 +410,9 @@ function renderItem() {
   if (DR_TAB === 'report') body += it['Repair Result'] ? sec('🧾 Repair Report', kvh([['Result', esc(it['Repair Result'])], ['Root cause', tv(it['Root Cause'])], ['Details', tv(it['Repair Notes'])],
       ['Parts cost', tv(rupee(it['Parts Cost']))], ['Labour', tv(rupee(it['Labour']))], ['Repair cost', '<b>' + tv(rupee(it['Repair Cost'])) + '</b>'], ['By', tv((it['Report By'] || '') + ' · ' + (it['Report At'] || ''))]]) +
       (myParts.length ? '<table class="as-table"><tr><th>ID</th><th>Part</th><th>Qty</th><th>Rate</th><th>Amount</th></tr>' + myParts.map(p => '<tr><td>' + idChip(p['Part Use ID']) + '</td><td>' + esc(p['Part']) + '</td><td>' + esc(p['Qty']) +
-        '</td><td>' + esc(rupee(p['Rate'])) + '</td><td>' + esc(rupee(p['Amount'])) + '</td></tr>').join('') + '</table>' : '<div class="muted-sm">No parts used</div>'))
-    : '<div class="empty sm">No repair report yet' + (can('repair') ? ' — fill it before ' + esc(STAGES[STAGES.length - 1]) : '') + '</div>';
+        '</td><td>' + esc(rupee(p['Rate'])) + '</td><td>' + esc(rupee(p['Amount'])) + '</td></tr>').join('') + '</table>' : '<div class="muted-sm">No parts used</div>') +
+      bmsChangeHtml(myParts))
+    : '<div class="empty sm">No repair report yet' + (can('repair') && !isChg(it['Item Type']) ? ' — fill it before ' + esc(STAGES[STAGES.length - 1]) : '') + '</div>';
   if (DR_TAB === 'stages') body += log.length ? '<div class="timeline">' + log.map(l =>
       '<div class="tl-item"><div class="tl-head"><b>' + idChip(l['Log ID'], !l['Log ID']) + ' ' + esc(l['Event']) + '</b><span>' + esc(l['Time']) + ' · ' + esc(l['By']) + '</span></div>' +
       (l['Plan Date'] ? '<div class="muted-sm">Plan date ' + esc(l['Plan Date']) + '</div>' : '') + '</div>').join('') + '</div>' : '<div class="empty sm">No stage changes yet</div>';
@@ -425,9 +429,11 @@ function renderDispatch() {
   const rIds = String(d['Receipt IDs'] || '').split(/\s*,\s*/).filter(Boolean);
   let h = recHead('dispatch', d['Dispatch ID'], '<span class="pill pill-green">' + esc(itemsText(+d['Batteries'] || 0, +d['Chargers'] || 0)) + '</span>',
     [['Ticket', tkLk()], ['Customer', custLk()], ['Repair Job', rIds.length ? rIds.map(x => lk('receipt', x, REC.tid)).join(' ') : tv('')], ['Date', tv(niceDate(d['Dispatch Date']))]]);
+  h += '<div class="rp-actions"><button class="btn btn-primary btn-sm" onclick="dispChallan()">🧾 Challan</button>' +
+    (d['Dispatch ID'] && (can('repair') || can('admin')) ? '<button class="btn btn-violet btn-sm" onclick="dispEditOpen()">✏️ Edit transport</button>' : '') + '</div>';
   h += tabsHtml([['details', 'Details'], ['items', 'Items', L.length], ['history', 'History', recHistory(d['Dispatch ID']).length]]);
   let body = '';
-  if (DR_TAB === 'details') body += sec('📦 Dispatch', kvh([['Dispatched by', tv(d['Dispatched By'])], ['Transport', tv(d['Transport'])], ['Charges', tv(rupee(d['Charges']))],
+  if (DR_TAB === 'details') body += sec('📦 Dispatch', kvh([['Dispatched by', tv(d['Dispatched By'])], ['Transport', tv(d['Transport'])], ['LR No', tv(d['LR No'])], ['Tracking', tv(d['Tracking Detail'])], ['Charges', tv(rupee(d['Charges']))],
       ['Address', tv(d['Address'])], ['Problem found', tv(d['Problem Found'])], ['Remarks', tv(d['Remarks'])], ['Saved', tv(d['Created At'])]]));
   if (DR_TAB === 'items') body += L.length ? '<div class="items-mini">' + L.map(i => itemLine(i, REC.tid)).join('') + '</div>' : '<div class="rec-meta">' + esc(d['Item IDs']) + '</div>';
   if (DR_TAB === 'history') body += histList(recHistory(d['Dispatch ID']));
@@ -446,7 +452,7 @@ function renderCustomer() {
   const c = CUST.customer, T = CUST.tickets || [], I = CUST.items || [], F = CUST.feedback || [];
   const bats = I.filter(i => i['Item Type'] !== 'Charger').length, open = T.filter(t => !isEnded(t['Status'])).length;
   let h = recHead('customer', c['Customer ID'], open ? '<span class="pill pill-blue">' + open + ' open</span>' : '',
-    [['Phone', (c['Phone'] ? '<a href="tel:' + esc(c['Phone']) + '">' + esc(c['Phone']) + '</a>' : tv('')) + erpCustLink(c['Phone'], c['Company Name'])], ['City', tv([c['City'], c['State']].filter(Boolean).join(', '))],
+    [['Phone', c['Phone'] ? '<a href="tel:' + esc(c['Phone']) + '">' + esc(c['Phone']) + '</a>' : tv('')], ['City', tv([c['City'], c['State']].filter(Boolean).join(', '))],
      ['Tickets', esc(T.length)], ['Items serviced', esc(I.length + ' (' + bats + ' batteries)')]], esc(c['Company Name'] + (c['Contact Person'] ? ' · ' + c['Contact Person'] : '')));
   h += tabsHtml([['details', 'Details'], ['tickets', 'Tickets', T.length], ['items', 'Items', I.length], ['feedback', 'Feedback', F.length]]);
   let body = '';
@@ -464,7 +470,6 @@ function renderCustomer() {
 
 /* ---------- GLOBAL SEARCH (topbar) ---------- */
 async function gSearch() {
-  if (role() === 'replace') return;   // sirf Advance Replacement wale — Service Hub ka data nahi
   const q = $('gSearch').value.trim();
   if (!q) return;
   let r;
@@ -512,6 +517,7 @@ const REC_LISTS = {
 };
 let REC_TYPE = 'customers', REC_ROWS = {}, REC_LIMIT = 100;
 function openRecords() {
+  $('recAddStock').hidden = !(REC_TYPE === 'stock' && can('repair'));
   $('recTabs').innerHTML = Object.keys(REC_LISTS).map(k => '<button class="chip' + (k === REC_TYPE ? ' active' : '') + '" data-k="' + k + '" onclick="recSetType(this.dataset.k)">' + REC_LISTS[k].label + '</button>').join('');
   recLoad(false);
 }
@@ -534,7 +540,7 @@ function recRender() {
   if (!rows.length) { $('recList').innerHTML = '<div class="empty">No records</div>'; return; }
   const show = rows.slice(0, REC_LIMIT);
   $('recList').innerHTML = '<div class="rl"><div class="rl-row rl-head"><span>ID</span>' + L.cols.map(c => '<span>' + c[0] + '</span>').join('') + '</div>' +
-    show.map(r => '<div class="rl-row rec-click" data-t="' + L.type + '" data-i="' + esc(r[L.open || L.id] || '') + '" data-k="' + esc(r['Ticket ID'] || '') + '" onclick="lkGo(this,event)">' +
-      '<span>' + idChip(r[L.id], !r[L.id]) + '</span>' + L.cols.map(c => '<span data-l="' + c[0] + '">' + (c[1](r) || '—') + '</span>').join('') + '</div>').join('') + '</div>' +
+    show.map(r => { const own = REC_TYPE === 'stock' && !r['Item ID']; return '<div class="rl-row rec-click" data-t="' + L.type + '" data-i="' + esc(r[L.open || L.id] || '') + '" data-k="' + esc(r['Ticket ID'] || '') + '" data-s="' + esc(own ? r['Stock ID'] : '') + '" onclick="' + (own ? 'stockView(this.dataset.s)' : 'lkGo(this,event)') + '">' +
+      '<span>' + idChip(r[L.id], !r[L.id]) + '</span>' + L.cols.map(c => '<span data-l="' + c[0] + '">' + (c[1](r) || '—') + '</span>').join('') + '</div>'; }).join('') + '</div>' +
     (rows.length > REC_LIMIT ? '<button class="btn btn-ghost btn-block" onclick="REC_LIMIT += 200; recRender()">Show more (' + (rows.length - REC_LIMIT) + ')</button>' : '');
 }
