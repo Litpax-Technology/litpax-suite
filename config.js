@@ -14,7 +14,7 @@ window.SUITE = {
   IMS_URL:  'https://script.google.com/macros/s/AKfycbxnlm1UWlgK8TdK8FVaK6lzZByWWUwvSicBk9uW3xHdmr49Tj4FdfrWwZNSL1GnT4fwpg/exec',
   PLT_URL:  'https://script.google.com/macros/s/AKfycbwsRGhKuy1zyrlwpn_ToupooRauKCwEbzO5Vhjkyjx2EcuU6QLgrHbiKEqifnoJl8TWwQ/exec',
   SOMS_URL: 'https://script.google.com/macros/s/AKfycbyh59ALVC0zCH93hARWZEKa5oZseYnd0eHMdMwRlLFROAU17W59hhI1OqREo2NCsD06CA/exec',
-  SERVICE_URL: 'https://script.google.com/macros/s/AKfycbxjc486VwvBUKuZaSnWNsIWtVoPpnWWYRwuEmvRse9zg0mCKqwUdEViaUoV9XVdBiWUoA/exec',
+  SERVICE_URL: 'https://script.google.com/macros/s/AKfycbw_pkNP7J0_Kop_IBxe-vOGs-mR1DYP5bBfPVzPZYOoctA1KYrrpZTpNqiyYqD2jdqjdA/exec',
   REPLACE_URL: 'https://script.google.com/macros/s/AKfycbwFbTIh1uQJRdFgLS7InTuFkaibKsmmjw6OJSxTewM3K29EwlFbLNbfnTtvjMuYsphwKQ/exec',   // Litpax_Suite_Replacement GAS /exec (Advance Replacement app)
   AGENT_URL: 'https://script.google.com/macros/s/AKfycbzd7waNdIWs6BKoBdFKM955rvpcXa3cm6itVODHKt70c_tKNc38wNjwk3RM5lwg4KnD/exec',     // Litpax_Suite_AGENT GAS /exec (Ask Litpax)
   CASH_URL:  'https://script.google.com/macros/s/AKfycbysyR88tanbDq94tcpoYC86cR0aGf_x9wSOXQivYwdAqQ3MpN5kekKMfoPFpdBNZczt/exec',   // Cash Ledger GAS
