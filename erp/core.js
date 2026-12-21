@@ -20,9 +20,9 @@ document.getElementById('userAv').textContent = (user.name || 'U')[0].toUpperCas
 
 // Role access
 const roleAccess = {
-    Admin:      ['leads','ordertracking','orders','pendingorders','completedorders','crm','production','dispatch','accounts','customers','products','suppliers','users','materialprod'],
+    Admin:      ['leads','ordertracking','orders','pendingorders','completedorders','crm','production','dispatch','accounts','inwardapproval','customers','products','suppliers','users','materialprod'],
   Sales:      ['orders','pendingorders','completedorders','customers','mydashboard','leads','leaddash'],
-  Accounts:   ['accounts'],
+  Accounts:   ['accounts','inwardapproval'],
   Production: ['production','deliverychallan'],
   CRM:        ['crm','orders','pendingorders','completedorders'],
   Dispatch:   ['dispatch']
@@ -107,6 +107,7 @@ const pageMeta = {
   suppliers:{title:'Suppliers',sub:'Supplier master data'},
   users:{title:'Users & Access',sub:'Manage users and roles'},
   accounts:{title:'Finance',sub:'Order-wise payment, balance and billing'},
+  inwardapproval:{title:'Inward Approval',sub:'Every IMS inward — approve or reject'},
   customer:{title:'Customer',sub:'All orders, payments, leads, service and replacements for this customer'}
 };
 
@@ -161,6 +162,7 @@ function loadPage(id) {
   else if (id === 'suppliers') loadSuppliers();
   else if (id === 'users') loadUsers();
   else if (id === 'accounts') loadAccounts();
+  else if (id === 'inwardapproval') loadInwardApproval();
 }
 
 // ERP ka logout (Suite ke andar suite-bridge.js isko Suite ke logout se badal deta hai — naam mat badlo)

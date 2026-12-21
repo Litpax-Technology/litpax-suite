@@ -67,6 +67,8 @@
         <div class="ng-label">Transactions</div>
         <div class="ni" onclick="showPage('inward')" data-page="inward"><span class="ic">📥</span><span>Inward</span></div>
         <div class="ni" onclick="showPage('outward')" data-page="outward"><span class="ic">📤</span><span>Outward</span></div>
+        <div class="ni" onclick="showPage('diary')" data-page="diary"><span class="ic">📔</span><span>Diary</span></div>
+        <div class="ni" onclick="showPage('pcount')" data-page="pcount"><span class="ic">🔢</span><span>Physical Count</span></div>
         <div class="ni" onclick="showPage('dispatch')" data-page="dispatch"><span class="ic">🚚</span><span>Dispatch</span></div>
         <div class="ni" onclick="showPage('received')" data-page="received"><span class="ic">📥</span><span>Received from Store</span></div>
         <div class="ni" onclick="showPage('wip')" data-page="wip"><span class="ic">🏭</span><span>WIP Tracker</span></div>
@@ -169,17 +171,15 @@
           </div>
         </div>
       </div>
-      <!-- Suite: approval ke liye bheji entries (SOMS → Inward Approvals) -->
-      <div class="card" id="in-apr-card" style="display:none;margin-bottom:12px;">
-        <div class="ch"><h2>Approval status</h2><div class="ta"><button class="btn bg bsm" onclick="loadInwardApprovals()">↻ Refresh</button></div></div>
+      <!-- Raw Material inward → ERP Accountant approval (Suite ERP → Inward Approval) -->
+      <div class="card" id="in-apr-card" style="margin-bottom:12px;display:none;">
+        <div class="ch"><h2>⏳ Accountant Approval Status</h2><div class="ta"><span id="in-apr-count" style="font-size:12px;color:var(--muted);"></span> <button class="btn bg bsm" onclick="loadInwardApprovals()">↻ Refresh</button></div></div>
         <div class="tw"><table>
-            <thead><tr><th>Sent</th><th>Item</th><th>Qty</th><th>SOMS Order</th><th>Invoice</th><th>Status</th><th>Accepted</th><th>Note</th></tr></thead>
-            <tbody id="in-apr-tb"></tbody>
+          <thead><tr><th>Date</th><th>Item</th><th>Qty</th><th>Invoice / PO</th><th>Status</th><th>Remarks / Reason</th><th>Photo</th></tr></thead>
+          <tbody id="in-apr-tb"></tbody>
         </table></div>
-        <div id="in-apr-empty" class="empty" style="display:none"><div class="et">No entries sent for approval yet</div></div>
       </div>
       <div class="card">
-        <div class="ch" id="in-stock-h" style="display:none"><h2>Added to stock (approved)</h2></div>
         <div class="tw"><table>
             <thead><tr><th>Date</th><th>Item Name</th><th>Qty</th><th>Unit</th><th>Supplier</th><th>Invoice/PO</th><th>By</th><th>Remarks</th><th>Photo</th></tr></thead>
             <tbody id="in-tb"><tr class="lrow"><td colspan="9"><span class="loader"></span></td></tr></tbody>
@@ -226,6 +226,70 @@
     </div>
 
     <!-- DISPATCH -->
+    <!-- DIARY -->
+    <div class="page" id="page-diary">
+      <div class="tb">
+        <div class="pt"><h1>📔 Diary</h1><p>Notes, tasks and rough outward entries</p></div>
+        <div class="ta"><button class="btn brd" id="dy-commit-btn" style="display:none;" onclick="commitDiaryOutward()">📤 Make Outward (<span id="dy-commit-n">0</span>)</button></div>
+      </div>
+      <div class="card" style="margin-bottom:12px;">
+        <div class="ch"><h2>New entry</h2><div class="ta" id="dy-types"></div></div>
+        <div class="dy-form">
+          <div class="dy-out" id="dy-out-fields" style="display:none;">
+            <select class="inp" id="dy-cat" onchange="_dCat=this.value;_dItem='';renderDiaryForm()"></select>
+            <select class="inp" id="dy-item" onchange="_dItem=this.value;updDiaryInfo()"></select>
+            <input class="inp" id="dy-qty" type="number" min="0" step="any" placeholder="Qty" oninput="updDiaryInfo()" style="width:100px;font-family:var(--mono);font-weight:600;">
+          </div>
+          <div class="dy-info" id="dy-info"></div>
+          <input class="inp" id="dy-text" type="text" placeholder="Write a note..." style="flex:1;min-width:200px;" onkeydown="if(event.key==='Enter')saveDiaryEntry()">
+          <input class="inp" id="dy-due" type="date" style="width:150px;display:none;">
+          <button class="btn brd" id="dy-add-btn" onclick="saveDiaryEntry()">+ Add</button>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:12px;">
+        <div class="ch"><h2>Open</h2><div class="ta" id="dy-tabs"></div></div>
+        <div id="dy-list"></div>
+      </div>
+      <div class="card">
+        <div class="ch"><h2>Done (last 30 days)</h2></div>
+        <div id="dy-hist"></div>
+      </div>
+    </div>
+
+    <!-- PHYSICAL COUNT -->
+    <div class="page" id="page-pcount">
+      <div class="tb">
+        <div class="pt"><h1>🔢 Physical Count</h1><p>Stock counted in the store — who, when, how much</p></div>
+      </div>
+      <div class="card" style="margin-bottom:12px;">
+        <div class="ch"><h2>New Count</h2></div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:4px 0;">
+          <select class="inp" id="pc-item" style="flex:2;min-width:220px;"></select>
+          <input class="inp" id="pc-qty" type="number" min="0" step="any" placeholder="Count" style="width:110px;font-family:var(--mono);font-weight:600;">
+          <input class="inp" id="pc-by" type="text" placeholder="Counted by (name)" style="width:170px;">
+          <input class="inp" id="pc-remarks" type="text" placeholder="Remarks (optional)" style="flex:1;min-width:160px;">
+          <button class="btn brd" id="pc-btn" onclick="savePhysicalCount()">✓ Save</button>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:12px;">
+        <div class="ch"><h2>Filters</h2>
+          <div class="ta">
+            <input type="date" class="inp" id="pc-from" style="width:150px;" onchange="loadPhysicalCounts()">
+            <input type="date" class="inp" id="pc-to" style="width:150px;" onchange="loadPhysicalCounts()">
+            <select class="inp" id="pc-item-f" style="width:200px;" onchange="loadPhysicalCounts()"><option value="">All Items</option></select>
+            <button class="btn bg bsm" onclick="clearPCFilters()">Clear</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="tw"><table>
+          <thead id="pc-head"></thead>
+          <tbody id="pc-tb"><tr class="lrow"><td colspan="9"><span class="loader"></span></td></tr></tbody>
+        </table></div>
+        <div id="pc-empty" class="empty" style="display:none"><div class="ei">🔢</div><div class="et">No counts found</div></div>
+      </div>
+    </div>
+    
     <div class="page" id="page-dispatch">
       <div class="tb">
         <div class="pt"><h1>Dispatch</h1><p>Production → Finished Goods — auto deduction via BOM</p></div>
@@ -1101,6 +1165,8 @@
 <script src="modules/received/received.js?v=9ef91abf"></script>
 <script src="modules/dashboard/charts.js?v=004e39a7"></script>
 <script src="modules/ledger/ledger.js?v=8605749b"></script>
+<script src="modules/diary/diary.js"></script>
+<script src="modules/pcount/pcount.js"></script>
 <script src="modules/staff/staff.js?v=cffff35c"></script>
 <script src="../suite-bridge.js?v=d916ed75"></script>
 </body>

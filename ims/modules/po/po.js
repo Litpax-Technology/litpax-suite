@@ -95,7 +95,11 @@ async function loadPOItems(poId) {
   if (!wrap) return;
   try {
     const po = _pos.find(p => p.poId === poId);
-    const items = await api('getPOItems', { poId });
+    const [items, pend] = await Promise.all([
+      api('getPOItems', { poId }),
+      api('getPendingInwards', { poId, status: 'Pending' }).catch(() => ({ data: [] })),
+    ]);
+    const pendSet = new Set((pend.data || []).map(p => String(p.itemName).toLowerCase()));
     if (!items.length) {
       wrap.innerHTML = `
         <div style="color:var(--muted);font-size:12px;padding:8px 0;">No items found</div>
@@ -109,6 +113,8 @@ async function loadPOItems(poId) {
     }
 
     const pendingCount   = items.filter(i => i.status === 'Pending').length;
+    const partialCount   = items.filter(i => i.status === 'Partial').length;
+    const shortCount     = items.filter(i => i.status === 'Short Closed').length;
     const receivedCount  = items.filter(i => i.status === 'Received').length;
     const cancelledCount = items.filter(i => i.status === 'Cancelled').length;
 
@@ -116,7 +122,9 @@ async function loadPOItems(poId) {
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
         <div style="display:flex;gap:12px;font-size:12px;">
           <span style="color:var(--orange);">⏳ Pending: <b>${pendingCount}</b></span>
+          ${partialCount > 0 ? `<span style="color:var(--accent);">◐ Partial: <b>${partialCount}</b></span>` : ''}
           <span style="color:var(--green);">✓ Received: <b>${receivedCount}</b></span>
+          ${shortCount > 0 ? `<span style="color:var(--red);">⛔ Short Closed: <b>${shortCount}</b></span>` : ''}
           ${cancelledCount > 0 ? `<span style="color:var(--muted);">✕ Cancelled: <b>${cancelledCount}</b></span>` : ''}
         </div>
       </div>
@@ -126,6 +134,7 @@ async function loadPOItems(poId) {
             <th style="text-align:left;padding:8px 12px;font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;border-bottom:1px solid var(--border);">Item</th>
             <th style="padding:8px 12px;font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;border-bottom:1px solid var(--border);text-align:center;">Ordered</th>
             <th style="padding:8px 12px;font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;border-bottom:1px solid var(--border);text-align:center;">Received</th>
+                        <th style="padding:8px 12px;font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;border-bottom:1px solid var(--border);text-align:center;">Balance</th>
             <th style="padding:8px 12px;font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;border-bottom:1px solid var(--border);text-align:center;">Status</th>
             <th style="padding:8px 12px;font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;border-bottom:1px solid var(--border);">Invoice / Date</th>
             <th style="padding:8px 12px;border-bottom:1px solid var(--border);"></th>
@@ -133,26 +142,44 @@ async function loadPOItems(poId) {
         </thead>
         <tbody>
           ${items.map(item => {
-            const stBadgeStr = item.status === 'Received'  ? '<span class="badge b-ok">✓ Received</span>'
-                          : item.status === 'Cancelled' ? '<span class="badge b-ro">✕ Cancelled</span>'
+            const isOpen = item.status === 'Pending' || item.status === 'Partial';
+            const bal = item.balance != null ? item.balance : Math.max(0, item.orderedQty - item.receivedQty);
+            const nm  = item.itemName.replace(/'/g,"\\'");
+            const sup = ((po && po.supplier) || '').replace(/'/g,"\\'");
+            const stBadgeStr = item.status === 'Received'     ? '<span class="badge b-ok">✓ Received</span>'
+                          : item.status === 'Partial'      ? '<span class="badge b-in">◐ Partial</span>'
+                          : item.status === 'Short Closed' ? '<span class="badge b-ro">⛔ Short Closed</span>'
+                          : item.status === 'Cancelled'    ? '<span class="badge b-ro">✕ Cancelled</span>'
                           : '<span class="badge b-dep">⏳ Pending</span>';
+            const hist = (item.receipts || []).map(rc =>
+              `<div>📥 ${fmtD(rc.date)} · <b style="font-family:var(--mono);">${rc.qty}</b>${rc.invoice ? ' · ' + rc.invoice : ''}${rc.by ? ' · ' + rc.by : ''}</div>`).join('');
+            let action = '—';
+            if (isOpen && pendSet.has(item.itemName.toLowerCase())) {
+              action = '<span class="badge b-dep">⏳ Approval Pending</span>';
+            } else if (isOpen) {
+              action = `<button class="btn bgn bsm" style="font-size:11px;padding:4px 10px;" onclick="openReceivePOItemModal('${poId}','${nm}',${item.orderedQty},'${sup}',${bal},${item.receivedQty})">📥 Receive</button>`;
+              if (item.status === 'Pending')
+                action += `<button class="btn brd bsm" style="font-size:11px;padding:4px 8px;margin-left:4px;" title="Cancel item" onclick="cancelPOItemConfirm('${poId}','${nm}')">✕</button>`;
+              if (item.status === 'Partial' && _currentRole === 'admin')
+                action += `<button class="btn brd bsm" style="font-size:11px;padding:4px 8px;margin-left:4px;" title="Close the balance qty" onclick="shortClosePOItemConfirm('${poId}','${nm}',${bal})">⛔ Short Close</button>`;
+            }
+            const balCell = isOpen ? `<span style="color:var(--orange);">${bal}</span>`
+                          : item.status === 'Short Closed' ? `<span style="color:var(--red);font-size:11px;">${item.shortQty || (item.orderedQty - item.receivedQty)} short</span>`
+                          : '—';
             return `<tr style="border-bottom:1px solid var(--border);">
               <td style="padding:10px 12px;font-weight:600;color:var(--navy);">${item.itemName}
                 <div style="font-size:11px;font-weight:400;color:var(--muted);">${item.unit}</div>
+                ${hist ? `<div style="font-size:11px;font-weight:400;color:var(--muted);margin-top:4px;line-height:1.6;">${hist}</div>` : ''}
               </td>
               <td style="padding:10px 12px;text-align:center;font-family:var(--mono);font-weight:700;">${item.orderedQty}</td>
               <td style="padding:10px 12px;text-align:center;font-family:var(--mono);font-weight:700;color:var(--green);">${item.receivedQty > 0 ? item.receivedQty : '—'}</td>
+              <td style="padding:10px 12px;text-align:center;font-family:var(--mono);font-weight:700;">${balCell}</td>
               <td style="padding:10px 12px;text-align:center;">${stBadgeStr}</td>
               <td style="padding:10px 12px;font-size:11px;color:var(--muted);">
                 ${item.invoice ? `<div>${item.invoice}</div>` : ''}
                 ${item.receivedDate ? `<div>${fmtD(item.receivedDate)}</div>` : '—'}
               </td>
-              <td style="padding:10px 12px;white-space:nowrap;">
-                ${item.status === 'Pending' ? `
-                  <button class="btn bgn bsm" style="font-size:11px;padding:4px 10px;" onclick="openReceivePOItemModal('${poId}','${item.itemName.replace(/'/g,"\\'")}',${item.orderedQty},'${po ? po.supplier||'' : ''}')">✓ Receive</button>
-                  <button class="btn brd bsm" style="font-size:11px;padding:4px 8px;margin-left:4px;" onclick="cancelPOItemConfirm('${poId}','${item.itemName.replace(/'/g,"\\'")}')">✕</button>
-                ` : '—'}
-              </td>
+              <td style="padding:10px 12px;white-space:nowrap;">${action}</td>
             </tr>`;
           }).join('')}
         </tbody>
@@ -171,13 +198,27 @@ async function loadPOItems(poId) {
 // ── RECEIVE PO ITEM MODAL ──
 let _currentPOReceive = null;
 
-function openReceivePOItemModal(poId, itemName, orderedQty, supplier) {
+function openReceivePOItemModal(poId, itemName, orderedQty, supplier, balance, receivedQty) {
   _reqIds.recv = newReqId();
-  _currentPOReceive = { poId, itemName, orderedQty, supplier };
+  const bal = (balance != null) ? Number(balance) : Number(orderedQty);
+  _currentPOReceive = { poId, itemName, orderedQty, supplier, balance: bal };
   document.getElementById('recv-info').innerHTML = `
     <div style="font-weight:600;font-size:14px;margin-bottom:4px;">${itemName}</div>
-    <div style="color:var(--muted);font-size:12px;">PO: <b style="color:var(--accent);">${poId}</b> &nbsp;|&nbsp; Ordered: <b style="font-family:var(--mono);color:var(--navy);">${orderedQty}</b></div>`;
-  document.getElementById('recv-qty').value      = orderedQty;
+    <div style="color:var(--muted);font-size:12px;">PO: <b style="color:var(--accent);">${poId}</b> &nbsp;|&nbsp; Ordered: <b style="font-family:var(--mono);color:var(--navy);">${orderedQty}</b>
+      &nbsp;|&nbsp; Received: <b style="font-family:var(--mono);color:var(--green);">${Number(receivedQty) || 0}</b>
+      &nbsp;|&nbsp; Balance: <b style="font-family:var(--mono);color:var(--orange);">${bal}</b></div>`;
+  const rq = document.getElementById('recv-qty');
+  rq.value = bal;
+  rq.removeAttribute('max');                       // more than ordered can also be received
+  rq.oninput = updRecvExcess;
+  let ex = document.getElementById('recv-excess');
+  if (!ex) {                                       // index.html chhede bina warning box
+    ex = document.createElement('div');
+    ex.id = 'recv-excess';
+    ex.style.cssText = 'display:none;margin-top:8px;padding:7px 10px;border-radius:6px;background:#fff7ed;border:1px solid #fed7aa;color:#b45309;font-size:12px;font-weight:600;';
+    document.getElementById('recv-info').after(ex);
+  }
+  updRecvExcess();
   document.getElementById('recv-m-date').value   = today();
   document.getElementById('recv-invoice').value  = '';
   document.getElementById('recv-supplier').value = supplier || '';
@@ -185,6 +226,16 @@ function openReceivePOItemModal(poId, itemName, orderedQty, supplier) {
   resetRecvPhotos();
   updRecvBillHint(itemName);
   document.getElementById('receive-modal').classList.add('open');
+}
+function updRecvExcess() {
+  const ex = document.getElementById('recv-excess');
+  if (!ex || !_currentPOReceive) return;
+  const q = Number(document.getElementById('recv-qty').value) || 0;
+  const extra = q - _currentPOReceive.balance;
+  if (extra > 0) {
+    ex.textContent = `⚠ ${extra} more than ordered — it will be marked "Excess +${extra}" on the PO`;
+    ex.style.display = 'block';
+  } else ex.style.display = 'none';
 }
 
 async function confirmReceive() {
@@ -291,4 +342,18 @@ async function saveCreatePO() {
   // Save nahi — pehle preview dikhao
   _pendingPOData = { supplier, expDate, items: toCreate };
   previewPOBeforeSave(toCreate, supplier, expDate);
+}
+
+// ============================================================
+// PO SHORT CLOSE — Admin only, reason required
+// ============================================================
+async function shortClosePOItemConfirm(poId, itemName, bal) {
+  const reason = prompt(`Close the balance ${bal} of "${itemName}" (Short Close).\n\nReason (e.g. supplier has no stock):`);
+  if (reason === null) return;
+  if (!reason.trim()) { toast('Reason is required', 'err'); return; }
+  try {
+    await api('shortClosePOItem', { poId, itemName, reason: reason.trim(), by: sessionStorage.getItem('lpx_name') || 'Admin' });
+    toast(`⛔ ${itemName} — balance ${bal} short closed`, 'warn');
+    loadIndents();
+  } catch (e) { toast(e.message, 'err'); }
 }

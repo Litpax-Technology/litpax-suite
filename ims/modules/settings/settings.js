@@ -122,6 +122,7 @@ async function saveSettings() {
 
 async function openOutwardModal(pre) {
   pre = pre || {};
+  _diaryCommitIds = pre.diaryIds || [];
   _reqIds.outward = newReqId();
   document.getElementById('out-date').value     = today();
   document.getElementById('out-dept').value     = pre.department || '';
@@ -139,8 +140,15 @@ async function openOutwardModal(pre) {
     try { _stocks = await api('getStockSummary'); _items = _stocks; }
     catch (e) { toast(e.message, 'err'); }
   }
-  const s = pre.itemName ? _stocks.find(x => x.name === pre.itemName) : null;
-  _outRows = [{ cat: s ? s.cat : '', item: s ? s.name : '', qty: pre.qty || '' }];
+  if (pre.rows && pre.rows.length) {            // Diary ke outward drafts
+    _outRows = pre.rows.map(r => {
+      const st = _stocks.find(x => x.name === r.item);
+      return { cat: st ? st.cat : '', item: st ? st.name : r.item, qty: r.qty };
+    });
+  } else {
+    const s = pre.itemName ? _stocks.find(x => x.name === pre.itemName) : null;
+    _outRows = [{ cat: s ? s.cat : '', item: s ? s.name : '', qty: pre.qty || '' }];
+  }
   renderOutRows();
 }
 
@@ -184,6 +192,12 @@ async function saveOutward() {
       items:    rows.map(r => ({ itemName: r.item, qty: Number(r.qty) })),
     });
     toast(`Outward saved ✓ — ${res.count} items`, 'ok');
+    if (_diaryCommitIds.length) {
+      try { await api('markDiaryDone', { ids: _diaryCommitIds, batchId: res.batchId }); }
+      catch (e) { toast('Outward saved, but the Diary was not updated — refresh the Diary', 'warn'); }
+      _diaryCommitIds = [];
+      loadDiary();
+    }
     closeM('outward-modal');
     resetOutPhotos();
     _stocks = [];
