@@ -941,3 +941,17 @@ h1,.modal-title{font-family:'Fraunces','Iowan Old Style',Georgia,serif;font-weig
 .kpi-card{transition:transform .32s cubic-bezier(.22,1,.36,1),box-shadow .32s cubic-bezier(.22,1,.36,1),border-color .32s}
 .kpi-card:hover{transform:translateY(-4px);border-color:rgba(168,132,63,.4);box-shadow:0 34px 70px -28px rgba(20,22,20,.3)}
 tbody tr:hover td:first-child{box-shadow:inset 3px 0 0 #a8843f}
+
+/* ── DIARY ── */
+.dy-form{display:flex;flex-wrap:wrap;gap:8px;padding:14px;align-items:center;}
+.dy-out{display:flex;gap:8px;flex-wrap:wrap;width:100%;}
+.dy-out .inp{flex:1;min-width:140px;}
+.dy-info{width:100%;font-size:12px;color:var(--muted);}
+.dy-info:empty{display:none;}
+.dy-row{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border-bottom:1px solid var(--border);}
+.dy-row:last-child{border-bottom:0;}
+.dy-l{width:22px;padding-top:2px;text-align:center;}
+.dy-b{flex:1;min-width:0;font-size:13px;word-break:break-word;}
+.dy-b small{color:var(--muted);font-size:11px;}
+.dy-r{display:flex;gap:6px;}
+.dy-done .dy-b{opacity:.6;}

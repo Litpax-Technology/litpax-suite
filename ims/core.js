@@ -12,8 +12,8 @@ const DEPTS = ['Volt Wing','Ampere Wing','Volt x Ampere Wing','Mega Grid','Catho
 // ── ROLES & PINS ──
 // PINs ab yahan NAHI hain — backend verify karta hai (source me kuch nahi dikhta)
 const ROLES = {
-admin:   { name: 'Admin',   homePage: 'stock', pages: ['inward','outward','dispatch','wip','items','opening','bom','indent','stock','reorder','closing','adc','ledger','settings'] },
-  store:      { name: 'Store',    homePage: 'inward',    pages: ['inward','outward','items','opening','bom','indent','stock','reorder'] },
+admin:   { name: 'Admin',   homePage: 'stock', pages: ['inward','outward','dispatch','wip','items','opening','bom','indent','stock','reorder','closing','adc','ledger','diary','pcount','settings'] },
+  store:      { name: 'Store',    homePage: 'inward',    pages: ['inward','outward','diary','pcount','items','opening','bom','indent','stock','reorder'] },
   production: { name: 'Production', homePage: 'dispatch',  pages: ['dispatch','received','wip','stock','items','bom'] },
   purchase:  { name: 'Purchase',  redirect: '../soms/index.html' },
 
@@ -398,6 +398,8 @@ function showPage(id) {
   if (id === 'ledger')       initLedger();
   if (id === 'received')     { const d = document.getElementById('recv-date'); if(d) d.value = today(); loadReceived(); }
   if (id === 'settings')     loadSettings();
+  if (id === 'diary')        loadDiary();
+  if (id === 'pcount')       loadPhysicalCountPage();
 }
 
 // ── BADGES ──
