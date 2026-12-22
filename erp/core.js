@@ -20,12 +20,12 @@ document.getElementById('userAv').textContent = (user.name || 'U')[0].toUpperCas
 
 // Role access
 const roleAccess = {
-    Admin:      ['leads','ordertracking','orders','pendingorders','completedorders','crm','production','dispatch','accounts','inwardapproval','customers','products','suppliers','users','materialprod'],
+    Admin:      ['leads','ordertracking','orders','pendingorders','completedorders','crm','production','dispatch','fg','accounts','inwardapproval','customers','products','suppliers','users','materialprod'],
   Sales:      ['orders','pendingorders','completedorders','customers','mydashboard','leads','leaddash'],
   Accounts:   ['accounts','inwardapproval'],
   Production: ['production','deliverychallan'],
   CRM:        ['crm','orders','pendingorders','completedorders'],
-  Dispatch:   ['dispatch']
+  Dispatch:   ['dispatch','fg']
 };
 // Org Setup ke module ticks (Suite login par aate hain). Set hon to wahi menu, warna purana roleAccess. Admin ko hamesha sab.
 const ORG_ERP = (() => { try { const m = JSON.parse(sessionStorage.getItem('suite_mods') || 'null'); return m && Array.isArray(m.ERP) ? m.ERP : null; } catch (e) { return null; } })();
@@ -108,6 +108,7 @@ const pageMeta = {
   users:{title:'Users & Access',sub:'Manage users and roles'},
   accounts:{title:'Finance',sub:'Order-wise payment, balance and billing'},
   inwardapproval:{title:'Inward Approval',sub:'Every IMS inward — approve or reject'},
+  fg:{title:'FG Stock',sub:'Finished batteries — in, out, returns and stock'},
   customer:{title:'Customer',sub:'All orders, payments, leads, service and replacements for this customer'}
 };
 
@@ -163,6 +164,7 @@ function loadPage(id) {
   else if (id === 'users') loadUsers();
   else if (id === 'accounts') loadAccounts();
   else if (id === 'inwardapproval') loadInwardApproval();
+  else if (id === 'fg') loadFG();
 }
 
 // ERP ka logout (Suite ke andar suite-bridge.js isko Suite ke logout se badal deta hai — naam mat badlo)
