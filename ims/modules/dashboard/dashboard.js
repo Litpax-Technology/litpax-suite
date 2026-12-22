@@ -24,7 +24,6 @@ async function loadDash() {
     _stocks = d.stocks || [];
     setEl('s-total', d.totalItems || 0);
     setEl('s-ro',    d.reorderCount || 0);
-    setEl('s-wip',   (d.wipItems||[]).length || 0);
 
     const nb = document.getElementById('nb');
     if (nb) { nb.style.display = d.reorderCount > 0 ? 'inline' : 'none'; nb.textContent = d.reorderCount; }
@@ -35,7 +34,6 @@ async function loadDash() {
 
     loadSbActivity();
     renderReorderChart(d.stocks || []);
-    renderWipChart(d.wipItems || []);
     renderCategoryChart(d.stocks || []);
 
     setDot('ok', 'Connected');
