@@ -20,7 +20,7 @@ document.getElementById('userAv').textContent = (user.name || 'U')[0].toUpperCas
 
 // Role access
 const roleAccess = {
-    Admin:      ['leads','ordertracking','orders','pendingorders','completedorders','crm','production','dispatch','fg','accounts','inwardapproval','customers','products','suppliers','users','materialprod'],
+    Admin:      ['leads','ordertracking','orders','pendingorders','completedorders','crm','production','dispatch','fg','accounts','inwardapproval','customers','products','suppliers','users'],
   Sales:      ['orders','pendingorders','completedorders','customers','mydashboard','leads','leaddash'],
   Accounts:   ['accounts','inwardapproval'],
   Production: ['production','deliverychallan'],

@@ -76,10 +76,6 @@
           "label": "Delivery Challan"
         },
         {
-          "key": "materialprod",
-          "label": "Material vs Production"
-        },
-        {
           "key": "dispatch",
           "label": "Dispatch"
         },
