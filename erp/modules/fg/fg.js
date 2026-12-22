@@ -1,0 +1,297 @@
+/* ERP — FG (Finished Goods: batteries) · core.js ke globals (api, toast, setText, openModal, closeModal) use karta hai
+ * GAS: FgStock.gs · Data: ERP Dispatch sheet ke FG_Ledger / FG_Count tabs
+ * Entry: Dispatch + Admin · Cancel / Adjust / dobara Opening: sirf Admin (backend bhi yahi check karta hai) */
+let FG = { rows: [], stock: [], holds: [], counts: [], models: [], reasons: [], openingDone: [], canWrite: false, isAdmin: false, view: 'stock', model: '' };
+
+function fgEsc(v) { return String(v == null ? '' : v).replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c])); }
+function fgToday() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function fgDmy(s) { const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : fgEsc(s); }
+const FG_TYPE_BADGE = { 'Opening': 'b-advance', 'In': 'b-ready', 'Return': 'b-pdc', 'Release': 'b-ready', 'To Service': 'b-credit', 'Out': 'b-dispatched', 'Adjust': 'b-pending' };
+const FG_TYPE_LABEL = { 'In': 'From Production', 'Return': 'Customer Return', 'Release': 'Hold → Ready', 'To Service': 'Hold → Service' };
+
+function loadFG() {
+  const box = document.getElementById('fg-body');
+  if (box) box.innerHTML = '<div class="loading"><div class="spin"></div> Loading...</div>';
+  api({ action: 'getFG' }, r => {
+    if (!r || !r.success) { if (box) box.innerHTML = `<div class="empty"><div class="empty-ico">⚠️</div><div class="empty-txt">${fgEsc((r && r.message) || 'Load failed')}</div></div>`; return; }
+    Object.assign(FG, { rows: r.rows || [], stock: r.stock || [], holds: r.holds || [], counts: r.counts || [], models: r.models || [],
+      reasons: r.reasons || [], openingDone: r.openingDone || [], canWrite: !!r.canWrite, isAdmin: !!r.isAdmin });
+    fgStats();
+    fgButtons();
+    fgRender();
+  });
+}
+
+function fgStats() {
+  const t = fgToday(), act = FG.rows.filter(r => r.Status !== 'Cancelled');
+  setText('fg-ready', FG.stock.reduce((s, x) => s + (x.ready || 0), 0));
+  setText('fg-hold', FG.stock.reduce((s, x) => s + (x.hold || 0), 0));
+  setText('fg-in-today', act.filter(r => r.Date === t && (r.Type === 'In' || r.Type === 'Return')).reduce((s, r) => s + r.Qty, 0));
+  setText('fg-out-today', act.filter(r => r.Date === t && r.Type === 'Out').reduce((s, r) => s + r.Qty, 0));
+  const hb = document.getElementById('fg-hold-badge');
+  if (hb) { hb.textContent = FG.holds.length; hb.style.display = FG.holds.length ? 'inline-block' : 'none'; }
+}
+
+function fgButtons() {
+  const w = FG.canWrite, a = FG.isAdmin;
+  document.querySelectorAll('.fg-w').forEach(b => { b.style.display = w ? '' : 'none'; });
+  document.querySelectorAll('.fg-a').forEach(b => { b.style.display = a ? '' : 'none'; });
+}
+
+function fgView(v, el) {
+  FG.view = v;
+  if (v !== 'ledger') FG.model = '';
+  document.querySelectorAll('#fgTabs .btn').forEach(b => b.classList.remove('btn-primary'));
+  if (el) el.classList.add('btn-primary');
+  fgRender();
+}
+
+function fgRender() {
+  const box = document.getElementById('fg-body');
+  if (!box) return;
+  document.getElementById('fg-ledger-tools').style.display = FG.view === 'ledger' ? 'flex' : 'none';
+  if (FG.view === 'stock') box.innerHTML = fgStockHtml();
+  else if (FG.view === 'hold') box.innerHTML = fgHoldHtml();
+  else if (FG.view === 'ledger') box.innerHTML = fgLedgerHtml();
+  else box.innerHTML = fgCountHtml();
+}
+
+function fgEmpty(t) { return `<div class="empty"><div class="empty-ico">📦</div><div class="empty-txt">${fgEsc(t)}</div></div>`; }
+
+function fgStockHtml() {
+  const q = (document.getElementById('fgStockSearch')?.value || '').toLowerCase();
+  const list = FG.stock.filter(s => (s.ready || s.hold || s.in || s.out) && (!q || s.model.toLowerCase().includes(q)));
+  if (!list.length) return fgEmpty(FG.rows.length ? 'No stock' : 'No FG entries yet — start with Opening');
+  return `<div class="table-wrap"><table><thead><tr><th>Model</th><th>Ready</th><th>Hold (needs check)</th><th>Total</th><th>In (production)</th><th>Returns</th><th>Out</th><th></th></tr></thead><tbody>${
+    list.map(s => `<tr><td><b>${fgEsc(s.model)}</b></td><td><b>${s.ready}</b></td><td>${s.hold ? `<span class="badge b-pending">${s.hold}</span>` : '0'}</td>
+      <td>${s.ready + s.hold}</td><td>${s.in}</td><td>${s.ret}</td><td>${s.out}</td>
+      <td><button class="btn btn-sm" data-m="${fgEsc(s.model)}" onclick="fgShowModel(this.dataset.m)">Entries</button></td></tr>`).join('')
+  }</tbody></table></div>`;
+}
+
+function fgShowModel(m) {
+  FG.model = m;
+  FG.view = 'ledger';
+  document.querySelectorAll('#fgTabs .btn').forEach(b => b.classList.toggle('btn-primary', b.dataset.v === 'ledger'));
+  fgRender();
+}
+
+function fgHoldHtml() {
+  if (!FG.holds.length) return fgEmpty('Nothing on hold');
+  return `<div class="table-wrap"><table><thead><tr><th>Return ID</th><th>Date</th><th>Model</th><th>On hold</th><th>Customer</th><th>Order ID</th><th>Reason</th><th></th></tr></thead><tbody>${
+    FG.holds.map(h => `<tr><td class="td-id">${fgEsc(h.id)}</td><td>${fgDmy(h.date)}</td><td>${fgEsc(h.model)}</td><td><b>${h.left}</b></td>
+      <td>${fgEsc(h.customer)}</td><td>${fgEsc(h.orderId)}</td><td>${fgEsc(h.reason)}</td>
+      <td style="white-space:nowrap;">${FG.canWrite ? `<button class="btn btn-sm btn-primary" onclick="fgHoldModal('${fgEsc(h.id)}','release')">OK → FG</button>
+        <button class="btn btn-sm" onclick="fgHoldModal('${fgEsc(h.id)}','service')">Send to Service</button>` : ''}</td></tr>`).join('')
+  }</tbody></table></div>`;
+}
+
+function fgLedgerRows() {
+  const q = (document.getElementById('fgSearch')?.value || '').toLowerCase();
+  const ty = document.getElementById('fgType')?.value || '';
+  const from = document.getElementById('fgFrom')?.value || '', to = document.getElementById('fgTo')?.value || '';
+  const st = document.getElementById('fgStatus')?.value || 'Active';
+  return FG.rows.filter(r => (!FG.model || r.Model === FG.model) && (!ty || r.Type === ty) && (!from || r.Date >= from) && (!to || r.Date <= to)
+    && (st === 'all' || (st === 'Cancelled' ? r.Status === 'Cancelled' : r.Status !== 'Cancelled'))
+    && (!q || [r['FG ID'], r.Model, r.Customer, r['Order ID'], r.Barcode, r.Reason, r.Remarks, r.By].join(' ').toLowerCase().includes(q)));
+}
+
+function fgLedgerHtml() {
+  const list = fgLedgerRows();
+  const chip = FG.model ? `<div style="margin-bottom:10px;">Model: <b>${fgEsc(FG.model)}</b> <button class="btn btn-sm" onclick="FG.model='';fgRender()">✕ All models</button></div>` : '';
+  if (!list.length) return chip + fgEmpty('No entries');
+  return chip + `<div class="table-wrap"><table><thead><tr><th>FG ID</th><th>Date</th><th>Type</th><th>Model</th><th>Qty</th><th>Condition</th><th>Customer</th><th>Order ID</th><th>Barcode</th><th>Reason / Remarks</th><th>By</th><th>Status</th><th></th></tr></thead><tbody>${
+    list.map(r => {
+      const off = r.Status === 'Cancelled';
+      const sign = (r.Type === 'Out' || r.Type === 'To Service') ? '−' : (r.Type === 'Adjust' && r.Qty < 0 ? '' : '+');
+      return `<tr style="${off ? 'opacity:.5;text-decoration:line-through;' : ''}"><td class="td-id">${fgEsc(r['FG ID'])}</td><td>${fgDmy(r.Date)}</td>
+        <td><span class="badge ${FG_TYPE_BADGE[r.Type] || ''}">${fgEsc(FG_TYPE_LABEL[r.Type] || r.Type)}</span></td><td>${fgEsc(r.Model)}</td>
+        <td><b>${sign}${r.Qty}</b></td><td>${r.Condition === 'Hold' ? 'Needs check' : fgEsc(r.Condition)}</td><td>${fgEsc(r.Customer)}</td><td>${fgEsc(r['Order ID'])}</td>
+        <td style="max-width:160px;word-break:break-all;">${fgEsc(r.Barcode)}</td>
+        <td style="max-width:220px;">${fgEsc([r.Reason, r.Remarks, r.Ref && 'Ref ' + r.Ref].filter(Boolean).join(' · '))}${off ? `<div style="color:var(--error);text-decoration:none;">Cancelled: ${fgEsc(r['Cancel Reason'])} (${fgEsc(r['Cancelled By'])})</div>` : ''}</td>
+        <td>${fgEsc(r.By)}</td><td>${off ? 'Cancelled' : 'Active'}</td>
+        <td>${FG.isAdmin && !off ? `<button class="btn btn-sm" onclick="fgCancelModal('${fgEsc(r['FG ID'])}')">Cancel</button>` : ''}</td></tr>`;
+    }).join('')
+  }</tbody></table></div>`;
+}
+
+function fgCountHtml() {
+  if (!FG.counts.length) return fgEmpty('No physical counts yet');
+  return `<div class="table-wrap"><table><thead><tr><th>Count ID</th><th>Date</th><th>Model</th><th>Physical</th><th>System Ready</th><th>System Hold</th><th>Difference</th><th>Remarks</th><th>By</th></tr></thead><tbody>${
+    FG.counts.map(c => { const d = Number(c.Difference) || 0; return `<tr><td class="td-id">${fgEsc(c['Count ID'])}</td><td>${fgDmy(c.Date)}</td><td>${fgEsc(c.Model)}</td>
+      <td><b>${fgEsc(c.Physical)}</b></td><td>${fgEsc(c['System Ready'])}</td><td>${fgEsc(c['System Hold'])}</td>
+      <td style="font-weight:700;color:${d ? 'var(--error)' : 'var(--success)'};">${d > 0 ? '+' : ''}${d}</td><td>${fgEsc(c.Remarks)}</td><td>${fgEsc(c.By)}</td></tr>`; }).join('')
+  }</tbody></table></div>`;
+}
+
+/* ---------------- CSV export (ledger, jo filter laga hai wahi) ---------------- */
+function fgExport() {
+  const H = ['FG ID', 'Date', 'Type', 'Model', 'Qty', 'Condition', 'Customer', 'Order ID', 'Barcode', 'Reason', 'Remarks', 'Ref', 'By', 'Status', 'Cancel Reason'];
+  const cell = v => { const s = String(v == null ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const csv = [H.join(',')].concat(fgLedgerRows().map(r => H.map(h => cell(r[h])).join(','))).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' }));
+  a.download = 'FG_Ledger_' + fgToday() + '.csv';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/* ---------------- forms (ek hi modal, andar ka form badalta hai) ---------------- */
+function fgModelOptions() {
+  const set = new Set(FG.models.concat(FG.stock.map(s => s.model)));
+  return [...set].sort().map(m => `<option value="${fgEsc(m)}">`).join('');
+}
+function fgOpen(title, html, onSave) {
+  document.getElementById('fgModalTitle').textContent = title;
+  document.getElementById('fgModalBody').innerHTML = `<datalist id="fgModelList">${fgModelOptions()}</datalist>` + html;
+  const b = document.getElementById('fgModalSave');
+  b.disabled = false; b.textContent = 'Save';
+  b.onclick = () => onSave(b);
+  openModal('fgModal');
+}
+function fgVal(id) { const e = document.getElementById(id); return e ? e.value.trim() : ''; }
+function fgSend(btn, params, okMsg) {
+  btn.disabled = true; btn.textContent = 'Saving...';
+  api(params, r => {
+    btn.disabled = false; btn.textContent = 'Save';
+    if (!r || !r.success) { toast((r && r.message) || 'Save failed', 'e'); return; }
+    toast(okMsg, 's');
+    closeModal('fgModal');
+    loadFG();
+  });
+}
+function fgModelOk(m) {
+  if (!m) { toast('Pick a model', 'e'); return false; }
+  const known = new Set(FG.models.concat(FG.stock.map(s => s.model)));
+  if (known.size && !known.has(m)) { toast('Pick a model from the list', 'e'); return false; }
+  return true;
+}
+const fgDateField = id => `<div class="form-group"><label class="form-label">Date</label><input class="form-control" type="date" id="${id}" value="${fgToday()}"></div>`;
+const fgModelField = id => `<div class="form-group"><label class="form-label">Model</label><input class="form-control" id="${id}" list="fgModelList" placeholder="Search model" autocomplete="off"></div>`;
+
+function fgInModal() {
+  fgOpen('FG In — From Production', `<div class="form-grid">${fgDateField('fgf-date')}${fgModelField('fgf-model')}
+    <div class="form-group"><label class="form-label">Qty</label><input class="form-control" type="number" min="1" step="1" id="fgf-qty"></div>
+    <div class="form-group"><label class="form-label">Barcode(s) — optional</label><input class="form-control" id="fgf-bc" placeholder="Scan or type, comma separated"></div>
+    <div class="form-group" style="grid-column:1/-1;"><label class="form-label">Remarks</label><input class="form-control" id="fgf-rem"></div></div>`, btn => {
+    const m = fgVal('fgf-model'); if (!fgModelOk(m)) return;
+    fgSend(btn, { action: 'fgIn', kind: 'production', date: fgVal('fgf-date'), model: m, qty: fgVal('fgf-qty'), barcode: fgVal('fgf-bc'), remarks: fgVal('fgf-rem') }, 'Added to FG');
+  });
+}
+
+function fgReturnModal() {
+  const rs = FG.reasons.map(r => `<option>${fgEsc(r)}</option>`).join('');
+  fgOpen('Customer Return', `<div class="form-grid">${fgDateField('fgf-date')}${fgModelField('fgf-model')}
+    <div class="form-group"><label class="form-label">Qty</label><input class="form-control" type="number" min="1" step="1" id="fgf-qty"></div>
+    <div class="form-group"><label class="form-label">Customer</label><input class="form-control" id="fgf-cust" placeholder="Customer name"></div>
+    <div class="form-group"><label class="form-label">Order ID — optional</label><input class="form-control" id="fgf-order" placeholder="ORD-0000"></div>
+    <div class="form-group"><label class="form-label">Reason</label><select class="form-control" id="fgf-reason"><option value="">Select</option>${rs}</select></div>
+    <div class="form-group"><label class="form-label">Condition</label><select class="form-control" id="fgf-cond"><option value="">Select</option><option value="OK">OK — add to ready stock</option><option value="Hold">Needs check — keep on hold</option></select></div>
+    <div class="form-group"><label class="form-label">Barcode(s) — optional</label><input class="form-control" id="fgf-bc"></div>
+    <div class="form-group" style="grid-column:1/-1;"><label class="form-label">Remarks</label><input class="form-control" id="fgf-rem"></div></div>`, btn => {
+    const m = fgVal('fgf-model'); if (!fgModelOk(m)) return;
+    if (!fgVal('fgf-cust')) { toast('Customer is required', 'e'); return; }
+    if (!fgVal('fgf-reason')) { toast('Pick a reason', 'e'); return; }
+    if (!fgVal('fgf-cond')) { toast('Pick the condition', 'e'); return; }
+    fgSend(btn, { action: 'fgIn', kind: 'return', date: fgVal('fgf-date'), model: m, qty: fgVal('fgf-qty'), customer: fgVal('fgf-cust'), orderId: fgVal('fgf-order'),
+      reason: fgVal('fgf-reason'), condition: fgVal('fgf-cond'), barcode: fgVal('fgf-bc'), remarks: fgVal('fgf-rem') }, 'Return saved');
+  });
+}
+
+function fgOutModal() {
+  fgOpen('FG Out', `<div class="form-grid">${fgDateField('fgf-date')}${fgModelField('fgf-model')}
+    <div class="form-group"><label class="form-label">Qty</label><input class="form-control" type="number" min="1" step="1" id="fgf-qty"><div id="fgf-avail" style="font-size:12px;color:var(--muted);margin-top:4px;"></div></div>
+    <div class="form-group"><label class="form-label">Customer</label><input class="form-control" id="fgf-cust" placeholder="Customer name"></div>
+    <div class="form-group"><label class="form-label">Order ID — optional</label><input class="form-control" id="fgf-order" placeholder="ORD-0000"></div>
+    <div class="form-group"><label class="form-label">Barcode(s) — optional</label><input class="form-control" id="fgf-bc"></div>
+    <div class="form-group" style="grid-column:1/-1;"><label class="form-label">Remarks</label><input class="form-control" id="fgf-rem"></div></div>`, btn => {
+    const m = fgVal('fgf-model'); if (!fgModelOk(m)) return;
+    if (!fgVal('fgf-cust')) { toast('Customer is required', 'e'); return; }
+    const s = FG.stock.find(x => x.model === m), q = Number(fgVal('fgf-qty')) || 0;
+    if (q > (s ? s.ready : 0)) { toast('Only ' + (s ? s.ready : 0) + ' ready for ' + m, 'e'); return; }
+    fgSend(btn, { action: 'fgOut', date: fgVal('fgf-date'), model: m, qty: fgVal('fgf-qty'), customer: fgVal('fgf-cust'), orderId: fgVal('fgf-order'),
+      barcode: fgVal('fgf-bc'), remarks: fgVal('fgf-rem') }, 'FG out saved');
+  });
+  document.getElementById('fgf-model').addEventListener('input', e => {
+    const s = FG.stock.find(x => x.model === e.target.value.trim());
+    document.getElementById('fgf-avail').textContent = e.target.value.trim() ? 'Ready: ' + (s ? s.ready : 0) : '';
+  });
+}
+
+function fgHoldModal(id, act) {
+  const h = FG.holds.find(x => x.id === id); if (!h) return;
+  fgOpen(act === 'release' ? 'Checked OK → move to ready stock' : 'Send to Service', `<p style="margin:0 0 12px;">${fgEsc(h.id)} · ${fgEsc(h.model)} · on hold: <b>${h.left}</b></p>
+    <div class="form-grid">${fgDateField('fgf-date')}
+    <div class="form-group"><label class="form-label">Qty</label><input class="form-control" type="number" min="1" max="${h.left}" step="1" id="fgf-qty" value="${h.left}"></div>
+    <div class="form-group" style="grid-column:1/-1;"><label class="form-label">${act === 'service' ? 'Why it goes to Service' : 'Remarks'}</label><input class="form-control" id="fgf-rem"></div></div>`, btn => {
+    if (act === 'service' && !fgVal('fgf-rem')) { toast('Write why it goes to Service', 'e'); return; }
+    fgSend(btn, { action: 'fgHold', ref: id, act, date: fgVal('fgf-date'), qty: fgVal('fgf-qty'), remarks: fgVal('fgf-rem') }, act === 'release' ? 'Moved to ready stock' : 'Sent to Service');
+  });
+}
+
+/* Opening + Physical Count: kai models ek saath (har line: model + qty) */
+function fgLinesHtml(qtyLabel) {
+  return `<div id="fgLines"></div><button type="button" class="btn btn-sm" onclick="fgAddLine('${qtyLabel}')">+ Add model</button>`;
+}
+function fgAddLine(qtyLabel) {
+  const box = document.getElementById('fgLines'), i = box.children.length;
+  const d = document.createElement('div');
+  d.className = 'form-grid fg-line';
+  d.style.marginBottom = '8px';
+  d.innerHTML = `<div class="form-group"><label class="form-label">Model ${i + 1}</label><input class="form-control fgl-m" list="fgModelList" autocomplete="off"></div>
+    <div class="form-group"><label class="form-label">${qtyLabel}</label><input class="form-control fgl-q" type="number" min="0" step="1"></div>`;
+  box.appendChild(d);
+}
+function fgReadLines(qtyKey) {
+  const out = [], seen = new Set();
+  for (const d of document.querySelectorAll('#fgLines .fg-line')) {
+    const m = d.querySelector('.fgl-m').value.trim(), q = d.querySelector('.fgl-q').value.trim();
+    if (!m && !q) continue;
+    if (!fgModelOk(m)) return null;
+    if (q === '') { toast('Qty missing for ' + m, 'e'); return null; }
+    if (seen.has(m)) { toast('Model repeated: ' + m, 'e'); return null; }
+    seen.add(m);
+    out.push({ model: m, [qtyKey]: q });
+  }
+  if (!out.length) { toast('Add at least one model', 'e'); return null; }
+  return out;
+}
+
+function fgOpeningModal() {
+  const done = FG.openingDone.length ? `<p style="margin:0 0 12px;font-size:12px;color:var(--muted);">Opening already saved for ${FG.openingDone.length} model(s). ${FG.isAdmin ? 'As Admin you can add again (cancel the old one first).' : 'Only Admin can change those.'}</p>` : '';
+  fgOpen('FG Opening Stock (one time, after physical count)', done + `<div class="form-grid">${fgDateField('fgf-date')}<div class="form-group"><label class="form-label">Remarks</label><input class="form-control" id="fgf-rem"></div></div>` + fgLinesHtml('Qty'), btn => {
+    const lines = fgReadLines('qty'); if (!lines) return;
+    if (lines.some(l => !(Number(l.qty) > 0))) { toast('Opening qty must be above 0', 'e'); return; }
+    if (!confirm('Save opening for ' + lines.length + ' model(s)? After saving, only Admin can change it.')) return;
+    fgSend(btn, { action: 'fgOpening', date: fgVal('fgf-date'), remarks: fgVal('fgf-rem'), items: JSON.stringify(lines) }, 'Opening saved');
+  });
+  for (let i = 0; i < 3; i++) fgAddLine('Qty');
+}
+
+function fgCountModal() {
+  fgOpen('Physical Count', `<p style="margin:0 0 12px;font-size:12px;color:var(--muted);">Count ready + on-hold batteries together. This only records the count — stock does not change.</p>
+    <div class="form-grid">${fgDateField('fgf-date')}<div class="form-group"><label class="form-label">Remarks</label><input class="form-control" id="fgf-rem"></div></div>` + fgLinesHtml('Counted qty'), btn => {
+    const lines = fgReadLines('physical'); if (!lines) return;
+    fgSend(btn, { action: 'fgCount', date: fgVal('fgf-date'), remarks: fgVal('fgf-rem'), items: JSON.stringify(lines) }, 'Count saved');
+  });
+  FG.stock.filter(s => s.ready || s.hold).forEach(s => { fgAddLine('Counted qty'); const l = document.querySelector('#fgLines .fg-line:last-child .fgl-m'); l.value = s.model; });
+  if (!document.querySelectorAll('#fgLines .fg-line').length) fgAddLine('Counted qty');
+}
+
+function fgAdjustModal() {
+  fgOpen('Adjust FG Stock (Admin)', `<div class="form-grid">${fgDateField('fgf-date')}${fgModelField('fgf-model')}
+    <div class="form-group"><label class="form-label">Qty (+ add / − remove)</label><input class="form-control" type="number" step="1" id="fgf-qty" placeholder="e.g. -2"></div>
+    <div class="form-group"><label class="form-label">Reason</label><input class="form-control" id="fgf-rem" placeholder="e.g. Physical count difference"></div></div>`, btn => {
+    const m = fgVal('fgf-model'); if (!fgModelOk(m)) return;
+    if (!fgVal('fgf-rem')) { toast('Write the reason', 'e'); return; }
+    fgSend(btn, { action: 'fgAdjust', date: fgVal('fgf-date'), model: m, qty: fgVal('fgf-qty'), remarks: fgVal('fgf-rem') }, 'Stock adjusted');
+  });
+}
+
+function fgCancelModal(id) {
+  fgOpen('Cancel entry ' + id, `<p style="margin:0 0 12px;">The entry stays in the ledger, marked Cancelled, and stops counting in stock.</p>
+    <div class="form-group"><label class="form-label">Reason</label><input class="form-control" id="fgf-rem"></div>`, btn => {
+    if (!fgVal('fgf-rem')) { toast('Write the reason', 'e'); return; }
+    fgSend(btn, { action: 'fgCancel', id, reason: fgVal('fgf-rem') }, id + ' cancelled');
+  });
+}

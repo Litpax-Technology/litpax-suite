@@ -30,7 +30,8 @@
           "completedorders"
         ],
         "Dispatch": [
-          "dispatch"
+          "dispatch",
+          "fg"
         ]
       },
       "modules": [
@@ -81,6 +82,10 @@
         {
           "key": "dispatch",
           "label": "Dispatch"
+        },
+        {
+          "key": "fg",
+          "label": "FG Stock"
         },
         {
           "key": "accounts",

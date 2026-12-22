@@ -69,6 +69,7 @@
   <div class="nav-item" onclick="nav('production',this)" id="nav-production"><span class="nav-icon">⚙️</span>Production</div>
       <div class="nav-item" onclick="nav('dispatch',this)" id="nav-dispatch"><span class="nav-icon">🚚</span>Dispatch</div>
   <div class="nav-item" onclick="nav('deliverychallan',this)" id="nav-deliverychallan"><span class="nav-icon">📄</span>Delivery Challan</div>
+  <div class="nav-item" onclick="nav('fg',this)" id="nav-fg"><span class="nav-icon">🔋</span>FG Stock</div>
     <div class="nav-item" onclick="window.open('MaterialProd/','_blank')" id="nav-materialprod"><span class="nav-icon">📦</span>Material vs Production</div>
   <div class="nav-sec" id="sec-master">Master Data</div>
   <div class="nav-item" onclick="nav('customers',this)" id="nav-customers"><span class="nav-icon">👥</span>Accounts</div>
@@ -507,6 +508,48 @@
   </div>
 </div>
 
+<div class="page" id="page-fg">
+  <div class="stats-row">
+    <div class="stat c-green"><div class="stat-lbl">Ready in FG</div><div class="stat-val" id="fg-ready">0</div></div>
+    <div class="stat c-amber"><div class="stat-lbl">On Hold (needs check)</div><div class="stat-val" id="fg-hold">0</div></div>
+    <div class="stat c-blue"><div class="stat-lbl">In Today</div><div class="stat-val" id="fg-in-today">0</div></div>
+    <div class="stat c-purple"><div class="stat-lbl">Out Today</div><div class="stat-val" id="fg-out-today">0</div></div>
+  </div>
+  <div class="card">
+    <div class="card-head">
+      <div class="card-actions" id="fgTabs" style="gap:6px;flex-wrap:wrap;">
+        <button class="btn btn-sm btn-primary" data-v="stock" onclick="fgView('stock',this)">Stock</button>
+        <button class="btn btn-sm" data-v="hold" onclick="fgView('hold',this)">Hold <span id="fg-hold-badge" style="display:none;margin-left:4px;background:var(--error);color:#fff;font-size:10px;font-weight:700;padding:1px 7px;border-radius:10px;">0</span></button>
+        <button class="btn btn-sm" data-v="ledger" onclick="fgView('ledger',this)">Ledger</button>
+        <button class="btn btn-sm" data-v="counts" onclick="fgView('counts',this)">Physical Counts</button>
+      </div>
+      <div class="card-actions" style="gap:6px;flex-wrap:wrap;">
+        <button class="btn btn-sm btn-primary fg-w" style="display:none" onclick="fgInModal()">+ FG In</button>
+        <button class="btn btn-sm fg-w" style="display:none" onclick="fgReturnModal()">+ Customer Return</button>
+        <button class="btn btn-sm btn-primary fg-w" style="display:none" onclick="fgOutModal()">− FG Out</button>
+        <button class="btn btn-sm fg-w" style="display:none" onclick="fgOpeningModal()">Opening</button>
+        <button class="btn btn-sm fg-w" style="display:none" onclick="fgCountModal()">Physical Count</button>
+        <button class="btn btn-sm fg-a" style="display:none" onclick="fgAdjustModal()">Adjust</button>
+        <button class="btn btn-sm" onclick="loadFG()">↻ Refresh</button>
+      </div>
+    </div>
+    <div id="fg-ledger-tools" style="display:none;gap:8px;flex-wrap:wrap;padding:10px 16px 0;">
+      <input class="search-input" id="fgSearch" placeholder="Search model / customer / order / barcode..." oninput="fgRender()" style="width:240px;padding:6px 10px;font-size:12px;">
+      <select class="form-control" id="fgType" onchange="fgRender()" style="width:auto;padding:5px 8px;font-size:12px;">
+        <option value="">All types</option><option value="Opening">Opening</option><option value="In">From Production</option><option value="Return">Customer Return</option>
+        <option value="Release">Hold → Ready</option><option value="To Service">Hold → Service</option><option value="Out">Out</option><option value="Adjust">Adjust</option>
+      </select>
+      <select class="form-control" id="fgStatus" onchange="fgRender()" style="width:auto;padding:5px 8px;font-size:12px;">
+        <option value="Active">Active</option><option value="Cancelled">Cancelled</option><option value="all">All</option>
+      </select>
+      <input class="form-control" type="date" id="fgFrom" onchange="fgRender()" style="width:auto;padding:5px 8px;font-size:12px;" title="From">
+      <input class="form-control" type="date" id="fgTo" onchange="fgRender()" style="width:auto;padding:5px 8px;font-size:12px;" title="To">
+      <button class="btn btn-sm" onclick="fgExport()">⬇ Export CSV</button>
+    </div>
+    <div id="fg-body" style="padding:12px 16px;"><div class="loading"><div class="spin"></div></div></div>
+  </div>
+</div>
+
 <div class="page" id="page-inwardapproval">
   <div class="pipeline" id="iaPipeline">
     <div class="pipe-node active" onclick="filterInwardApproval('Pending',this)"><div class="pipe-icon">⏳</div><div class="pipe-count" id="iac-pending">0</div><div class="pipe-lbl">Pending</div></div>
@@ -533,6 +576,15 @@
 </div><!-- end app-body -->
 
 <div class="toast-wrap" id="toastWrap"></div>
+
+<!-- ===== FG MODAL (FG Stock ke saare forms) ===== -->
+<div class="modal-overlay" id="fgModal">
+  <div class="modal">
+    <div class="modal-head"><div class="modal-title" id="fgModalTitle">FG</div><button class="modal-close" onclick="closeModal('fgModal')">✕</button></div>
+    <div class="modal-body" id="fgModalBody"></div>
+    <div class="modal-foot"><button class="btn" onclick="closeModal('fgModal')">Close</button><button class="btn btn-primary" id="fgModalSave">Save</button></div>
+  </div>
+</div>
 
 <!-- ===== NEW ORDER MODAL ===== -->
 <div class="modal-overlay" id="orderModal">
@@ -1528,6 +1580,7 @@
 <script src="modules/leads/leads.js?v=53b8c47f"></script>
 <script src="launcher.js?v=b6249886"></script>
 <script src="modules/accounts/inward.js?v=f1892e3e"></script>
+<script src="modules/fg/fg.js?v=1"></script>
 <script src="modules/accounts/slips.js?v=b438c3d6"></script>
 <script src="modules/customers/docs.js?v=40c7e3ad"></script>
 <script src="modules/customers/spec.js?v=752fd980"></script>
