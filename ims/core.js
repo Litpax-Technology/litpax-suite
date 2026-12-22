@@ -12,9 +12,9 @@ const DEPTS = ['Volt Wing','Ampere Wing','Volt x Ampere Wing','Mega Grid','Catho
 // ── ROLES & PINS ──
 // PINs ab yahan NAHI hain — backend verify karta hai (source me kuch nahi dikhta)
 const ROLES = {
-admin:   { name: 'Admin',   homePage: 'stock', pages: ['inward','outward','dispatch','wip','items','opening','bom','indent','stock','reorder','closing','adc','ledger','diary','pcount','settings'] },
-  store:      { name: 'Store',    homePage: 'inward',    pages: ['inward','outward','diary','pcount','items','opening','bom','indent','stock','reorder'] },
-  production: { name: 'Production', homePage: 'dispatch',  pages: ['dispatch','received','wip','stock','items','bom'] },
+admin:   { name: 'Admin',   homePage: 'stock', pages: ['inward','outward','items','opening','indent','stock','reorder','closing','adc','ledger','diary','pcount','settings'] },
+  inward:  { name: 'Inward',  homePage: 'inward',  pages: ['inward','indent','items','opening','stock','reorder','pcount'] },
+  outward: { name: 'Outward', homePage: 'outward', pages: ['outward','diary','stock','ledger','pcount'] },
   purchase:  { name: 'Purchase',  redirect: '../soms/index.html' },
 
 };
@@ -385,18 +385,14 @@ function showPage(id) {
   if (id === 'dashboard')    loadDash();
   if (id === 'inward')       loadInward();
   if (id === 'outward')      loadOutward();
-  if (id === 'dispatch')     { const d = document.getElementById('dis-filter-date'); if(d && !d.value) d.value = today(); loadDispatch(); }
   if (id === 'items')        loadItems();
-  if (id === 'bom')          loadBom();
   if (id === 'stock')        loadStock();
   if (id === 'reorder')      loadReorder();
   if (id === 'closing')      { document.getElementById('cl-date').value = today(); genClosing(); }
   if (id === 'opening')      loadOpeningStock();
   if (id === 'indent')       loadIndents();
-  if (id === 'wip')          loadWip();
   if (id === 'adc')          initADC();
   if (id === 'ledger')       initLedger();
-  if (id === 'received')     { const d = document.getElementById('recv-date'); if(d) d.value = today(); loadReceived(); }
   if (id === 'settings')     loadSettings();
   if (id === 'diary')        loadDiary();
   if (id === 'pcount')       loadPhysicalCountPage();

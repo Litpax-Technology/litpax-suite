@@ -69,15 +69,11 @@
         <div class="ni" onclick="showPage('outward')" data-page="outward"><span class="ic">📤</span><span>Outward</span></div>
         <div class="ni" onclick="showPage('diary')" data-page="diary"><span class="ic">📔</span><span>Diary</span></div>
         <div class="ni" onclick="showPage('pcount')" data-page="pcount"><span class="ic">🔢</span><span>Physical Count</span></div>
-        <div class="ni" onclick="showPage('dispatch')" data-page="dispatch"><span class="ic">🚚</span><span>Dispatch</span></div>
-        <div class="ni" onclick="showPage('received')" data-page="received"><span class="ic">📥</span><span>Received from Store</span></div>
-        <div class="ni" onclick="showPage('wip')" data-page="wip"><span class="ic">🏭</span><span>WIP Tracker</span></div>
       </div>
       <div class="ng">
         <div class="ng-label">Masters</div>
         <div class="ni" onclick="showPage('items')" data-page="items"><span class="ic">📦</span><span>Items</span></div>
         <div class="ni" onclick="showPage('opening')" data-page="opening"><span class="ic">🏁</span><span>Opening Stock</span></div>
-        <div class="ni" onclick="showPage('bom')" data-page="bom"><span class="ic">🔧</span><span>BOM Manager</span></div>
         <div class="ni" onclick="showPage('indent')" data-page="indent"><span class="ic">📋</span><span>Indent / PO</span><span class="nbadge" id="nb-indent" style="display:none">0</span></div>
       </div>
       <div class="ng">
@@ -127,14 +123,13 @@
       </div>
 
       <!-- KPI — 3 CARDS ONLY -->
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px;">
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-bottom:20px;">
         <div class="kpi-card kpi-blue"><div class="kpi-icon">📦</div><div class="kpi-val" id="s-total">—</div><div class="kpi-label">Total Items</div></div>
-        <div class="kpi-card kpi-purple"><div class="kpi-icon">🏭</div><div class="kpi-val" id="s-wip">—</div><div class="kpi-label">Items in WIP</div></div>
         <div class="kpi-card kpi-red" style="cursor:pointer;" onclick="showPage('reorder')"><div class="kpi-icon">⚠️</div><div class="kpi-val" id="s-ro">—</div><div class="kpi-label">Reorder Alerts</div></div>
       </div>
 
-      <!-- CHARTS ROW 1: Reorder + WIP -->
-      <div class="g2" style="margin-bottom:14px;">
+      <!-- CHARTS ROW 1: Reorder -->
+      <div style="margin-bottom:14px;">
         <div class="card">
           <div class="ch" style="background:linear-gradient(90deg,#fff8f0,#fff3e8);">
             <div style="display:flex;align-items:center;gap:6px;"><span style="font-size:15px;">⚠️</span><h2>Reorder / Critical Items</h2></div>
@@ -142,14 +137,6 @@
           </div>
           <div style="padding:16px 18px;" id="reorder-chart-wrap">
             <canvas id="reorderChart" height="220"></canvas>
-          </div>
-        </div>
-        <div class="card">
-          <div class="ch" style="background:linear-gradient(90deg,#faf5ff,#f3eeff);">
-            <div style="display:flex;align-items:center;gap:6px;"><span style="font-size:15px;">🏭</span><h2>WIP — In Production</h2></div>
-          </div>
-          <div style="padding:16px 18px;" id="wip-chart-wrap">
-            <canvas id="wipChart" height="220"></canvas>
           </div>
         </div>
       </div>
@@ -290,60 +277,6 @@
       </div>
     </div>
     
-    <div class="page" id="page-dispatch">
-      <div class="tb">
-        <div class="pt"><h1>Dispatch</h1><p>Production → Finished Goods — auto deduction via BOM</p></div>
-        <div class="ta" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-          <input type="date" class="inp" id="dis-filter-date" style="width:160px;" onchange="loadDispatch()">
-          <button class="btn bg bsm" onclick="document.getElementById('dis-filter-date').value='';loadDispatch()">All Dates</button>
-          <button class="btn bp" onclick="openDispatchModal()">+ New Dispatch</button>
-        </div>
-      </div>
-      <div class="card">
-        <div class="tw"><table>
-            <thead><tr><th>Date</th><th>BOM Model</th><th>Qty</th><th>Dispatch To</th><th>Order Ref</th><th>By</th><th>BOM OK</th><th>Remarks</th><th>Actions</th></tr></thead>
-            <tbody id="dis-tb"><tr class="lrow"><td colspan="9"><span class="loader"></span></td></tr></tbody>
-        </table></div>
-        <div id="dis-empty" class="empty" style="display:none"><div class="ei">🚚</div><div class="et">No dispatch records</div></div>
-      </div>
-    </div>
-
-    <!-- RECEIVED FROM STORE (Production) -->
-    <div class="page" id="page-received">
-      <div class="tb">
-        <div class="pt"><h1>📥 Received from Store</h1><p>Material received in production from the store</p></div>
-        <div class="ta" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-          <input type="date" class="inp" id="recv-date" style="width:160px;" onchange="loadReceived()">
-          <select class="inp cat-filter-select" id="recv-cat" style="width:170px;" onchange="loadReceived()">
-            <option value="">All Categories</option>
-            <option>Cells</option><option>BMS</option><option>Charger</option>
-            <option>Nickel/Busbar</option><option>Box</option><option>Wire</option>
-            <option>Consumables</option><option>Tools</option><option>Packaging</option>
-          </select>
-          <button class="btn bg bsm" onclick="loadReceived()">↻ Refresh</button>
-        </div>
-      </div>
-      <div id="recv-content"><div class="empty"><div class="ei">⏳</div><div class="et">Loading...</div></div></div>
-    </div>
-    <div class="page" id="page-wip">
-      <div class="tb">
-        <div class="pt"><h1>WIP Tracker</h1><p>What is in production — running balance</p></div>
-        <div class="ta">
-          <select class="inp cat-filter-select" id="wip-cat-f" style="width:160px;" onchange="filterWip()">
-            <option value="">All Categories</option>
-          </select>
-          <button class="btn bg bsm" onclick="loadWip()">↻ Refresh</button>
-        </div>
-      </div>
-      <div class="card">
-        <div class="tw"><table>
-            <thead><tr><th>Item</th><th>Category</th><th>Unit</th><th>Total Out (Store)</th><th>Dispatch Used</th><th>WIP Balance</th></tr></thead>
-            <tbody id="wip-tb"><tr class="lrow"><td colspan="6"><span class="loader"></span></td></tr></tbody>
-        </table></div>
-        <div id="wip-empty" class="empty" style="display:none"><div class="ei">🏭</div><div class="et">No WIP data</div></div>
-      </div>
-    </div>
-
     <!-- ITEMS -->
     <div class="page" id="page-items">
       <div class="tb">
@@ -366,23 +299,6 @@
     </div>
 
     <!-- BOM MANAGER -->
-    <div class="page" id="page-bom">
-      <div class="tb">
-        <div class="pt"><h1>BOM Manager</h1><p>Models + BOM from the Master Sheet — edit them there</p></div>
-        <div class="ta">
-          <input class="inp" id="bom-search" placeholder="🔍 Search model..." style="width:200px;" oninput="filterBom()">
-          <button class="btn bg bsm" onclick="refreshMaster()">🔄 Refresh from Master</button>
-        </div>
-      </div>
-      <div class="card">
-        <div class="tw"><table>
-            <thead><tr><th>BOM Name</th><th>Alias</th><th>Produces</th><th>Components</th><th>Status</th><th></th></tr></thead>
-            <tbody id="bom-tb"><tr class="lrow"><td colspan="6"><span class="loader"></span></td></tr></tbody>
-        </table></div>
-        <div id="bom-empty" class="empty" style="display:none"><div class="ei">🔧</div><div class="et">No BOM models</div></div>
-      </div>
-    </div>
-
     <!-- STOCK SUMMARY -->
     <div class="page" id="page-stock">
       <div class="tb">

@@ -105,22 +105,21 @@
       "folder": "ims",
       "noTeam": false,
       "teams": {
-        "System Incharge": [
-          "dashboard",
-          "stock",
-          "items",
+        "Inward": [
           "inward",
-          "outward",
-          "dispatch",
-          "received",
           "indent",
-          "wip",
-          "bom",
-          "adc",
-          "ledger",
+          "items",
           "opening",
-          "closing",
-          "reorder"
+          "stock",
+          "reorder",
+          "pcount"
+        ],
+        "Outward": [
+          "outward",
+          "diary",
+          "stock",
+          "ledger",
+          "pcount"
         ]
       },
       "modules": [
@@ -145,24 +144,8 @@
           "label": "Outward"
         },
         {
-          "key": "dispatch",
-          "label": "Dispatch"
-        },
-        {
-          "key": "received",
-          "label": "Received"
-        },
-        {
           "key": "indent",
           "label": "Indent"
-        },
-        {
-          "key": "wip",
-          "label": "WIP"
-        },
-        {
-          "key": "bom",
-          "label": "BOM"
         },
         {
           "key": "adc",
@@ -183,6 +166,14 @@
         {
           "key": "reorder",
           "label": "Reorder"
+        },
+        {
+          "key": "diary",
+          "label": "Diary"
+        },
+        {
+          "key": "pcount",
+          "label": "Physical Count"
         }
       ]
     },
