@@ -189,7 +189,8 @@ var stationRows = state.stationRows.map(function (r, i) {
     }).join('<br>') || '<span class="hall-tag warn">no BMS</span>';
     return '<div class="list-row" style="flex-wrap:wrap;gap:10px;align-items:flex-start;">' +
       '<div style="flex:1 1 170px;"><div class="name">' + esc(m.name) + '</div>' +
-      '<div class="sub">Serial code: ' + esc(m.code) + '</div></div>' +
+      '<div class="sub">Serial code: ' + esc(m.code) +
+      (m.category ? ' · ' + esc(m.category) : '') + (m.chemistry ? ' · ' + esc(m.chemistry) : '') + '</div></div>' +
       '<div style="flex:1 1 240px;font-size:12px;line-height:1.7;">' + cell + '</div>' +
       '<div style="flex:1 1 200px;font-size:12px;line-height:1.7;">' + bms + '</div></div>';
   }).join('');

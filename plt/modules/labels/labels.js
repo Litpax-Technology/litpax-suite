@@ -127,8 +127,11 @@ function renderLabels() {
   var selModel = null;
   state.models.forEach(function (m) { if (m.code === state.labelPick) selModel = m; });
 
-  // Hall list = PLT ke halls + Master ki categories
-  var hallList = state.halls.slice();
+  // Hall list = production halls (jinka Complete station hai) + Master ki categories.
+  // Sirf scan wale halls (jaise Common / Dispatch) label me nahi aate.
+  var prodHall = {};
+  (state.stationRows || []).forEach(function (r) { if (r.complete && r.hall) prodHall[r.hall] = 1; });
+  var hallList = state.halls.filter(function (hn) { return prodHall[hn]; });
   state.models.forEach(function (m) {
     if (m.category && hallList.indexOf(m.category) < 0) hallList.push(m.category);
   });
@@ -150,7 +153,7 @@ function renderLabels() {
     });
     var opts = '<option value="">-- pick a model --</option>' + shown.map(function (m) {
       return '<option value="' + esc(m.code) + '"' + (state.labelPick === m.code ? ' selected' : '') + '>' +
-             esc(m.name) + ' (' + esc(m.code) + ')</option>';
+             esc(m.name) + ' (' + esc(m.code) + ')' + (m.chemistry ? ' · ' + esc(m.chemistry) : '') + '</option>';
     }).join('');
     modelField = hallField +
                  '<div class="field"><label>Model</label><select id="labelModel" onchange="setLabelModel(this.value)"' + (plan ? ' disabled' : '') + '>' +
