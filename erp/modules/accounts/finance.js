@@ -182,7 +182,7 @@ function renderAccounts(data, prodMap, orderValMap) {
         <td style="${borderTop}">${sr++}</td>
         <td class="td-id" style="${borderTop}">${a['Item ID']||''}</td>
         ${orderCells}
-        <td style="${borderTop}">${a['Product Model']||''}</td>
+        <td style="${borderTop}">${a['Product Model']||''}${modelSub(a['Product Model'])}</td>
         <td style="${borderTop}">${a['Battery Type']||''}</td>
         <td style="${borderTop}">${pType !== '—' ? `<span class="badge ${pTypeCls}">${pType}</span>` : '—'}</td>
         <td style="${borderTop}">${rateCell}</td>

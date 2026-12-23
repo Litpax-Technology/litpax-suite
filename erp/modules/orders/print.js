@@ -37,7 +37,7 @@ function buildOrderPrint(o, items, chargers, payments, totalReceived) {
     <tr>
       <td>${n + 1}</td>
       <td>${esc(i['Item ID'])}</td>
-      <td>${esc(i['Product Model'])}</td>
+      <td>${esc(i['Product Model'])}${modelSub(i['Product Model'])}</td>
       <td>${esc(i['Battery Type'])}</td>
       <td>${esc(i['Warranty']) || '—'}</td>
       <td class="r">${esc(i['Qty'])}</td>

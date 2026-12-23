@@ -3,6 +3,9 @@
  * Entry: Dispatch + Admin · Cancel / Adjust / dobara Opening: sirf Admin (backend bhi yahi check karta hai) */
 let FG = { rows: [], stock: [], holds: [], counts: [], models: [], reasons: [], openingDone: [], canWrite: false, isAdmin: false, view: 'stock', model: '' };
 
+function fgCode(m) { return typeof m === 'string' ? m : (m && m.code) || ''; }
+function fgInfo(code) { const k = String(code || '').toLowerCase(); return FG.models.find(m => fgCode(m).toLowerCase() === k) || null; }
+function fgMeta(code) { const m = fgInfo(code); return m && typeof m === 'object' ? [m.category, m.chemistry].filter(Boolean).join(' · ') : ''; }
 function fgEsc(v) { return String(v == null ? '' : v).replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c])); }
 function fgToday() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function fgDmy(s) { const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : fgEsc(s); }
@@ -56,16 +59,20 @@ function fgRender() {
   else box.innerHTML = fgCountHtml();
 }
 
+function fgSub(code) { const t = fgMeta(code); return t ? `<div style="font-size:11px;color:var(--muted);">${fgEsc(t)}</div>` : ''; }
 function fgEmpty(t) { return `<div class="empty"><div class="empty-ico">📦</div><div class="empty-txt">${fgEsc(t)}</div></div>`; }
 
 function fgStockHtml() {
-  const q = (document.getElementById('fgStockSearch')?.value || '').toLowerCase();
-  const list = FG.stock.filter(s => (s.ready || s.hold || s.in || s.out) && (!q || s.model.toLowerCase().includes(q)));
-  if (!list.length) return fgEmpty(FG.rows.length ? 'No stock' : 'No FG entries yet — start with Opening');
-  return `<div class="table-wrap"><table><thead><tr><th>Model</th><th>Ready</th><th>Hold (needs check)</th><th>Total</th><th>In (production)</th><th>Returns</th><th>Out</th><th></th></tr></thead><tbody>${
-    list.map(s => `<tr><td><b>${fgEsc(s.model)}</b></td><td><b>${s.ready}</b></td><td>${s.hold ? `<span class="badge b-pending">${s.hold}</span>` : '0'}</td>
+  const cat = FG.cat || '';
+  const cats = [...new Set(FG.stock.map(s => (fgInfo(s.model) || {}).category || '').filter(Boolean))].sort();
+  const filt = cats.length ? `<div style="margin-bottom:10px;"><select class="form-control" style="width:auto;padding:5px 8px;font-size:12px;display:inline-block;" onchange="FG.cat=this.value;fgRender()">
+    <option value="">All categories</option>${cats.map(c => `<option${c === cat ? ' selected' : ''}>${fgEsc(c)}</option>`).join('')}</select></div>` : '';
+  const list = FG.stock.filter(s => (s.ready || s.hold || s.in || s.out) && (!cat || ((fgInfo(s.model) || {}).category || '') === cat));
+  if (!list.length) return filt + fgEmpty(FG.rows.length ? 'No stock' : 'No FG entries yet — start with Opening');
+  return filt + `<div class="table-wrap"><table><thead><tr><th>Model</th><th>Category</th><th>Chemistry</th><th>Ready</th><th>Hold (needs check)</th><th>Total</th><th>In (production)</th><th>Returns</th><th>Out</th><th></th></tr></thead><tbody>${
+    list.map(s => { const mi = fgInfo(s.model) || {}; return `<tr><td><b>${fgEsc(s.model)}</b></td><td>${fgEsc(mi.category || '')}</td><td>${fgEsc(mi.chemistry || '')}</td><td><b>${s.ready}</b></td><td>${s.hold ? `<span class="badge b-pending">${s.hold}</span>` : '0'}</td>
       <td>${s.ready + s.hold}</td><td>${s.in}</td><td>${s.ret}</td><td>${s.out}</td>
-      <td><button class="btn btn-sm" data-m="${fgEsc(s.model)}" onclick="fgShowModel(this.dataset.m)">Entries</button></td></tr>`).join('')
+      <td><button class="btn btn-sm" data-m="${fgEsc(s.model)}" onclick="fgShowModel(this.dataset.m)">Entries</button></td></tr>`; }).join('')
   }</tbody></table></div>`;
 }
 
@@ -79,7 +86,7 @@ function fgShowModel(m) {
 function fgHoldHtml() {
   if (!FG.holds.length) return fgEmpty('Nothing on hold');
   return `<div class="table-wrap"><table><thead><tr><th>Return ID</th><th>Date</th><th>Model</th><th>On hold</th><th>Customer</th><th>Order ID</th><th>Reason</th><th></th></tr></thead><tbody>${
-    FG.holds.map(h => `<tr><td class="td-id">${fgEsc(h.id)}</td><td>${fgDmy(h.date)}</td><td>${fgEsc(h.model)}</td><td><b>${h.left}</b></td>
+    FG.holds.map(h => `<tr><td class="td-id">${fgEsc(h.id)}</td><td>${fgDmy(h.date)}</td><td>${fgEsc(h.model)}${fgSub(h.model)}</td><td><b>${h.left}</b></td>
       <td>${fgEsc(h.customer)}</td><td>${fgEsc(h.orderId)}</td><td>${fgEsc(h.reason)}</td>
       <td style="white-space:nowrap;">${FG.canWrite ? `<button class="btn btn-sm btn-primary" onclick="fgHoldModal('${fgEsc(h.id)}','release')">OK → FG</button>
         <button class="btn btn-sm" onclick="fgHoldModal('${fgEsc(h.id)}','service')">Send to Service</button>` : ''}</td></tr>`).join('')
@@ -105,7 +112,7 @@ function fgLedgerHtml() {
       const off = r.Status === 'Cancelled';
       const sign = (r.Type === 'Out' || r.Type === 'To Service') ? '−' : (r.Type === 'Adjust' && r.Qty < 0 ? '' : '+');
       return `<tr style="${off ? 'opacity:.5;text-decoration:line-through;' : ''}"><td class="td-id">${fgEsc(r['FG ID'])}</td><td>${fgDmy(r.Date)}</td>
-        <td><span class="badge ${FG_TYPE_BADGE[r.Type] || ''}">${fgEsc(FG_TYPE_LABEL[r.Type] || r.Type)}</span></td><td>${fgEsc(r.Model)}</td>
+        <td><span class="badge ${FG_TYPE_BADGE[r.Type] || ''}">${fgEsc(FG_TYPE_LABEL[r.Type] || r.Type)}</span></td><td>${fgEsc(r.Model)}${fgSub(r.Model)}</td>
         <td><b>${sign}${r.Qty}</b></td><td>${r.Condition === 'Hold' ? 'Needs check' : fgEsc(r.Condition)}</td><td>${fgEsc(r.Customer)}</td><td>${fgEsc(r['Order ID'])}</td>
         <td style="max-width:160px;word-break:break-all;">${fgEsc(r.Barcode)}</td>
         <td style="max-width:220px;">${fgEsc([r.Reason, r.Remarks, r.Ref && 'Ref ' + r.Ref].filter(Boolean).join(' · '))}${off ? `<div style="color:var(--error);text-decoration:none;">Cancelled: ${fgEsc(r['Cancel Reason'])} (${fgEsc(r['Cancelled By'])})</div>` : ''}</td>
@@ -138,8 +145,8 @@ function fgExport() {
 
 /* ---------------- forms (ek hi modal, andar ka form badalta hai) ---------------- */
 function fgModelOptions() {
-  const set = new Set(FG.models.concat(FG.stock.map(s => s.model)));
-  return [...set].sort().map(m => `<option value="${fgEsc(m)}">`).join('');
+  const set = new Set(FG.models.map(fgCode).concat(FG.stock.map(s => s.model)));
+  return [...set].sort().map(m => { const t = fgMeta(m); return `<option value="${fgEsc(m)}"${t ? ` label="${fgEsc(t)}"` : ''}>${t ? fgEsc(t) : ''}</option>`; }).join('');
 }
 function fgOpen(title, html, onSave) {
   document.getElementById('fgModalTitle').textContent = title;
@@ -162,7 +169,7 @@ function fgSend(btn, params, okMsg) {
 }
 function fgModelOk(m) {
   if (!m) { toast('Pick a model', 'e'); return false; }
-  const known = new Set(FG.models.concat(FG.stock.map(s => s.model)));
+  const known = new Set(FG.models.map(fgCode).concat(FG.stock.map(s => s.model)));
   if (known.size && !known.has(m)) { toast('Pick a model from the list', 'e'); return false; }
   return true;
 }

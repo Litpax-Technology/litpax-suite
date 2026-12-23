@@ -60,7 +60,7 @@ function renderCRM(data) {
         <td class="td-id" style="${bt}">${c['Item ID']||''}</td>
         ${orderCells}
         <td style="${bt}">${c['Product Type']||''}</td>
-        <td style="${bt}">${c['Product Model']||''}</td>
+        <td style="${bt}">${c['Product Model']||''}${modelSub(c['Product Model'])}</td>
         <td style="${bt}">${c['Qty']||''}</td>
         <td style="${bt}">${crmBilledMap[c['Item ID']] ? `<span style="color:var(--purple);font-weight:600;">🧾 ${crmBilledMap[c['Item ID']]}</span>` : '—'}</td>
         <td style="${bt}">${fmtDisplayDate(c['Production Start Plan']||'')}</td>
