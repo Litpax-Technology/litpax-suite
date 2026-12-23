@@ -82,7 +82,7 @@ function renderDashboard() {
     }
   });
 
- 
+  return stats +
     '<div class="panel"><div class="panel-title">Every battery</div>' +
     '<div style="margin-bottom:14px;"><input class="search-input" placeholder="Search a battery serial..." ' +
     'oninput="setSearch(this.value)" value="' + esc(state.search) + '"></div>' +
