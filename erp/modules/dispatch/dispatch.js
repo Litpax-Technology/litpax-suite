@@ -125,7 +125,7 @@ function renderDispatch() {
         <td style="${bt}">${sr++}</td>
         <td class="td-id" style="${bt}">${p['Item ID']||''}</td>
         ${orderCells}
-        <td style="${bt}">${p['Product Model']||''}</td>
+        <td style="${bt}">${p['Product Model']||''}${modelSub(p['Product Model'])}</td>
         <td style="${bt}">${p['Battery Type']||''}</td>
         <td style="${bt}">${qty}</td>
         <td style="${bt};color:var(--success);font-weight:600;">${produced}</td>

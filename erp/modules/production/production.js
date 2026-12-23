@@ -113,7 +113,7 @@ function renderProduction(billedMap) {
           <td class="td-id" style="${bt}">${p['Item ID']||''}</td>
           ${orderCells}
           <td style="${bt}">${p['Sales Remarks']||''}</td>
-          <td style="${bt}">${p['Product Model']||''}</td>
+          <td style="${bt}">${p['Product Model']||''}${modelSub(p['Product Model'])}</td>
           <td style="${bt}">${p['Battery Type']||''}</td>
           <td style="${bt}">${qtyDisplay}</td>
           <td style="${bt}">${pendDisplay}</td>
@@ -255,7 +255,7 @@ function renderPlannedPicker() {
       <td class="td-id">${p['Order ID']||''}</td>
       <td class="td-id">${iid}</td>
       <td class="td-bold">${p['Customer Name']||''}</td>
-      <td>${p['Product Model']||''} <span id="ps-mc-${iid}" style="font-size:12px;font-weight:700;"></span></td>
+      <td>${p['Product Model']||''} <span id="ps-mc-${iid}" style="font-size:12px;font-weight:700;"></span>${modelSub(p['Product Model'])}</td>
       <td>${p['Battery Type']||''}</td>
       <td style="font-size:12px;color:var(--text2);">${p['Sales Remarks']||'<span style="color:var(--text3);">—</span>'}</td>
       <td>${cModel ? '⚡ '+cModel : '<span style="color:var(--text3);">—</span>'}</td>

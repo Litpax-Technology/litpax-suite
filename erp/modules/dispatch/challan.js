@@ -109,7 +109,7 @@ function renderChallanItems(items) {
     rows += `<tr>
       <td><input type="checkbox" id="dc-chk-${i}" ${pend > 0 ? 'checked' : ''} style="width:16px;height:16px;cursor:pointer;"></td>
       <td class="td-id">${iid}</td>
-      <td>${p['Product Model'] || ''}</td>
+      <td>${p['Product Model'] || ''}${modelSub(p['Product Model'])}</td>
       <td>${p['_isCharger'] ? '⚡ Charger' : (p['Battery Type'] || '')}</td>
       <td>${qty}</td>
       <td>${sentDisp}</td>

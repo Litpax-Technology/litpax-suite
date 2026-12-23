@@ -148,7 +148,7 @@
       return `<tr>
         <td>${n + 1}</td>
         <td class="td-id">${esc(iid)}</td>
-        <td>${esc(it['Product Model'])}</td>
+        <td>${esc(it['Product Model'])}${modelSub(it['Product Model'])}</td>
         <td>${esc(it['Battery Type'])}</td>
         <td style="text-align:right;">${tq}</td>
         <td style="text-align:right;color:var(--success);font-weight:600;">${pq}</td>
@@ -172,7 +172,7 @@
     const prodRows = b.prod.map(p => `
       <tr>
         <td class="td-id">${esc(p['Item ID'])}</td>
-        <td>${esc(p['Product Model'])}</td>
+        <td>${esc(p['Product Model'])}${modelSub(p['Product Model'])}</td>
         <td>${fmtDisplayDate(p['Production Start Actual'] || '') || '—'}</td>
         <td>${fmtDisplayDate(p['Production Complete Actual'] || '') || '—'}</td>
         <td>${p['Production Delay'] ? '<span class="badge b-delay">' + esc(p['Production Delay']) + '</span>' : '—'}</td>

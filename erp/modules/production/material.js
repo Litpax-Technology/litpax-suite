@@ -267,7 +267,7 @@ function buildPlannedSlipPrint(rows, planDateDisp, chargerList, specCols, specMa
       <tr>
         <td>${i+1}</td>
         <td>${esc(r['Item ID'])||'—'}</td>
-        <td>${esc(r['Product Model'])||'—'}</td>
+        <td>${esc(r['Product Model'])||'—'}${modelSub(r['Product Model'])}</td>
         <td>${esc(r['Battery Type'])||'—'}</td>
         <td>${esc(remarkMap[r['Item ID']])||'—'}</td>
         <td class="c">${r['Total Qty']||'—'}</td>
