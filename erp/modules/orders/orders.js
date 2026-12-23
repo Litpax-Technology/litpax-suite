@@ -210,7 +210,14 @@ function catToBtype(cat) {
   if (c.includes('invert'))                       return 'Inverter Battery';
   if (c.startsWith('3') || c.includes('three'))   return '3 Wheeler Battery';
   if (c.startsWith('2') || c.includes('two'))     return '2 Wheeler Battery';
-  return '';
+  return cat ? String(cat).trim() + ' Battery' : '';
+}
+
+// Battery Type list — Master sheet ki categories se (cur = purane order ki value)
+function btypeList(cur) {
+  const list = [...new Set(masterModels.map(m => catToBtype(m.category)).filter(Boolean))];
+  if (cur && !list.includes(cur)) list.push(cur);
+  return list;
 }
 
 function modelPickerOptions() {
@@ -573,7 +580,7 @@ function addItemRow() {
   div.id = `item-row-${id}`;
   div.style.cssText = 'background:var(--surface);border:1.5px solid var(--border);border-radius:12px;padding:14px 16px 14px 14px;position:relative;transition:border-color 0.15s;overflow:hidden;';
 
-  const btypeOptions = ['2 Wheeler Battery','3 Wheeler Battery','Inverter Battery','Solar Battery','E-Rikshaw Battery','E-Cycle Battery']
+  const btypeOptions = btypeList()
     .map(o => `<option>${o}</option>`).join('');
 
   const lbl = (t, req) => `<label style="font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;display:block;margin-bottom:5px;">${t}${req ? ' <span class="req-mark">*</span>' : ''}</label>`;
