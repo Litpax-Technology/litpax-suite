@@ -11,7 +11,7 @@ state = {
   labels: [], labelModel: '', labelHall: '',        // serials currently laid out for printing
   labelPick: '', labelCellOpt: 'Main', labelBmsOpt: 'Main', modelsError: '',
   labelPlans: [], labelPlan: '', labelPlansLoaded: false, labelPlansMsg: '',   // Litpax Suite: ERP plan → serial
-  models: [], halls: [], stationRows: [], roles: [],
+  models: [], halls: [], masterHalls: [], stationRows: [], roles: [],
   empFrom: '', empTo: '',            // custom date range on the Employees tab
   loading: true, connected: true, pending: 0, statusMsg: ''
 };
@@ -36,6 +36,7 @@ function loadAll() {
     applySettings(res.settings);
     state.models = res.models || [];
     state.modelsError = res.modelsError || '';
+    state.masterHalls = res.masterHalls || [];   // Halls Common Sheet (Config) se
     state.staff = res.staff || [];
     state.roles = res.roles || [];
     state.stations = res.stations || [];
@@ -58,6 +59,7 @@ function refreshAll() {
     applySettings(res.settings);
     state.models = res.models || [];
     state.modelsError = res.modelsError || '';
+    state.masterHalls = res.masterHalls || [];   // Halls Common Sheet (Config) se
     state.staff = res.staff || [];
     state.roles = res.roles || [];
     state.stations = res.stations || [];

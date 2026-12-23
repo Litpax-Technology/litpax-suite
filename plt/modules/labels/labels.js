@@ -55,7 +55,7 @@ function setLabelPlan(key) {
     if (!m) { alert('Plan model "' + pl.model + '" not found in the Master Sheet (Active, with BOM).'); state.labelPlan = ''; }
     else {
       state.labelPick = m.code;
-      if (m.category) state.labelHall = m.category;
+      if (m.hall || m.category) state.labelHall = m.hall || m.category;
       state.labelCellOpt = 'Main'; state.labelBmsOpt = 'Main';
     }
   }
@@ -127,14 +127,18 @@ function renderLabels() {
   var selModel = null;
   state.models.forEach(function (m) { if (m.code === state.labelPick) selModel = m; });
 
-  // Hall list = production halls (jinka Complete station hai) + Master ki categories.
-  // Sirf scan wale halls (jaise Common / Dispatch) label me nahi aate.
-  var prodHall = {};
-  (state.stationRows || []).forEach(function (r) { if (r.complete && r.hall) prodHall[r.hall] = 1; });
-  var hallList = state.halls.filter(function (hn) { return prodHall[hn]; });
-  state.models.forEach(function (m) {
-    if (m.category && hallList.indexOf(m.category) < 0) hallList.push(m.category);
-  });
+  // Hall list Common Sheet (Config → Hall Category / Hall) se. Har model ka hall bhi wahin se.
+  // GAS purana ho (masterHalls na aaye) to pehle wala tareeka.
+  var hallList;
+  if ((state.masterHalls || []).length) hallList = state.masterHalls.slice();
+  else {
+    var prodHall = {};
+    (state.stationRows || []).forEach(function (r) { if (r.complete && r.hall) prodHall[r.hall] = 1; });
+    hallList = state.halls.filter(function (hn) { return prodHall[hn]; });
+    state.models.forEach(function (m) {
+      if (m.category && hallList.indexOf(m.category) < 0) hallList.push(m.category);
+    });
+  }
 
   var hallField = '';
   if (hallList.length) {
@@ -149,7 +153,7 @@ function renderLabels() {
   if (state.models.length) {
     var hk = String(state.labelHall || '').trim().toLowerCase();
     var shown = state.models.filter(function (m) {
-      return !hk || String(m.category || '').trim().toLowerCase() === hk;
+      return !hk || String(m.hall || m.category || '').trim().toLowerCase() === hk;
     });
     var opts = '<option value="">-- pick a model --</option>' + shown.map(function (m) {
       return '<option value="' + esc(m.code) + '"' + (state.labelPick === m.code ? ' selected' : '') + '>' +
