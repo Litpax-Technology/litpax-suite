@@ -9,7 +9,7 @@ function addEditItemRow(model='', btype='', qty='', price='', total='', crm='', 
   const id     = 'e' + editItemRowCount;
   const crmVal = crm || document.getElementById('e-crm').value || '';
 
-  const btypeOptions = ['2 Wheeler Battery','3 Wheeler Battery','Inverter Battery','Solar Battery','E-Rikshaw Battery','E-Cycle Battery']
+  const btypeOptions = btypeList(btype)
     .map(o => `<option ${btype===o?'selected':''}>${o}</option>`).join('');
 
   const lbl = (t, req) => `<label style="font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;display:block;margin-bottom:5px;">${t}${req ? ' <span class="req-mark">*</span>' : ''}</label>`;
