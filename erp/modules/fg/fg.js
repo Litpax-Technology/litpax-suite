@@ -1,7 +1,10 @@
 /* ERP — FG (Finished Goods: batteries) · core.js ke globals (api, toast, setText, openModal, closeModal) use karta hai
- * GAS: FgStock.gs · Data: ERP Dispatch sheet ke FG_Ledger / FG_Count tabs
+ * GAS: FgStock.gs (ledger) + FgPlt.gs (Line par / Prepacking / FG — PLT se apne aap, Stock_Count)
+ * FG me 2 Wheeler + Prismatic Battery Packing scan se apne aap aati hain · manual hall (E-Cycle) "+ FG In" se
  * Entry: Dispatch + Admin · Cancel / Adjust / dobara Opening: sirf Admin (backend bhi yahi check karta hai) */
-let FG = { rows: [], stock: [], holds: [], counts: [], models: [], reasons: [], openingDone: [], canWrite: false, isAdmin: false, view: 'stock', model: '' };
+let FG = { rows: [], stock: [], holds: [], counts: [], models: [], reasons: [], openingDone: [], canWrite: false, isAdmin: false, view: 'stock', model: '',
+  plt: null, pltErr: '' };
+const FG_AREAS = [['Line', '🔧 Line par'], ['Prepacking', '🟡 Prepacking'], ['FG', '📦 FG']];
 
 function fgCode(m) { return typeof m === 'string' ? m : (m && m.code) || ''; }
 function fgInfo(code) { const k = String(code || '').toLowerCase(); return FG.models.find(m => fgCode(m).toLowerCase() === k) || null; }
@@ -9,29 +12,49 @@ function fgMeta(code) { const m = fgInfo(code); return m && typeof m === 'object
 function fgEsc(v) { return String(v == null ? '' : v).replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c])); }
 function fgToday() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function fgDmy(s) { const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : fgEsc(s); }
-const FG_TYPE_BADGE = { 'Opening': 'b-advance', 'In': 'b-ready', 'Return': 'b-pdc', 'Release': 'b-ready', 'To Service': 'b-credit', 'Out': 'b-dispatched', 'Adjust': 'b-pending' };
-const FG_TYPE_LABEL = { 'In': 'From Production', 'Return': 'Customer Return', 'Release': 'Hold → Ready', 'To Service': 'Hold → Service' };
+function fgMk(m) { return String(m || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+const FG_TYPE_BADGE = { 'Opening': 'b-advance', 'In': 'b-ready', 'Auto': 'b-ready', 'Return': 'b-pdc', 'Release': 'b-ready', 'To Service': 'b-credit', 'Out': 'b-dispatched', 'Adjust': 'b-pending' };
+const FG_TYPE_LABEL = { 'In': 'From Production', 'Auto': 'Packed (auto)', 'Return': 'Customer Return', 'Release': 'Hold → Ready', 'To Service': 'Hold → Service' };
 
+/* ---------------- load: ledger (getFG) + teeno dabbe (getFGPlt) ek saath ---------------- */
 function loadFG() {
   const box = document.getElementById('fg-body');
   if (box) box.innerHTML = '<div class="loading"><div class="spin"></div> Loading...</div>';
+  let left = 2, fail = '';
+  const done = () => { if (--left) return;
+    if (fail) { if (box) box.innerHTML = `<div class="empty"><div class="empty-ico">⚠️</div><div class="empty-txt">${fgEsc(fail)}</div></div>`; return; }
+    fgStats(); fgButtons(); fgRender(); };
   api({ action: 'getFG' }, r => {
-    if (!r || !r.success) { if (box) box.innerHTML = `<div class="empty"><div class="empty-ico">⚠️</div><div class="empty-txt">${fgEsc((r && r.message) || 'Load failed')}</div></div>`; return; }
-    Object.assign(FG, { rows: r.rows || [], stock: r.stock || [], holds: r.holds || [], counts: r.counts || [], models: r.models || [],
+    if (!r || !r.success) fail = (r && r.message) || 'Load failed';
+    else Object.assign(FG, { rows: r.rows || [], stock: r.stock || [], holds: r.holds || [], counts: r.counts || [], models: r.models || [],
       reasons: r.reasons || [], openingDone: r.openingDone || [], canWrite: !!r.canWrite, isAdmin: !!r.isAdmin });
-    fgStats();
-    fgButtons();
-    fgRender();
-    if (FG.view === 'full') fgLoadPlt();
+    done();
+  });
+  api({ action: 'getFGPlt' }, r => {
+    if (!r || !r.success) { FG.plt = null; FG.pltErr = (r && r.message) || 'Could not load Line / Prepacking data'; }
+    else { FG.plt = r; FG.pltErr = r.err || ''; }
+    done();
   });
 }
 
+function fgBuckets() { return (FG.plt && FG.plt.buckets) || []; }
+function fgSum(list, k) { return list.reduce((s, x) => s + (Number(x[k]) || 0), 0); }
+/** Aaj: bani = auto packing (PLT) + haath wali FG In · gayi = FG Out */
+function fgTodayNums() {
+  const t = fgToday(), act = FG.rows.filter(r => r.Status !== 'Cancelled' && r.Date === t);
+  const auto = fgSum(fgBuckets(), 'today');
+  const manual = act.filter(r => r.Type === 'In' && r.Ref !== 'PLT').reduce((s, r) => s + r.Qty, 0);
+  return { made: auto + manual, out: act.filter(r => r.Type === 'Out').reduce((s, r) => s + r.Qty, 0) };
+}
+
 function fgStats() {
-  const t = fgToday(), act = FG.rows.filter(r => r.Status !== 'Cancelled');
+  const B = fgBuckets(), t = fgTodayNums(), has = !!FG.plt;
+  setText('fg-line', has ? fgSum(B, 'line') : '—');
+  setText('fg-prepack', has ? fgSum(B, 'prepack') : '—');
   setText('fg-ready', FG.stock.reduce((s, x) => s + (x.ready || 0), 0));
   setText('fg-hold', FG.stock.reduce((s, x) => s + (x.hold || 0), 0));
-  setText('fg-in-today', act.filter(r => r.Date === t && (r.Type === 'In' || r.Type === 'Return')).reduce((s, r) => s + r.Qty, 0));
-  setText('fg-out-today', act.filter(r => r.Date === t && r.Type === 'Out').reduce((s, r) => s + r.Qty, 0));
+  setText('fg-in-today', t.made);
+  setText('fg-out-today', t.out);
   const hb = document.getElementById('fg-hold-badge');
   if (hb) { hb.textContent = FG.holds.length; hb.style.display = FG.holds.length ? 'inline-block' : 'none'; }
 }
@@ -44,11 +67,18 @@ function fgButtons() {
 
 function fgView(v, el) {
   FG.view = v;
-  if (v === 'full' && !FG.plt && !FG.pltBusy) fgLoadPlt();
   if (v !== 'ledger') FG.model = '';
-  document.querySelectorAll('#fgTabs .btn').forEach(b => b.classList.remove('btn-primary'));
-  if (el) el.classList.add('btn-primary');
+  document.querySelectorAll('#fgTabs .btn').forEach(b => b.classList.toggle('btn-primary', b.dataset.v === v));
   fgRender();
+}
+
+/* "More ▾" menu */
+function fgMore(ev) {
+  ev.stopPropagation();
+  const m = document.getElementById('fgMoreMenu');
+  const open = m.style.display !== 'block';
+  m.style.display = open ? 'block' : 'none';
+  if (open) setTimeout(() => document.addEventListener('click', function close() { m.style.display = 'none'; document.removeEventListener('click', close); }), 0);
 }
 
 function fgRender() {
@@ -56,7 +86,6 @@ function fgRender() {
   if (!box) return;
   document.getElementById('fg-ledger-tools').style.display = FG.view === 'ledger' ? 'flex' : 'none';
   if (FG.view === 'stock') box.innerHTML = fgStockHtml();
-  else if (FG.view === 'full') box.innerHTML = fgFullHtml();
   else if (FG.view === 'hold') box.innerHTML = fgHoldHtml();
   else if (FG.view === 'ledger') box.innerHTML = fgLedgerHtml();
   else box.innerHTML = fgCountHtml();
@@ -64,26 +93,53 @@ function fgRender() {
 
 function fgSub(code) { const t = fgMeta(code); return t ? `<div style="font-size:11px;color:var(--muted);">${fgEsc(t)}</div>` : ''; }
 function fgEmpty(t) { return `<div class="empty"><div class="empty-ico">📦</div><div class="empty-txt">${fgEsc(t)}</div></div>`; }
+function fgNote(t, warn) { return `<div style="padding:8px 12px;border-radius:8px;background:${warn ? 'var(--warn-soft,#fff7e6)' : 'var(--accent-dim,#eef2ff)'};color:${warn ? 'var(--warn,#b45309)' : 'inherit'};font-size:12.5px;margin-bottom:10px;">${t}</div>`; }
 
+/* ---------------- Stock: model-wise Line par · Prepacking · FG ---------------- */
+function fgStockRows() {
+  const map = {};
+  fgBuckets().forEach(b => { map[fgMk(b.model)] = Object.assign({}, b); });
+  if (!FG.plt) FG.stock.forEach(s => { map[fgMk(s.model)] = { model: s.model, line: 0, prepack: 0, fg: s.ready, hold: s.hold, today: 0, hall: '', manual: false }; });
+  return Object.values(map).map(r => Object.assign(r, { cat: (fgInfo(r.model) || {}).category || '' }));
+}
 function fgStockHtml() {
-  const cat = FG.cat || '';
-  const cats = [...new Set(FG.stock.map(s => (fgInfo(s.model) || {}).category || '').filter(Boolean))].sort();
-  const filt = cats.length ? `<div style="margin-bottom:10px;"><select class="form-control" style="width:auto;padding:5px 8px;font-size:12px;display:inline-block;" onchange="FG.cat=this.value;fgRender()">
-    <option value="">All categories</option>${cats.map(c => `<option${c === cat ? ' selected' : ''}>${fgEsc(c)}</option>`).join('')}</select></div>` : '';
-  const list = FG.stock.filter(s => (s.ready || s.hold || s.in || s.out) && (!cat || ((fgInfo(s.model) || {}).category || '') === cat));
-  if (!list.length) return filt + fgEmpty(FG.rows.length ? 'No stock' : 'No FG entries yet — start with Opening');
-  return filt + `<div class="table-wrap"><table><thead><tr><th>Model</th><th>Category</th><th>Chemistry</th><th>Ready</th><th>Hold (needs check)</th><th>Total</th><th>In (production)</th><th>Returns</th><th>Out</th><th></th></tr></thead><tbody>${
-    list.map(s => { const mi = fgInfo(s.model) || {}; return `<tr><td><b>${fgEsc(s.model)}</b></td><td>${fgEsc(mi.category || '')}</td><td>${fgEsc(mi.chemistry || '')}</td><td><b>${s.ready}</b></td><td>${s.hold ? `<span class="badge b-pending">${s.hold}</span>` : '0'}</td>
-      <td>${s.ready + s.hold}</td><td>${s.in}</td><td>${s.ret}</td><td>${s.out}</td>
-      <td><button class="btn btn-sm" data-m="${fgEsc(s.model)}" onclick="fgShowModel(this.dataset.m)">Entries</button></td></tr>`; }).join('')
-  }</tbody></table></div>`;
+  const P = FG.plt, rowsAll = fgStockRows(), cat = FG.cat || '', q = (FG.q || '').toLowerCase();
+  let h = '';
+  if (FG.pltErr) h += fgNote('⚠️ ' + fgEsc(FG.pltErr) + ' — FG numbers may be missing today\'s packing.', true);
+  if (P && P.noLineOpening) h += fgNote('Line opening count is not saved yet — Line par / Prepacking cannot be worked out.', true);
+  const t = fgTodayNums();
+  h += `<div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-size:13px;">
+    <span>Today: <b>Made ${t.made}</b> · <b>Out ${t.out}</b></span>
+    ${P && P.from ? `<span style="color:var(--muted);">Counting from ${fgEsc(P.from)} (physical count)</span>` : ''}
+    ${P && P.manualHalls && P.manualHalls.length ? `<span style="color:var(--muted);">Manual FG In: ${fgEsc(P.manualHalls.join(', '))}</span>` : ''}</div>`;
+  const cats = [...new Set(rowsAll.map(r => r.cat).filter(Boolean))].sort();
+  h += `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+    <input class="search-input" placeholder="Search model..." value="${fgEsc(FG.q || '')}" oninput="FG.q=this.value;fgRenderSoon()" style="width:200px;padding:6px 10px;font-size:12px;">
+    ${cats.length ? `<select class="form-control" style="width:auto;padding:5px 8px;font-size:12px;" onchange="FG.cat=this.value;fgRender()">
+      <option value="">All categories</option>${cats.map(c => `<option${c === cat ? ' selected' : ''}>${fgEsc(c)}</option>`).join('')}</select>` : ''}</div>`;
+  const list = rowsAll.filter(r => (!cat || r.cat === cat) && (!q || r.model.toLowerCase().includes(q)));
+  if (!list.length) return h + fgEmpty(FG.rows.length ? 'No stock' : 'No FG entries yet — start with Opening');
+  const n = (v, man) => man ? '<span style="color:var(--muted);" title="Manual hall — physical count only">—</span>' : (v ? `<b>${v}</b>` : '<span style="color:var(--muted);">0</span>');
+  h += `<div class="table-wrap"><table><thead><tr><th>Model</th><th>Category</th><th>🔧 Line par</th><th>🟡 Prepacking</th><th>📦 FG ready</th><th>Hold</th><th>Total</th><th>Made today</th><th></th></tr></thead><tbody>${
+    list.map(r => `<tr><td><b>${fgEsc(r.model)}</b>${r.hall ? `<div style="font-size:11px;color:var(--muted);">${fgEsc(r.hall)}${r.manual ? ' · manual' : ''}</div>` : ''}</td>
+      <td>${fgEsc(r.cat)}</td><td>${n(r.line, r.manual)}</td><td>${n(r.prepack, r.manual)}</td><td>${n(r.fg)}</td>
+      <td>${r.hold ? `<span class="badge b-pending">${r.hold}</span>` : '<span style="color:var(--muted);">0</span>'}</td>
+      <td>${(r.line || 0) + (r.prepack || 0) + (r.fg || 0) + (r.hold || 0)}</td><td>${r.today ? '+' + r.today : '<span style="color:var(--muted);">·</span>'}</td>
+      <td><button class="btn btn-sm" data-m="${fgEsc(r.model)}" onclick="fgShowModel(this.dataset.m)">Entries</button></td></tr>`).join('')
+  }<tr style="font-weight:700;"><td>Total</td><td></td><td>${fgSum(list, 'line')}</td><td>${fgSum(list, 'prepack')}</td><td>${fgSum(list, 'fg')}</td><td>${fgSum(list, 'hold')}</td>
+    <td>${fgSum(list, 'line') + fgSum(list, 'prepack') + fgSum(list, 'fg') + fgSum(list, 'hold')}</td><td>${fgSum(list, 'today')}</td><td></td></tr></tbody></table></div>`;
+  return h;
+}
+let fgRenderT = 0;
+function fgRenderSoon() {
+  clearTimeout(fgRenderT);
+  fgRenderT = setTimeout(() => { const a = document.activeElement, pos = a && a.selectionStart; fgRender();
+    const s = document.querySelector('#fg-body .search-input'); if (s) { s.focus(); try { s.setSelectionRange(pos, pos); } catch (e) {} } }, 200);
 }
 
 function fgShowModel(m) {
   FG.model = m;
-  FG.view = 'ledger';
-  document.querySelectorAll('#fgTabs .btn').forEach(b => b.classList.toggle('btn-primary', b.dataset.v === 'ledger'));
-  fgRender();
+  fgView('ledger');
 }
 
 function fgHoldHtml() {
@@ -96,12 +152,20 @@ function fgHoldHtml() {
   }</tbody></table></div>`;
 }
 
+/* ---------------- History: ledger + auto packing (din + model wise) ---------------- */
+function fgAllRows() {
+  const auto = ((FG.plt && FG.plt.autoDays) || []).map(a => ({ 'FG ID': 'AUTO', Date: a.date, Type: 'Auto', Model: a.model, Qty: a.qty, Status: 'Active',
+    Remarks: 'Battery Packing scans (last ' + (a.last || '').slice(11) + ')', By: 'PLT', _auto: 1 }));
+  // purani "Receive" wali In (Ref PLT) ab auto me gini jaati hai — dikhti hai par stock me dobara nahi
+  return FG.rows.map(r => (r.Type === 'In' && r.Ref === 'PLT' && r.Status !== 'Cancelled') ? Object.assign({}, r, { _old: 1 }) : r)
+    .concat(auto).sort((a, b) => a.Date < b.Date ? 1 : a.Date > b.Date ? -1 : 0);
+}
 function fgLedgerRows() {
   const q = (document.getElementById('fgSearch')?.value || '').toLowerCase();
   const ty = document.getElementById('fgType')?.value || '';
   const from = document.getElementById('fgFrom')?.value || '', to = document.getElementById('fgTo')?.value || '';
   const st = document.getElementById('fgStatus')?.value || 'Active';
-  return FG.rows.filter(r => (!FG.model || r.Model === FG.model) && (!ty || r.Type === ty) && (!from || r.Date >= from) && (!to || r.Date <= to)
+  return fgAllRows().filter(r => (!FG.model || fgMk(r.Model) === fgMk(FG.model)) && (!ty || r.Type === ty) && (!from || r.Date >= from) && (!to || r.Date <= to)
     && (st === 'all' || (st === 'Cancelled' ? r.Status === 'Cancelled' : r.Status !== 'Cancelled'))
     && (!q || [r['FG ID'], r.Model, r.Customer, r['Order ID'], r.Barcode, r.Reason, r.Remarks, r.By].join(' ').toLowerCase().includes(q)));
 }
@@ -114,41 +178,63 @@ function fgLedgerHtml() {
     list.map(r => {
       const off = r.Status === 'Cancelled';
       const sign = (r.Type === 'Out' || r.Type === 'To Service') ? '−' : (r.Type === 'Adjust' && r.Qty < 0 ? '' : '+');
-      return `<tr style="${off ? 'opacity:.5;text-decoration:line-through;' : ''}"><td class="td-id">${fgEsc(r['FG ID'])}</td><td>${fgDmy(r.Date)}</td>
+      return `<tr style="${off ? 'opacity:.5;text-decoration:line-through;' : r._old ? 'opacity:.6;' : ''}"><td class="td-id">${fgEsc(r['FG ID'])}</td><td>${fgDmy(r.Date)}</td>
         <td><span class="badge ${FG_TYPE_BADGE[r.Type] || ''}">${fgEsc(FG_TYPE_LABEL[r.Type] || r.Type)}</span></td><td>${fgEsc(r.Model)}${fgSub(r.Model)}</td>
-        <td><b>${sign}${r.Qty}</b></td><td>${r.Condition === 'Hold' ? 'Needs check' : fgEsc(r.Condition)}</td><td>${fgEsc(r.Customer)}</td><td>${fgEsc(r['Order ID'])}</td>
-        <td style="max-width:160px;word-break:break-all;">${fgEsc(r.Barcode)}</td>
-        <td style="max-width:220px;">${fgEsc([r.Reason, r.Remarks, r.Ref && 'Ref ' + r.Ref].filter(Boolean).join(' · '))}${off ? `<div style="color:var(--error);text-decoration:none;">Cancelled: ${fgEsc(r['Cancel Reason'])} (${fgEsc(r['Cancelled By'])})</div>` : ''}</td>
-        <td>${fgEsc(r.By)}</td><td>${off ? 'Cancelled' : 'Active'}</td>
-        <td>${FG.isAdmin && !off ? `<button class="btn btn-sm" onclick="fgCancelModal('${fgEsc(r['FG ID'])}')">Cancel</button>` : ''}</td></tr>`;
+        <td><b>${sign}${r.Qty}</b></td><td>${r.Condition === 'Hold' ? 'Needs check' : fgEsc(r.Condition || '')}</td><td>${fgEsc(r.Customer || '')}</td><td>${fgEsc(r['Order ID'] || '')}</td>
+        <td style="max-width:160px;word-break:break-all;">${fgEsc(r.Barcode || '')}</td>
+        <td style="max-width:220px;">${fgEsc([r.Reason, r.Remarks, r.Ref && 'Ref ' + r.Ref].filter(Boolean).join(' · '))}${r._old ? '<div style="color:var(--muted);">Old receive — now counted by the auto packing row</div>' : ''}${off ? `<div style="color:var(--error);text-decoration:none;">Cancelled: ${fgEsc(r['Cancel Reason'])} (${fgEsc(r['Cancelled By'])})</div>` : ''}</td>
+        <td>${fgEsc(r.By || '')}</td><td>${off ? 'Cancelled' : 'Active'}</td>
+        <td>${FG.isAdmin && !off && !r._auto ? `<button class="btn btn-sm" onclick="fgCancelModal('${fgEsc(r['FG ID'])}')">Cancel</button>` : ''}</td></tr>`;
     }).join('')
   }</tbody></table></div>`;
 }
 
+/* ---------------- Counts: har area ki aakhri ginti + farak, phir poori history ---------------- */
+function fgCountRows() { return (FG.plt && FG.plt.counts) || []; }
 function fgCountHtml() {
-  if (!FG.counts.length) return fgEmpty('No physical counts yet');
-  return `<div class="table-wrap"><table><thead><tr><th>Count ID</th><th>Date</th><th>Model</th><th>Physical</th><th>System Ready</th><th>System Hold</th><th>Difference</th><th>Remarks</th><th>By</th></tr></thead><tbody>${
+  const C = fgCountRows();
+  let h = '';
+  if (!C.length && !FG.counts.length) return fgEmpty('No physical counts yet — use "Physical Count"');
+  // har area ki sabse nayi count (Count ID) ka saar
+  const last = {};
+  C.forEach(c => { if (!last[c.Area]) last[c.Area] = c['Count ID']; });
+  h += `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;">${FG_AREAS.map(([a, lbl]) => {
+    const id = last[a]; if (!id) return `<div style="flex:1;min-width:200px;border:1px solid var(--border);border-radius:10px;padding:10px 12px;"><div style="font-weight:700;">${lbl}</div><div style="font-size:12px;color:var(--muted);margin-top:4px;">Not counted yet</div></div>`;
+    const rows = C.filter(c => c['Count ID'] === id), off = rows.filter(c => c.Difference !== '' && Number(c.Difference) !== 0);
+    return `<div style="flex:1;min-width:200px;border:1px solid var(--border);border-radius:10px;padding:10px 12px;">
+      <div style="font-weight:700;">${lbl} <span style="font-weight:400;font-size:12px;color:var(--muted);">${fgDmy(rows[0].Date)} · ${fgEsc(rows[0].By)}</span></div>
+      <div style="font-size:13px;margin-top:4px;">${off.length ? `<span style="color:var(--error);font-weight:700;">${off.length} model(s) don't match</span>` : '<span style="color:var(--success);font-weight:700;">All match ✓</span>'} · ${rows.length} counted</div>
+      ${off.slice(0, 8).map(c => `<div style="font-size:12px;">${fgEsc(c.Model)}: counted ${fgEsc(c.Physical)}, system ${fgEsc(c.System)} (<b style="color:var(--error);">${Number(c.Difference) > 0 ? '+' : ''}${fgEsc(c.Difference)}</b>)</div>`).join('')}
+      ${off.length > 8 ? `<div style="font-size:12px;color:var(--muted);">+${off.length - 8} more below</div>` : ''}</div>`;
+  }).join('')}</div>`;
+  if (C.length) h += `<div class="table-wrap"><table><thead><tr><th>Count ID</th><th>Date</th><th>Area</th><th>Model</th><th>Counted</th><th>System</th><th>Difference</th><th>Remarks</th><th>By</th></tr></thead><tbody>${
+    C.map(c => { const blank = c.Difference === '', d = Number(c.Difference) || 0; return `<tr><td class="td-id">${fgEsc(c['Count ID'])}</td><td>${fgDmy(c.Date)}</td><td>${fgEsc(c.Area)}</td><td>${fgEsc(c.Model)}</td>
+      <td><b>${fgEsc(c.Physical)}</b></td><td>${blank ? '—' : fgEsc(c.System)}</td>
+      <td style="font-weight:700;color:${blank ? 'var(--muted)' : d ? 'var(--error)' : 'var(--success)'};">${blank ? '—' : (d > 0 ? '+' : '') + d}</td><td>${fgEsc(c.Remarks)}</td><td>${fgEsc(c.By)}</td></tr>`; }).join('')
+  }</tbody></table></div>`;
+  if (FG.counts.length) h += `<div style="font-weight:700;margin:16px 0 6px;">Older FG counts</div><div class="table-wrap"><table><thead><tr><th>Count ID</th><th>Date</th><th>Model</th><th>Physical</th><th>System Ready</th><th>System Hold</th><th>Difference</th><th>By</th></tr></thead><tbody>${
     FG.counts.map(c => { const d = Number(c.Difference) || 0; return `<tr><td class="td-id">${fgEsc(c['Count ID'])}</td><td>${fgDmy(c.Date)}</td><td>${fgEsc(c.Model)}</td>
       <td><b>${fgEsc(c.Physical)}</b></td><td>${fgEsc(c['System Ready'])}</td><td>${fgEsc(c['System Hold'])}</td>
-      <td style="font-weight:700;color:${d ? 'var(--error)' : 'var(--success)'};">${d > 0 ? '+' : ''}${d}</td><td>${fgEsc(c.Remarks)}</td><td>${fgEsc(c.By)}</td></tr>`; }).join('')
+      <td style="font-weight:700;color:${d ? 'var(--error)' : 'var(--success)'};">${d > 0 ? '+' : ''}${d}</td><td>${fgEsc(c.By)}</td></tr>`; }).join('')
   }</tbody></table></div>`;
+  return h;
 }
 
-/* ---------------- CSV export (ledger, jo filter laga hai wahi) ---------------- */
+/* ---------------- CSV export (history, jo filter laga hai wahi) ---------------- */
 function fgExport() {
   const H = ['FG ID', 'Date', 'Type', 'Model', 'Qty', 'Condition', 'Customer', 'Order ID', 'Barcode', 'Reason', 'Remarks', 'Ref', 'By', 'Status', 'Cancel Reason'];
   const cell = v => { const s = String(v == null ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const csv = [H.join(',')].concat(fgLedgerRows().map(r => H.map(h => cell(r[h])).join(','))).join('\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' }));
-  a.download = 'FG_Ledger_' + fgToday() + '.csv';
+  a.download = 'FG_History_' + fgToday() + '.csv';
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
 /* ---------------- forms (ek hi modal, andar ka form badalta hai) ---------------- */
 function fgModelOptions() {
-  const set = new Set(FG.models.map(fgCode).concat(FG.stock.map(s => s.model)));
+  const set = new Set(FG.models.map(fgCode).concat(FG.stock.map(s => s.model), fgBuckets().map(b => b.model)));
   return [...set].sort().map(m => { const t = fgMeta(m); return `<option value="${fgEsc(m)}"${t ? ` label="${fgEsc(t)}"` : ''}>${t ? fgEsc(t) : ''}</option>`; }).join('');
 }
 function fgOpen(title, html, onSave) {
@@ -172,7 +258,7 @@ function fgSend(btn, params, okMsg) {
 }
 function fgModelOk(m) {
   if (!m) { toast('Pick a model', 'e'); return false; }
-  const known = new Set(FG.models.map(fgCode).concat(FG.stock.map(s => s.model)));
+  const known = new Set(FG.models.map(fgCode).concat(FG.stock.map(s => s.model), fgBuckets().map(b => b.model)));
   if (known.size && !known.has(m)) { toast('Pick a model from the list', 'e'); return false; }
   return true;
 }
@@ -180,7 +266,8 @@ const fgDateField = id => `<div class="form-group"><label class="form-label">Dat
 const fgModelField = id => `<div class="form-group"><label class="form-label">Model</label><input class="form-control" id="${id}" list="fgModelList" placeholder="Search model" autocomplete="off"></div>`;
 
 function fgInModal() {
-  fgOpen('FG In — From Production', `<div class="form-grid">${fgDateField('fgf-date')}${fgModelField('fgf-model')}
+  const mh = (FG.plt && FG.plt.manualHalls || []).join(', ') || 'manual halls';
+  fgOpen('FG In — From Production (manual)', `<p style="margin:0 0 12px;font-size:12px;color:var(--muted);">Only for ${fgEsc(mh)} (no scanner yet). Other halls reach FG automatically from the Battery Packing scan — do not add them here.</p><div class="form-grid">${fgDateField('fgf-date')}${fgModelField('fgf-model')}
     <div class="form-group"><label class="form-label">Qty</label><input class="form-control" type="number" min="1" step="1" id="fgf-qty"></div>
     <div class="form-group"><label class="form-label">Barcode(s) — optional</label><input class="form-control" id="fgf-bc" placeholder="Scan or type, comma separated"></div>
     <div class="form-group" style="grid-column:1/-1;"><label class="form-label">Remarks</label><input class="form-control" id="fgf-rem"></div></div>`, btn => {
@@ -278,13 +365,34 @@ function fgOpeningModal() {
   for (let i = 0; i < 3; i++) fgAddLine('Qty');
 }
 
-function fgCountModal() {
-  fgOpen('Physical Count', `<p style="margin:0 0 12px;font-size:12px;color:var(--muted);">Count ready + on-hold batteries together. This only records the count — stock does not change.</p>
+
+/* Physical Count: ek area (Line par / Prepacking / FG) ki ginti → sirf farak dikhta hai, stock nahi badalta */
+function fgSys(b, area) { return area === 'Line' ? b.line : area === 'Prepacking' ? b.prepack : (b.fg || 0) + (b.hold || 0); }
+function fgCountModal(area) {
+  area = area || FG.countArea || 'FG';
+  FG.countArea = area;
+  const tabs = FG_AREAS.map(([a, l]) => `<button type="button" class="btn btn-sm${a === area ? ' btn-primary' : ''}" onclick="fgCountModal('${a}')">${l}</button>`).join('');
+  fgOpen('Physical Count', `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">${tabs}</div>
+    <p style="margin:0 0 12px;font-size:12px;color:var(--muted);">Count what is physically ${area === 'Line' ? 'on the line' : area === 'Prepacking' ? 'in the prepacking area' : 'in FG (ready + on hold)'}. This only records the count and shows the difference — stock does not change.</p>
     <div class="form-grid">${fgDateField('fgf-date')}<div class="form-group"><label class="form-label">Remarks</label><input class="form-control" id="fgf-rem"></div></div>` + fgLinesHtml('Counted qty'), btn => {
     const lines = fgReadLines('physical'); if (!lines) return;
-    fgSend(btn, { action: 'fgCount', date: fgVal('fgf-date'), remarks: fgVal('fgf-rem'), items: JSON.stringify(lines) }, 'Count saved');
+    btn.disabled = true; btn.textContent = 'Saving...';
+    api({ action: 'fgStockCount', area, date: fgVal('fgf-date'), remarks: fgVal('fgf-rem'), items: JSON.stringify(lines) }, r => {
+      btn.disabled = false; btn.textContent = 'Save';
+      if (!r || !r.success) { toast((r && r.message) || 'Save failed', 'e'); return; }
+      toast(r.mismatched ? r.mismatched + ' model(s) don\'t match — see Counts' : 'Count saved — all match', r.mismatched ? 'e' : 's');
+      closeModal('fgModal');
+      FG.view = 'counts';
+      document.querySelectorAll('#fgTabs .btn').forEach(b => b.classList.toggle('btn-primary', b.dataset.v === 'counts'));
+      loadFG();
+    });
   });
-  FG.stock.filter(s => s.ready || s.hold).forEach(s => { fgAddLine('Counted qty'); const l = document.querySelector('#fgLines .fg-line:last-child .fgl-m'); l.value = s.model; });
+  fgBuckets().filter(b => fgSys(b, area) && !(b.manual && area !== 'FG')).forEach(b => {
+    fgAddLine('Counted qty');
+    const d = document.querySelector('#fgLines .fg-line:last-child');
+    d.querySelector('.fgl-m').value = b.model;
+    d.querySelectorAll('.form-label')[1].textContent = 'Counted qty (system ' + fgSys(b, area) + ')';
+  });
   if (!document.querySelectorAll('#fgLines .fg-line').length) fgAddLine('Counted qty');
 }
 
@@ -304,111 +412,4 @@ function fgCancelModal(id) {
     if (!fgVal('fgf-rem')) { toast('Write the reason', 'e'); return; }
     fgSend(btn, { action: 'fgCancel', id, reason: fgVal('fgf-rem') }, id + ' cancelled');
   });
-}
-
-
-/* ---------------- Full Stock: FG + Packed (PLT) + On the line (PLT) ----------------
- * GAS: FgPlt.gs (getFGPlt / fgReceive) · PLT se sirf padhta hai · Receive = normal FG In (Ref PLT) */
-function fgLoadPlt() {
-  FG.pltBusy = true; FG.pltErr = '';
-  if (FG.view === 'full') fgRender();
-  api({ action: 'getFGPlt' }, r => {
-    FG.pltBusy = false;
-    if (!r || !r.success) FG.pltErr = (r && r.message) || 'Could not load Battery Production data';
-    else FG.plt = r;
-    if (FG.view === 'full') fgRender();
-  });
-}
-function fgFullHtml() {
-  const P = FG.plt;
-  const ready = FG.stock.reduce((s, x) => s + (x.ready || 0), 0), hold = FG.stock.reduce((s, x) => s + (x.hold || 0), 0);
-  const packedN = P ? P.packed.reduce((s, x) => s + x.qty, 0) : 0;
-  const lineN = P ? (P.line || []).reduce((s, x) => s + x.pending, 0) : 0;
-  const box = (ico, lbl, val, sub) => `<div style="flex:1;min-width:170px;border:1px solid var(--border);border-radius:10px;padding:12px 14px;">
-    <div style="font-size:12px;color:var(--muted);">${ico} ${lbl}</div><div style="font-size:26px;font-weight:700;margin-top:2px;">${val}</div>
-    <div style="font-size:11px;color:var(--muted);">${sub}</div></div>`;
-  let h = `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
-    ${box('📦', 'In FG (Ready)', ready, hold ? hold + ' more on hold' : 'From the FG ledger')}
-    ${box('✅', 'Packed, not received in FG', P ? packedN : '…', 'Packed on the line after the FG opening')}
-    ${box('🔧', 'On the line', P ? lineN : '…', P && P.lineFrom ? 'From the ' + fgEsc(P.lineFrom.slice(0, 10)) + ' count + new labels − packed' : 'Not packed yet')}</div>`;
-  if (FG.pltBusy && !P) return h + '<div class="loading"><div class="spin"></div> Loading Battery Production data...</div>';
-  if (FG.pltErr) h += `<div class="empty"><div class="empty-ico">⚠️</div><div class="empty-txt">${fgEsc(FG.pltErr)}</div></div>`;
-  if (!P) return h;
-  if (P.noOpening) h += `<div style="padding:10px 12px;border-radius:8px;background:var(--warn-soft);color:var(--warn);font-size:13px;margin-bottom:12px;">Save the FG Opening first. Packed batteries are counted only after the opening.</div>`;
-  h += fgPackedHtml(P) + fgPendingHtml(P) + fgLineHtml(P);
-  return h + `<div style="margin-top:10px;"><button class="btn btn-sm" onclick="fgLoadPlt()">↻ Refresh line data</button></div>`;
-}
-function fgPackedHtml(P) {
-  let h = `<div class="card-t" style="margin:6px 0 8px;font-weight:700;">✅ Packed — waiting to be received in FG</div>`;
-  if (!P.packed.length) return h + `<div style="font-size:13px;color:var(--muted);margin-bottom:16px;">Nothing waiting.${P.openingFrom ? ' (Counting from ' + fgEsc(P.openingFrom) + ')' : ''}</div>`;
-  return h + `<div class="table-wrap" style="margin-bottom:18px;"><table><thead><tr><th>Model</th><th>Hall</th><th>Qty</th><th>Oldest packed</th><th></th></tr></thead><tbody>${
-    P.packed.map((x, i) => `<tr><td><b>${fgEsc(x.model)}</b>${fgSub(x.model)}</td><td>${fgEsc(x.hall)}</td><td><b>${x.qty}</b></td><td>${fgEsc(x.since)}</td>
-      <td style="white-space:nowrap;"><button class="btn btn-sm" onclick="fgPackedSerials(${i})">Serials</button>
-      ${P.canWrite ? `<button class="btn btn-sm btn-primary" onclick="fgReceiveModal(${i})">Receive</button>` : ''}</td></tr>`).join('')
-  }</tbody></table></div>`;
-}
-function fgPackedSerials(i) {
-  const x = FG.plt.packed[i]; if (!x) return;
-  fgOpen('Packed — ' + x.model, `<div style="font-size:13px;line-height:1.9;font-family:var(--mono,monospace);">${x.serials.map(fgEsc).join('<br>')}</div>`, () => closeModal('fgModal'));
-  const b = document.getElementById('fgModalSave'); b.textContent = 'Close';
-}
-function fgReceiveModal(i) {
-  const x = FG.plt.packed[i]; if (!x) return;
-  fgOpen('Receive in FG — ' + x.model, `<div class="form-grid">${fgDateField('fgr-date')}
-    <div class="form-group"><label class="form-label">Qty (waiting: ${x.qty})</label><input class="form-control" type="number" min="1" max="${x.qty}" step="1" id="fgr-qty" value="${x.qty}"></div>
-    <div class="form-group" style="grid-column:1/-1;"><label class="form-label">Remarks</label><input class="form-control" id="fgr-rem" placeholder="Optional"></div></div>
-    <div style="font-size:12px;color:var(--muted);margin-top:6px;">Count the batteries before saving. The oldest packed serials are received first.</div>`, btn => {
-    const q = Number(fgVal('fgr-qty'));
-    if (!q || q < 1 || q > x.qty || Math.floor(q) !== q) { toast('Qty must be 1 to ' + x.qty, 'e'); return; }
-    btn.disabled = true; btn.textContent = 'Saving...';
-    api({ action: 'fgReceive', date: fgVal('fgr-date'), model: x.model, qty: q, remarks: fgVal('fgr-rem') }, r => {
-      btn.disabled = false; btn.textContent = 'Save';
-      if (!r || !r.success) { toast((r && r.message) || 'Save failed', 'e'); return; }
-      toast('Received in FG', 's');
-      closeModal('fgModal');
-      FG.plt = null;
-      loadFG();
-    });
-  });
-}
-function fgPendingHtml(P) {
-  const L = P.line || [];
-  let h = `<div class="card-t" style="margin:6px 0 8px;font-weight:700;">🔧 On the line — pending, by model</div>`;
-  if (!P.lineFrom) return h + `<div style="font-size:13px;color:var(--muted);margin-bottom:16px;">No line opening count saved yet.</div>`;
-  if (!L.length) return h + `<div style="font-size:13px;color:var(--muted);margin-bottom:16px;">Nothing pending on the line.</div>`;
-  const t = k => L.reduce((s, x) => s + (x[k] || 0), 0);
-  return h + `<div style="font-size:12px;color:var(--muted);margin-bottom:6px;">Counted from ${fgEsc(P.lineFrom)}. Pending = count (waiting pack + on line) + new labels − packed since.</div>
-  <div class="table-wrap" style="margin-bottom:18px;"><table><thead><tr><th>Model</th><th>Waiting pack (count)</th><th>On line (count)</th><th>New labels since</th><th>Packed since</th><th>Pending now</th></tr></thead><tbody>${
-    L.map(x => `<tr><td><b>${fgEsc(x.model)}</b>${fgSub(x.model)}${x.remarks && !/^Physical count/.test(x.remarks) ? `<div style="font-size:11px;color:var(--warn);">${fgEsc(x.remarks)}</div>` : ''}</td>
-      <td>${x.openPack || '·'}</td><td>${x.openLine || '·'}</td><td>${x.newLabels ? '+' + x.newLabels : '·'}</td><td>${x.packedSince ? '−' + x.packedSince : '·'}</td><td><b>${x.pending}</b></td></tr>`).join('')
-  }<tr><td><b>Total</b></td><td><b>${t('openPack')}</b></td><td><b>${t('openLine')}</b></td><td><b>${t('newLabels')}</b></td><td><b>${t('packedSince')}</b></td><td><b>${t('pending')}</b></td></tr></tbody></table></div>`;
-}
-function fgLineHtml(P) {
-  let h = `<div class="card-t" style="margin:6px 0 4px;font-weight:700;">📍 Stage detail — batteries scanned after the count</div>
-    <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">Older Battery Production data is left out because it was not scanned at packing.</div>`;
-  if (!P.online.length) return h + `<div style="font-size:13px;color:var(--muted);">No scans on the line yet after the count.</div>`;
-  const halls = P.online.map(x => x.hall);
-  if (!FG.lineHall || halls.indexOf(FG.lineHall) < 0) FG.lineHall = halls[0];
-  h += `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">${P.online.map(x => {
-    const n = Object.keys(x.cells).reduce((a, k) => a + x.cells[k].length, 0);
-    return `<button class="btn btn-sm${x.hall === FG.lineHall ? ' btn-primary' : ''}" data-h="${fgEsc(x.hall)}" onclick="FG.lineHall=this.dataset.h;FG.lineCell='';fgRender()">${fgEsc(x.hall)} (${n})</button>`;
-  }).join('')}</div>`;
-  const H = P.online.find(x => x.hall === FG.lineHall);
-  const stages = H.stages.filter(st => Object.keys(H.cells).some(k => k.indexOf(st + '|') === 0));
-  const models = [...new Set(Object.keys(H.cells).map(k => k.slice(k.indexOf('|') + 1)))].sort();
-  const cnt = (st, m) => (H.cells[st + '|' + m] || []).length;
-  h += `<div class="table-wrap"><table><thead><tr><th>Model</th>${stages.map(st => `<th>${fgEsc(st)}</th>`).join('')}<th>Total</th></tr></thead><tbody>${
-    models.map(m => `<tr><td><b>${fgEsc(m)}</b>${fgSub(m)}</td>${stages.map(st => { const n = cnt(st, m);
-      return `<td>${n ? `<a href="javascript:void(0)" data-k="${fgEsc(st + '|' + m)}" onclick="FG.lineCell=this.dataset.k;fgRender()" style="font-weight:600;">${n}</a>` : '<span style="color:var(--muted);">·</span>'}</td>`; }).join('')}
-      <td><b>${stages.reduce((a, st) => a + cnt(st, m), 0)}</b></td></tr>`).join('')
-  }<tr><td><b>Total</b></td>${stages.map(st => `<td><b>${models.reduce((a, m) => a + cnt(st, m), 0)}</b></td>`).join('')}<td><b>${models.reduce((a, m) => a + stages.reduce((b, st) => b + cnt(st, m), 0), 0)}</b></td></tr></tbody></table></div>`;
-  const L = FG.lineCell && H.cells[FG.lineCell];
-  if (L) {
-    const [st, m] = [FG.lineCell.slice(0, FG.lineCell.indexOf('|')), FG.lineCell.slice(FG.lineCell.indexOf('|') + 1)];
-    h += `<div style="margin-top:12px;"><div style="font-weight:600;font-size:13px;margin-bottom:6px;">${fgEsc(m)} at ${fgEsc(st)} — ${L.length} (oldest first)
-      <a href="javascript:void(0)" onclick="FG.lineCell='';fgRender()" style="margin-left:8px;font-weight:400;">close</a></div>
-      <div class="table-wrap"><table><thead><tr><th>Serial</th><th>Last moved</th></tr></thead><tbody>${
-      L.map(s => `<tr><td style="font-family:var(--mono,monospace);">${fgEsc(s[0])}</td><td>${fgEsc(s[1] || '—')}</td></tr>`).join('')}</tbody></table></div></div>`;
-  }
-  return h;
 }
