@@ -1298,3 +1298,8 @@ tbody tr:hover td:first-child{box-shadow:inset 3px 0 0 #a8843f}
 /* FG Stock — page ki body scroll kare (Stock / Full Stock / Ledger me kai tables) */
 #page-fg #fg-body { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
 #page-fg #fg-ledger-tools { flex-shrink: 0; }
+
+/* FG — "More ▾" menu */
+.fg-more-menu { display: none; position: absolute; right: 0; top: calc(100% + 4px); z-index: 50; min-width: 200px; background: var(--card, #fff); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.12); padding: 4px; }
+.fg-more-menu button { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 8px 10px; border-radius: 6px; font: inherit; font-size: 13px; cursor: pointer; color: inherit; }
+.fg-more-menu button:hover { background: var(--accent-dim, #eef2ff); }
