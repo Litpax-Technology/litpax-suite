@@ -88,6 +88,7 @@ function fgRender() {
   if (FG.view === 'stock') box.innerHTML = fgStockHtml();
   else if (FG.view === 'hold') box.innerHTML = fgHoldHtml();
   else if (FG.view === 'ledger') box.innerHTML = fgLedgerHtml();
+  else if (FG.view === 'manual') box.innerHTML = fgManualHtml();
   else box.innerHTML = fgCountHtml();
 }
 
@@ -411,5 +412,97 @@ function fgCancelModal(id) {
     <div class="form-group"><label class="form-label">Reason</label><input class="form-control" id="fgf-rem"></div>`, btn => {
     if (!fgVal('fgf-rem')) { toast('Write the reason', 'e'); return; }
     fgSend(btn, { action: 'fgCancel', id, reason: fgVal('fgf-rem') }, id + ' cancelled');
+  });
+}
+
+/* ---------------- Daily Entry (manual) + Manual vs Online ----------------
+ * GAS: FgPlt.gs (fgManualSave / fgManualCancel) · tab FG_Manual · sirf record, stock nahi badalta
+ * Manual FG = FG Opening (aaj ki ginti) + roz bani − roz gayi (haath se) · Online FG = system (scans + entries) */
+function fgManRows() { return ((FG.plt && FG.plt.manual) || []).filter(r => r.Status !== 'Cancelled'); }
+function fgDailyModal() {
+  fgOpen('📝 Daily Entry — made & dispatched today', `<p style="margin:0 0 12px;font-size:12px;color:var(--muted);">Write what was physically made (packed) and dispatched. This is only compared with the system — stock does not change.</p>
+    <div class="form-grid">${fgDateField('fgf-date')}<div class="form-group"><label class="form-label">Remarks</label><input class="form-control" id="fgf-rem"></div></div>
+    <div style="font-weight:700;margin:6px 0;">✅ Made today</div><div id="fgLinesMade"></div><button type="button" class="btn btn-sm" onclick="fgManLine('Made')">+ Add model</button>
+    <div style="font-weight:700;margin:16px 0 6px;">🚚 Dispatched today</div><div id="fgLinesOut"></div><button type="button" class="btn btn-sm" onclick="fgManLine('Out')">+ Add model</button>`, btn => {
+    const items = [], seen = new Set();
+    for (const t of ['Made', 'Out']) for (const d of document.querySelectorAll('#fgLines' + t + ' .fg-line')) {
+      const m = d.querySelector('.fgl-m').value.trim(), q = d.querySelector('.fgl-q').value.trim();
+      if (!m && !q) continue;
+      if (!fgModelOk(m)) return;
+      if (!(Number(q) > 0) || Math.floor(Number(q)) !== Number(q)) { toast('Qty must be a whole number above 0 for ' + m, 'e'); return; }
+      if (seen.has(t + m)) { toast('Model repeated: ' + m, 'e'); return; }
+      seen.add(t + m);
+      items.push({ type: t, model: m, qty: q });
+    }
+    if (!items.length) { toast('Add at least one model', 'e'); return; }
+    btn.disabled = true; btn.textContent = 'Saving...';
+    api({ action: 'fgManualSave', date: fgVal('fgf-date'), remarks: fgVal('fgf-rem'), items: JSON.stringify(items) }, r => {
+      btn.disabled = false; btn.textContent = 'Save';
+      if (!r || !r.success) { toast((r && r.message) || 'Save failed', 'e'); return; }
+      toast('Daily entry saved', 's');
+      closeModal('fgModal');
+      FG.manDate = fgVal('fgf-date') || FG.manDate;
+      fgView('manual');
+      loadFG();
+    });
+  });
+  for (let i = 0; i < 2; i++) { fgManLine('Made'); fgManLine('Out'); }
+}
+function fgManLine(t) {
+  const box = document.getElementById('fgLines' + t), d = document.createElement('div');
+  d.className = 'form-grid fg-line'; d.style.marginBottom = '8px';
+  d.innerHTML = `<div class="form-group"><label class="form-label">Model</label><input class="form-control fgl-m" list="fgModelList" autocomplete="off"></div>
+    <div class="form-group"><label class="form-label">Qty</label><input class="form-control fgl-q" type="number" min="1" step="1"></div>`;
+  box.appendChild(d);
+}
+
+/** Model-wise: manual (opening + bani − gayi) vs online, kul aur ek din ka */
+function fgManData(day) {
+  const act = FG.rows.filter(r => r.Status !== 'Cancelled'), M = {};
+  const R = m => M[fgMk(m)] || (M[fgMk(m)] = { model: m, open: 0, mMade: 0, mOut: 0, oFg: 0, dmMade: 0, dmOut: 0, doMade: 0, doOut: 0 });
+  act.filter(r => r.Type === 'Opening').forEach(r => { R(r.Model).open += r.Qty; });
+  fgManRows().forEach(r => { const o = R(r.Model); if (r.Type === 'Made') { o.mMade += r.Qty; if (r.Date === day) o.dmMade += r.Qty; } else { o.mOut += r.Qty; if (r.Date === day) o.dmOut += r.Qty; } });
+  FG.stock.forEach(s => { R(s.model).oFg += (s.ready || 0) + (s.hold || 0); });
+  ((FG.plt && FG.plt.autoDays) || []).filter(a => a.date === day).forEach(a => { R(a.model).doMade += a.qty; });
+  act.filter(r => r.Date === day && r.Type === 'In' && r.Ref !== 'PLT').forEach(r => { R(r.Model).doMade += r.Qty; });
+  act.filter(r => r.Date === day && r.Type === 'Out').forEach(r => { R(r.Model).doOut += r.Qty; });
+  return Object.values(M).map(o => Object.assign(o, { mFg: o.open + o.mMade - o.mOut }))
+    .filter(o => o.open || o.mMade || o.mOut || o.oFg || o.doMade || o.doOut).sort((a, b) => a.model < b.model ? -1 : 1);
+}
+function fgDiff(a, b) { const d = a - b; return `<td style="font-weight:700;color:${d ? 'var(--error)' : 'var(--success)'};">${d ? (d > 0 ? '+' : '') + d : '✓'}</td>`; }
+function fgManualHtml() {
+  const day = FG.manDate || fgToday(), L = fgManData(day), q = (FG.manQ || '').toLowerCase();
+  const list = L.filter(o => !q || o.model.toLowerCase().includes(q));
+  const off = list.filter(o => o.mFg !== o.oFg).length;
+  let h = fgNote(`<b>Manual FG</b> = FG opening (physical count) + made − dispatched, as written in Daily Entry. <b>Online FG</b> = system (packing scans + FG entries). A red difference means a scan or an entry was missed somewhere.`);
+  h += `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
+    <input class="search-input" placeholder="Search model..." value="${fgEsc(FG.manQ || '')}" oninput="FG.manQ=this.value;fgRenderSoon()" style="width:200px;padding:6px 10px;font-size:12px;">
+    <span style="font-size:13px;">${off ? `<b style="color:var(--error);">${off} model(s) don't match</b>` : '<b style="color:var(--success);">All models match ✓</b>'}</span></div>`;
+  if (!list.length) return h + fgEmpty('No data yet');
+  const t = k => fgSum(list, k);
+  h += `<div style="font-weight:700;margin:4px 0 6px;">📦 FG now — manual vs online</div>
+  <div class="table-wrap" style="margin-bottom:18px;"><table><thead><tr><th>Model</th><th>Opening</th><th>Made (manual)</th><th>Dispatched (manual)</th><th>Manual FG</th><th>Online FG</th><th>Difference</th></tr></thead><tbody>${
+    list.map(o => `<tr><td><b>${fgEsc(o.model)}</b></td><td>${o.open}</td><td>${o.mMade ? '+' + o.mMade : '·'}</td><td>${o.mOut ? '−' + o.mOut : '·'}</td>
+      <td><b>${o.mFg}</b></td><td><b>${o.oFg}</b></td>${fgDiff(o.mFg, o.oFg)}</tr>`).join('')
+  }<tr style="font-weight:700;"><td>Total</td><td>${t('open')}</td><td>${t('mMade')}</td><td>${t('mOut')}</td><td>${t('mFg')}</td><td>${t('oFg')}</td>${fgDiff(t('mFg'), t('oFg'))}</tr></tbody></table></div>`;
+  const dl = list.filter(o => o.dmMade || o.dmOut || o.doMade || o.doOut);
+  h += `<div style="display:flex;gap:8px;align-items:center;margin:4px 0 6px;"><b>📅 One day</b>
+    <input class="form-control" type="date" value="${fgEsc(day)}" max="${fgToday()}" onchange="FG.manDate=this.value;fgRender()" style="width:auto;padding:4px 8px;font-size:12px;"></div>`;
+  h += dl.length ? `<div class="table-wrap" style="margin-bottom:18px;"><table><thead><tr><th>Model</th><th>Made — manual</th><th>Made — online</th><th></th><th>Dispatched — manual</th><th>Dispatched — online</th><th></th></tr></thead><tbody>${
+    dl.map(o => `<tr><td><b>${fgEsc(o.model)}</b></td><td>${o.dmMade}</td><td>${o.doMade}</td>${fgDiff(o.dmMade, o.doMade)}<td>${o.dmOut}</td><td>${o.doOut}</td>${fgDiff(o.dmOut, o.doOut)}</tr>`).join('')
+  }</tbody></table></div>` : `<div style="font-size:13px;color:var(--muted);margin-bottom:18px;">Nothing made or dispatched on ${fgDmy(day)}.</div>`;
+  const E = ((FG.plt && FG.plt.manual) || []).filter(r => r.Date === day);
+  if (E.length) h += `<div style="font-weight:700;margin:4px 0 6px;">Daily Entry rows — ${fgDmy(day)}</div><div class="table-wrap"><table><thead><tr><th>Entry ID</th><th>Type</th><th>Model</th><th>Qty</th><th>Remarks</th><th>By</th><th>Status</th><th></th></tr></thead><tbody>${
+    E.map(r => { const c = r.Status === 'Cancelled'; return `<tr style="${c ? 'opacity:.5;text-decoration:line-through;' : ''}"><td class="td-id">${fgEsc(r['Entry ID'])}</td><td>${r.Type === 'Made' ? 'Made' : 'Dispatched'}</td>
+      <td>${fgEsc(r.Model)}</td><td><b>${r.Qty}</b></td><td>${fgEsc(r.Remarks)}${c ? `<div style="color:var(--error);text-decoration:none;">Cancelled: ${fgEsc(r['Cancel Reason'])}</div>` : ''}</td><td>${fgEsc(r.By)}</td><td>${c ? 'Cancelled' : 'Active'}</td>
+      <td>${FG.isAdmin && !c ? `<button class="btn btn-sm" onclick="fgManCancel('${fgEsc(r['Entry ID'])}')">Cancel</button>` : ''}</td></tr>`; }).join('')
+  }</tbody></table></div>`;
+  return h;
+}
+function fgManCancel(id) {
+  fgOpen('Cancel daily entry ' + id, `<p style="margin:0 0 12px;">The row stays, marked Cancelled, and stops counting.</p>
+    <div class="form-group"><label class="form-label">Reason</label><input class="form-control" id="fgf-rem"></div>`, btn => {
+    if (!fgVal('fgf-rem')) { toast('Write the reason', 'e'); return; }
+    fgSend(btn, { action: 'fgManualCancel', id, reason: fgVal('fgf-rem') }, id + ' cancelled');
   });
 }
