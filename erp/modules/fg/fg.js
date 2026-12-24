@@ -22,6 +22,7 @@ function loadFG() {
     fgStats();
     fgButtons();
     fgRender();
+    if (FG.view === 'full') fgLoadPlt();
   });
 }
 
@@ -43,6 +44,7 @@ function fgButtons() {
 
 function fgView(v, el) {
   FG.view = v;
+  if (v === 'full' && !FG.plt && !FG.pltBusy) fgLoadPlt();
   if (v !== 'ledger') FG.model = '';
   document.querySelectorAll('#fgTabs .btn').forEach(b => b.classList.remove('btn-primary'));
   if (el) el.classList.add('btn-primary');
@@ -54,6 +56,7 @@ function fgRender() {
   if (!box) return;
   document.getElementById('fg-ledger-tools').style.display = FG.view === 'ledger' ? 'flex' : 'none';
   if (FG.view === 'stock') box.innerHTML = fgStockHtml();
+  else if (FG.view === 'full') box.innerHTML = fgFullHtml();
   else if (FG.view === 'hold') box.innerHTML = fgHoldHtml();
   else if (FG.view === 'ledger') box.innerHTML = fgLedgerHtml();
   else box.innerHTML = fgCountHtml();
@@ -301,4 +304,98 @@ function fgCancelModal(id) {
     if (!fgVal('fgf-rem')) { toast('Write the reason', 'e'); return; }
     fgSend(btn, { action: 'fgCancel', id, reason: fgVal('fgf-rem') }, id + ' cancelled');
   });
+}
+
+
+/* ---------------- Full Stock: FG + Packed (PLT) + On the line (PLT) ----------------
+ * GAS: FgPlt.gs (getFGPlt / fgReceive) · PLT se sirf padhta hai · Receive = normal FG In (Ref PLT) */
+function fgLoadPlt() {
+  FG.pltBusy = true; FG.pltErr = '';
+  if (FG.view === 'full') fgRender();
+  api({ action: 'getFGPlt' }, r => {
+    FG.pltBusy = false;
+    if (!r || !r.success) FG.pltErr = (r && r.message) || 'Could not load Battery Production data';
+    else FG.plt = r;
+    if (FG.view === 'full') fgRender();
+  });
+}
+function fgFullHtml() {
+  const P = FG.plt;
+  const ready = FG.stock.reduce((s, x) => s + (x.ready || 0), 0), hold = FG.stock.reduce((s, x) => s + (x.hold || 0), 0);
+  const packedN = P ? P.packed.reduce((s, x) => s + x.qty, 0) : 0;
+  const lineN = P ? P.online.reduce((s, h) => s + Object.keys(h.cells).reduce((a, k) => a + h.cells[k].length, 0), 0) : 0;
+  const box = (ico, lbl, val, sub) => `<div style="flex:1;min-width:170px;border:1px solid var(--border);border-radius:10px;padding:12px 14px;">
+    <div style="font-size:12px;color:var(--muted);">${ico} ${lbl}</div><div style="font-size:26px;font-weight:700;margin-top:2px;">${val}</div>
+    <div style="font-size:11px;color:var(--muted);">${sub}</div></div>`;
+  let h = `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+    ${box('📦', 'In FG (Ready)', ready, hold ? hold + ' more on hold' : 'From the FG ledger')}
+    ${box('✅', 'Packed, not received in FG', P ? packedN : '…', 'Packed on the line after the FG opening')}
+    ${box('🔧', 'On the line', P ? lineN : '…', 'Not packed yet')}</div>`;
+  if (FG.pltBusy && !P) return h + '<div class="loading"><div class="spin"></div> Loading Battery Production data...</div>';
+  if (FG.pltErr) h += `<div class="empty"><div class="empty-ico">⚠️</div><div class="empty-txt">${fgEsc(FG.pltErr)}</div></div>`;
+  if (!P) return h;
+  if (P.noOpening) h += `<div style="padding:10px 12px;border-radius:8px;background:var(--warn-soft);color:var(--warn);font-size:13px;margin-bottom:12px;">Save the FG Opening first. Packed batteries are counted only after the opening.</div>`;
+  h += fgPackedHtml(P) + fgLineHtml(P);
+  return h + `<div style="margin-top:10px;"><button class="btn btn-sm" onclick="fgLoadPlt()">↻ Refresh line data</button></div>`;
+}
+function fgPackedHtml(P) {
+  let h = `<div class="card-t" style="margin:6px 0 8px;font-weight:700;">✅ Packed — waiting to be received in FG</div>`;
+  if (!P.packed.length) return h + `<div style="font-size:13px;color:var(--muted);margin-bottom:16px;">Nothing waiting.${P.openingFrom ? ' (Counting from ' + fgEsc(P.openingFrom) + ')' : ''}</div>`;
+  return h + `<div class="table-wrap" style="margin-bottom:18px;"><table><thead><tr><th>Model</th><th>Hall</th><th>Qty</th><th>Oldest packed</th><th></th></tr></thead><tbody>${
+    P.packed.map((x, i) => `<tr><td><b>${fgEsc(x.model)}</b>${fgSub(x.model)}</td><td>${fgEsc(x.hall)}</td><td><b>${x.qty}</b></td><td>${fgEsc(x.since)}</td>
+      <td style="white-space:nowrap;"><button class="btn btn-sm" onclick="fgPackedSerials(${i})">Serials</button>
+      ${P.canWrite ? `<button class="btn btn-sm btn-primary" onclick="fgReceiveModal(${i})">Receive</button>` : ''}</td></tr>`).join('')
+  }</tbody></table></div>`;
+}
+function fgPackedSerials(i) {
+  const x = FG.plt.packed[i]; if (!x) return;
+  fgOpen('Packed — ' + x.model, `<div style="font-size:13px;line-height:1.9;font-family:var(--mono,monospace);">${x.serials.map(fgEsc).join('<br>')}</div>`, () => closeModal('fgModal'));
+  const b = document.getElementById('fgModalSave'); b.textContent = 'Close';
+}
+function fgReceiveModal(i) {
+  const x = FG.plt.packed[i]; if (!x) return;
+  fgOpen('Receive in FG — ' + x.model, `<div class="form-grid">${fgDateField('fgr-date')}
+    <div class="form-group"><label class="form-label">Qty (waiting: ${x.qty})</label><input class="form-control" type="number" min="1" max="${x.qty}" step="1" id="fgr-qty" value="${x.qty}"></div>
+    <div class="form-group" style="grid-column:1/-1;"><label class="form-label">Remarks</label><input class="form-control" id="fgr-rem" placeholder="Optional"></div></div>
+    <div style="font-size:12px;color:var(--muted);margin-top:6px;">Count the batteries before saving. The oldest packed serials are received first.</div>`, btn => {
+    const q = Number(fgVal('fgr-qty'));
+    if (!q || q < 1 || q > x.qty || Math.floor(q) !== q) { toast('Qty must be 1 to ' + x.qty, 'e'); return; }
+    btn.disabled = true; btn.textContent = 'Saving...';
+    api({ action: 'fgReceive', date: fgVal('fgr-date'), model: x.model, qty: q, remarks: fgVal('fgr-rem') }, r => {
+      btn.disabled = false; btn.textContent = 'Save';
+      if (!r || !r.success) { toast((r && r.message) || 'Save failed', 'e'); return; }
+      toast('Received in FG', 's');
+      closeModal('fgModal');
+      FG.plt = null;
+      loadFG();
+    });
+  });
+}
+function fgLineHtml(P) {
+  let h = `<div class="card-t" style="margin:6px 0 8px;font-weight:700;">🔧 On the line — not packed yet</div>`;
+  if (!P.online.length) return h + `<div style="font-size:13px;color:var(--muted);">No batteries on the line.</div>`;
+  const halls = P.online.map(x => x.hall);
+  if (!FG.lineHall || halls.indexOf(FG.lineHall) < 0) FG.lineHall = halls[0];
+  h += `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">${P.online.map(x => {
+    const n = Object.keys(x.cells).reduce((a, k) => a + x.cells[k].length, 0);
+    return `<button class="btn btn-sm${x.hall === FG.lineHall ? ' btn-primary' : ''}" data-h="${fgEsc(x.hall)}" onclick="FG.lineHall=this.dataset.h;FG.lineCell='';fgRender()">${fgEsc(x.hall)} (${n})</button>`;
+  }).join('')}</div>`;
+  const H = P.online.find(x => x.hall === FG.lineHall);
+  const stages = H.stages.filter(st => Object.keys(H.cells).some(k => k.indexOf(st + '|') === 0));
+  const models = [...new Set(Object.keys(H.cells).map(k => k.slice(k.indexOf('|') + 1)))].sort();
+  const cnt = (st, m) => (H.cells[st + '|' + m] || []).length;
+  h += `<div class="table-wrap"><table><thead><tr><th>Model</th>${stages.map(st => `<th>${fgEsc(st)}</th>`).join('')}<th>Total</th></tr></thead><tbody>${
+    models.map(m => `<tr><td><b>${fgEsc(m)}</b>${fgSub(m)}</td>${stages.map(st => { const n = cnt(st, m);
+      return `<td>${n ? `<a href="javascript:void(0)" data-k="${fgEsc(st + '|' + m)}" onclick="FG.lineCell=this.dataset.k;fgRender()" style="font-weight:600;">${n}</a>` : '<span style="color:var(--muted);">·</span>'}</td>`; }).join('')}
+      <td><b>${stages.reduce((a, st) => a + cnt(st, m), 0)}</b></td></tr>`).join('')
+  }<tr><td><b>Total</b></td>${stages.map(st => `<td><b>${models.reduce((a, m) => a + cnt(st, m), 0)}</b></td>`).join('')}<td><b>${models.reduce((a, m) => a + stages.reduce((b, st) => b + cnt(st, m), 0), 0)}</b></td></tr></tbody></table></div>`;
+  const L = FG.lineCell && H.cells[FG.lineCell];
+  if (L) {
+    const [st, m] = [FG.lineCell.slice(0, FG.lineCell.indexOf('|')), FG.lineCell.slice(FG.lineCell.indexOf('|') + 1)];
+    h += `<div style="margin-top:12px;"><div style="font-weight:600;font-size:13px;margin-bottom:6px;">${fgEsc(m)} at ${fgEsc(st)} — ${L.length} (oldest first)
+      <a href="javascript:void(0)" onclick="FG.lineCell='';fgRender()" style="margin-left:8px;font-weight:400;">close</a></div>
+      <div class="table-wrap"><table><thead><tr><th>Serial</th><th>Last moved</th></tr></thead><tbody>${
+      L.map(s => `<tr><td style="font-family:var(--mono,monospace);">${fgEsc(s[0])}</td><td>${fgEsc(s[1] || '—')}</td></tr>`).join('')}</tbody></table></div></div>`;
+  }
+  return h;
 }
