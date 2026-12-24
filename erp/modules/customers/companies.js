@@ -208,7 +208,7 @@ function accSave(force) {
   api(p, r => {
     b.disabled = false; b.textContent = 'Save';
     if (!r || !r.success) return toast((r && r.message) || 'Save failed', 'e');
-    if (r.duplicate) return accShowDup(r.matches, !!id);
+    if (r.duplicate) return accShowDup(r.matches, !!id, r.blocked);
     // Naya vendor: PAN / Pincode / Address sirf edit wale raaste se save hote hain → turant doosri call
     if (!id && vendor && (vx.PAN || vx.Pincode || vx.Address) && (r.id || (r.account && r.account['Account ID'])))
       api(Object.assign({ action: 'acctSave', 'Account ID': r.id || r.account['Account ID'], 'Account Name': p['Account Name'], Type: p.Type, City: p.City, State: p.State, GSTIN: p.GSTIN, 'Credit Days': p['Credit Days'], force: 'true' }, vx), x => {
@@ -221,14 +221,18 @@ function accSave(force) {
   });
 }
 // "pehle se hai" — use karo / kholo / phir bhi banao
-function accShowDup(list, isEdit) {
+function accShowDup(list, isEdit, blocked) {
   const box = document.getElementById('acctDup');
+  // same naam / same GSTIN = pakka duplicate → "phir bhi banao" nahi (backend bhi rokta hai)
+  blocked = blocked || list.some(a => (a.why || []).some(w => w === 'same name' || w === 'same GSTIN'));
   const useBtn = ACC_CTX && (ACC_CTX.from === 'order' || ACC_CTX.from === 'lead');
   box.innerHTML = `<div class="acc-dup"><b>⚠ Looks like this account already exists:</b>${list.map(a => `
     <div class="acc-dup-row"><div><b>${accEsc(a['Account Name'])}</b> <span class="c360-muted">${accEsc(a['Account ID'])}</span> ${accTypeBadges(a.Type)}
       <div class="c360-sub">${accEsc([a.City, (a.why || []).join(', ')].filter(Boolean).join(' · '))}</div></div>
       <div>${useBtn ? `<button class="btn btn-sm btn-primary" onclick="accUseExisting('${accEsc(a['Account ID'])}')">Use this</button>` : `<button class="btn btn-sm" onclick="closeModal('acctModal');openCustomer('${accEsc(a['Account ID'])}')">Open</button>`}</div></div>`).join('')}
-    <div style="margin-top:8px;"><button class="btn btn-sm" onclick="accSave(true)">${isEdit ? 'Save anyway' : 'It is different — create anyway'}</button></div></div>`;
+    <div style="margin-top:8px;">${blocked
+      ? `<div style="font-size:12.5px;color:var(--error);">Same name or GSTIN already exists — ${useBtn ? 'use that account' : 'open and use that account'}. ${isEdit ? 'If they are the same company, ask Admin to merge them.' : ''}</div>`
+      : `<button class="btn btn-sm" onclick="accSave(true)">${isEdit ? 'Save anyway' : 'It is different — create anyway'}</button>`}</div></div>`;
 }
 function accUseExisting(id) {
   closeModal('acctModal');
