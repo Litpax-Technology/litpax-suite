@@ -523,9 +523,11 @@
         <button class="btn btn-sm" data-v="hold" onclick="fgView('hold')">Hold <span id="fg-hold-badge" style="display:none;margin-left:4px;background:var(--error);color:#fff;font-size:10px;font-weight:700;padding:1px 7px;border-radius:10px;">0</span></button>
         <button class="btn btn-sm" data-v="ledger" onclick="fgView('ledger')">History</button>
         <button class="btn btn-sm" data-v="counts" onclick="fgView('counts')">Counts</button>
+        <button class="btn btn-sm" data-v="manual" onclick="fgView('manual')">Manual vs Online</button>
       </div>
       <div class="card-actions" style="gap:6px;flex-wrap:wrap;">
         <button class="btn btn-sm btn-primary fg-w" style="display:none" onclick="fgOutModal()">− FG Out</button>
+        <button class="btn btn-sm fg-w" style="display:none" onclick="fgDailyModal()">📝 Daily Entry</button>
         <button class="btn btn-sm fg-w" style="display:none" onclick="fgCountModal()">Physical Count</button>
         <div class="fg-more fg-w" style="display:none;position:relative;">
           <button class="btn btn-sm" onclick="fgMore(event)">More ▾</button>
