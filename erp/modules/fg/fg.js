@@ -323,19 +323,19 @@ function fgFullHtml() {
   const P = FG.plt;
   const ready = FG.stock.reduce((s, x) => s + (x.ready || 0), 0), hold = FG.stock.reduce((s, x) => s + (x.hold || 0), 0);
   const packedN = P ? P.packed.reduce((s, x) => s + x.qty, 0) : 0;
-  const lineN = P ? P.online.reduce((s, h) => s + Object.keys(h.cells).reduce((a, k) => a + h.cells[k].length, 0), 0) : 0;
+  const lineN = P ? (P.line || []).reduce((s, x) => s + x.pending, 0) : 0;
   const box = (ico, lbl, val, sub) => `<div style="flex:1;min-width:170px;border:1px solid var(--border);border-radius:10px;padding:12px 14px;">
     <div style="font-size:12px;color:var(--muted);">${ico} ${lbl}</div><div style="font-size:26px;font-weight:700;margin-top:2px;">${val}</div>
     <div style="font-size:11px;color:var(--muted);">${sub}</div></div>`;
   let h = `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
     ${box('📦', 'In FG (Ready)', ready, hold ? hold + ' more on hold' : 'From the FG ledger')}
     ${box('✅', 'Packed, not received in FG', P ? packedN : '…', 'Packed on the line after the FG opening')}
-    ${box('🔧', 'On the line', P ? lineN : '…', 'Not packed yet')}</div>`;
+    ${box('🔧', 'On the line', P ? lineN : '…', P && P.lineFrom ? 'From the ' + fgEsc(P.lineFrom.slice(0, 10)) + ' count + new labels − packed' : 'Not packed yet')}</div>`;
   if (FG.pltBusy && !P) return h + '<div class="loading"><div class="spin"></div> Loading Battery Production data...</div>';
   if (FG.pltErr) h += `<div class="empty"><div class="empty-ico">⚠️</div><div class="empty-txt">${fgEsc(FG.pltErr)}</div></div>`;
   if (!P) return h;
   if (P.noOpening) h += `<div style="padding:10px 12px;border-radius:8px;background:var(--warn-soft);color:var(--warn);font-size:13px;margin-bottom:12px;">Save the FG Opening first. Packed batteries are counted only after the opening.</div>`;
-  h += fgPackedHtml(P) + fgLineHtml(P);
+  h += fgPackedHtml(P) + fgPendingHtml(P) + fgLineHtml(P);
   return h + `<div style="margin-top:10px;"><button class="btn btn-sm" onclick="fgLoadPlt()">↻ Refresh line data</button></div>`;
 }
 function fgPackedHtml(P) {
@@ -371,9 +371,22 @@ function fgReceiveModal(i) {
     });
   });
 }
+function fgPendingHtml(P) {
+  const L = P.line || [];
+  let h = `<div class="card-t" style="margin:6px 0 8px;font-weight:700;">🔧 On the line — pending, by model</div>`;
+  if (!P.lineFrom) return h + `<div style="font-size:13px;color:var(--muted);margin-bottom:16px;">No line opening count saved yet.</div>`;
+  if (!L.length) return h + `<div style="font-size:13px;color:var(--muted);margin-bottom:16px;">Nothing pending on the line.</div>`;
+  const t = k => L.reduce((s, x) => s + (x[k] || 0), 0);
+  return h + `<div style="font-size:12px;color:var(--muted);margin-bottom:6px;">Counted from ${fgEsc(P.lineFrom)}. Pending = count (waiting pack + on line) + new labels − packed since.</div>
+  <div class="table-wrap" style="margin-bottom:18px;"><table><thead><tr><th>Model</th><th>Waiting pack (count)</th><th>On line (count)</th><th>New labels since</th><th>Packed since</th><th>Pending now</th></tr></thead><tbody>${
+    L.map(x => `<tr><td><b>${fgEsc(x.model)}</b>${fgSub(x.model)}${x.remarks && !/^Physical count/.test(x.remarks) ? `<div style="font-size:11px;color:var(--warn);">${fgEsc(x.remarks)}</div>` : ''}</td>
+      <td>${x.openPack || '·'}</td><td>${x.openLine || '·'}</td><td>${x.newLabels ? '+' + x.newLabels : '·'}</td><td>${x.packedSince ? '−' + x.packedSince : '·'}</td><td><b>${x.pending}</b></td></tr>`).join('')
+  }<tr><td><b>Total</b></td><td><b>${t('openPack')}</b></td><td><b>${t('openLine')}</b></td><td><b>${t('newLabels')}</b></td><td><b>${t('packedSince')}</b></td><td><b>${t('pending')}</b></td></tr></tbody></table></div>`;
+}
 function fgLineHtml(P) {
-  let h = `<div class="card-t" style="margin:6px 0 8px;font-weight:700;">🔧 On the line — not packed yet</div>`;
-  if (!P.online.length) return h + `<div style="font-size:13px;color:var(--muted);">No batteries on the line.</div>`;
+  let h = `<div class="card-t" style="margin:6px 0 4px;font-weight:700;">📍 Stage detail — batteries scanned after the count</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">Older Battery Production data is left out because it was not scanned at packing.</div>`;
+  if (!P.online.length) return h + `<div style="font-size:13px;color:var(--muted);">No scans on the line yet after the count.</div>`;
   const halls = P.online.map(x => x.hall);
   if (!FG.lineHall || halls.indexOf(FG.lineHall) < 0) FG.lineHall = halls[0];
   h += `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">${P.online.map(x => {
