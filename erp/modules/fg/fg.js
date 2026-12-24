@@ -450,17 +450,11 @@ function fgDailyModal() {
   FG.manOpts = fgManOptions();
   for (let i = 0; i < 2; i++) { fgManLine('Made'); fgManLine('Out'); }
 }
-/** Daily Entry ka model dropdown: har model ke saath abhi Line par · Prepacking · FG (system ke hisaab se) */
+/** Daily Entry ka model dropdown: sirf Common Sheet (Master → Models, Active) ke models */
 function fgManOptions() {
-  const B = {}; fgBuckets().forEach(b => { B[fgMk(b.model)] = b; });
-  // models sirf Common Sheet (Master → Models, Active) se — wahi naam save hote hain
-  const names = [...new Set(FG.models.map(fgCode).filter(Boolean))];
-  const val = m => { const b = B[fgMk(m)] || {}, s = FG.stock.find(x => fgMk(x.model) === fgMk(m)) || {};
-    return { line: b.line || 0, pre: b.prepack || 0, fg: (s.ready || 0) + (s.hold || 0) }; };
-  const rows = names.map(m => Object.assign({ m }, val(m)));
-  rows.sort((a, b) => ((b.line + b.pre + b.fg) > 0) - ((a.line + a.pre + a.fg) > 0) || (a.m < b.m ? -1 : 1));   // jinka stock hai wo upar
-  return '<option value="">Select model</option>' + rows.map(r => { const t = fgMeta(r.m);
-    return `<option value="${fgEsc(r.m)}">${fgEsc(r.m)}${t ? ' (' + fgEsc(t) + ')' : ''} — Line ${r.line} · Prepacking ${r.pre} · FG ${r.fg}</option>`; }).join('');
+  const names = [...new Set(FG.models.map(fgCode).filter(Boolean))].sort();
+  return '<option value="">Select model</option>' + names.map(m => { const t = fgMeta(m);
+    return `<option value="${fgEsc(m)}">${fgEsc(m)}${t ? ' (' + fgEsc(t) + ')' : ''}</option>`; }).join('');
 }
 function fgManLine(t) {
   const box = document.getElementById('fgLines' + t), d = document.createElement('div');
