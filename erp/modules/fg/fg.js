@@ -122,7 +122,7 @@ function fgStockHtml() {
   if (!list.length) return h + fgEmpty(FG.rows.length ? 'No stock' : 'No FG entries yet — start with Opening');
   const n = (v, man) => man ? '<span style="color:var(--muted);" title="Manual hall — physical count only">—</span>' : (v ? `<b>${v}</b>` : '<span style="color:var(--muted);">0</span>');
   h += `<div class="table-wrap"><table><thead><tr><th>Model</th><th>Category</th><th>🔧 Line par</th><th>🟡 Prepacking</th><th>📦 FG ready</th><th>Hold</th><th>Total</th><th>Made today</th><th></th></tr></thead><tbody>${
-    list.map(r => `<tr><td><b>${fgEsc(r.model)}</b>${r.hall ? `<div style="font-size:11px;color:var(--muted);">${fgEsc(r.hall)}${r.manual ? ' · manual' : ''}</div>` : ''}</td>
+    list.map(r => `<tr><td><a href="javascript:void(0)" data-m="${fgEsc(r.model)}" onclick="fgStageModal(this.dataset.m)" title="Where are these batteries?"><b>${fgEsc(r.model)}</b></a>${r.hall ? `<div style="font-size:11px;color:var(--muted);">${fgEsc(r.hall)}${r.manual ? ' · manual' : ''}</div>` : ''}</td>
       <td>${fgEsc(r.cat)}</td><td>${n(r.line, r.manual)}</td><td>${n(r.prepack, r.manual)}</td><td>${n(r.fg)}</td>
       <td>${r.hold ? `<span class="badge b-pending">${r.hold}</span>` : '<span style="color:var(--muted);">0</span>'}</td>
       <td>${(r.line || 0) + (r.prepack || 0) + (r.fg || 0) + (r.hold || 0)}</td><td>${r.today ? '+' + r.today : '<span style="color:var(--muted);">·</span>'}</td>
@@ -505,4 +505,23 @@ function fgManCancel(id) {
     if (!fgVal('fgf-rem')) { toast('Write the reason', 'e'); return; }
     fgSend(btn, { action: 'fgManualCancel', id, reason: fgVal('fgf-rem') }, id + ' cancelled');
   });
+}
+
+/* ---------------- Model → kahan tak pahuchi (aakhri scan wala stage) ----------------
+ * GAS: FgPlt.gs buckets[].stages (BatteryMaster se, sirf padha) · aaj ki ginti ke baad hili / bani batteries hi */
+function fgStageModal(model) {
+  const b = fgBuckets().find(x => fgMk(x.model) === fgMk(model));
+  if (!b) { toast('No line data for ' + model, 'e'); return; }
+  const S = b.stages || [], name = st => st ? (st === 'Prepacking' ? 'In Prepacking' : 'After ' + st) : 'Label made, not scanned yet';
+  const rows = S.map((x, i) => `<tr><td>${fgEsc(name(x.stage))}</td><td><b>${x.serials.length}</b></td>
+      <td><a href="javascript:void(0)" onclick="var e=document.getElementById('fgSt${i}');e.style.display=e.style.display==='none'?'':'none'">Serials</a></td></tr>
+    <tr id="fgSt${i}" style="display:none;"><td colspan="3"><div style="font-size:12px;line-height:1.8;font-family:var(--mono,monospace);max-height:220px;overflow:auto;">${
+      x.serials.map(s => `${fgEsc(s[0])} <span style="color:var(--muted);">· ${fgEsc(s[1])}</span>`).join('<br>')}</div></td></tr>`).join('');
+  fgOpen('Where are the ' + model + ' batteries?', `<p style="margin:0 0 10px;font-size:12px;color:var(--muted);">Each battery is shown at the last station where it was scanned — e.g. "After Par" means scanned at Par, not yet at the next scanned station. Only batteries made or moved after the physical count (${fgEsc((FG.plt && FG.plt.from) || '')}) are tracked.</p>
+    <div class="table-wrap"><table><thead><tr><th>Where</th><th>Qty</th><th></th></tr></thead><tbody>${rows}
+    ${b.unknown ? `<tr><td>Older batteries — stage not known (from the physical count)</td><td><b>${b.unknown}</b></td><td></td></tr>` : ''}
+    <tr><td>Packed → FG (after the count)</td><td><b>${b.packed || 0}</b></td><td></td></tr>
+    <tr style="font-weight:700;"><td>FG now (ready + hold)</td><td>${(b.fg || 0) + (b.hold || 0)}</td><td></td></tr></tbody></table></div>
+    ${b.manual ? '<p style="font-size:12px;color:var(--warn,#b45309);margin-top:8px;">Manual hall — line stages are not tracked.</p>' : ''}`, () => closeModal('fgModal'));
+  document.getElementById('fgModalSave').textContent = 'Close';
 }
