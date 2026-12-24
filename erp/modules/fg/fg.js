@@ -469,43 +469,62 @@ function fgManLine(t) {
 }
 
 /** Model-wise: manual (opening + bani − gayi) vs online, kul aur ek din ka */
+/** Model-wise: manual aur online — dono ek hi pattern me. day khaali = aaj ki ginti se ab tak; day = sirf us din */
 function fgManData(day) {
   const act = FG.rows.filter(r => r.Status !== 'Cancelled'), M = {};
-  const R = m => M[fgMk(m)] || (M[fgMk(m)] = { model: m, open: 0, mMade: 0, mOut: 0, oFg: 0, dmMade: 0, dmOut: 0, doMade: 0, doOut: 0 });
+  const R = m => M[fgMk(m)] || (M[fgMk(m)] = { model: m, open: 0, mMade: 0, mOut: 0, oMade: 0, oOut: 0, oFg: 0 });
+  const inDay = d => !day || d === day;
   act.filter(r => r.Type === 'Opening').forEach(r => { R(r.Model).open += r.Qty; });
-  fgManRows().forEach(r => { const o = R(r.Model); if (r.Type === 'Made') { o.mMade += r.Qty; if (r.Date === day) o.dmMade += r.Qty; } else { o.mOut += r.Qty; if (r.Date === day) o.dmOut += r.Qty; } });
+  fgManRows().filter(r => inDay(r.Date)).forEach(r => { const o = R(r.Model); if (r.Type === 'Made') o.mMade += r.Qty; else o.mOut += r.Qty; });
+  ((FG.plt && FG.plt.autoDays) || []).filter(a => inDay(a.date)).forEach(a => { R(a.model).oMade += a.qty; });
+  act.filter(r => inDay(r.Date) && r.Type === 'In' && r.Ref !== 'PLT').forEach(r => { R(r.Model).oMade += r.Qty; });
+  act.filter(r => inDay(r.Date) && r.Type === 'Out').forEach(r => { R(r.Model).oOut += r.Qty; });
   FG.stock.forEach(s => { R(s.model).oFg += (s.ready || 0) + (s.hold || 0); });
-  ((FG.plt && FG.plt.autoDays) || []).filter(a => a.date === day).forEach(a => { R(a.model).doMade += a.qty; });
-  act.filter(r => r.Date === day && r.Type === 'In' && r.Ref !== 'PLT').forEach(r => { R(r.Model).doMade += r.Qty; });
-  act.filter(r => r.Date === day && r.Type === 'Out').forEach(r => { R(r.Model).doOut += r.Qty; });
-  return Object.values(M).map(o => Object.assign(o, { mFg: o.open + o.mMade - o.mOut }))
-    .filter(o => o.open || o.mMade || o.mOut || o.oFg || o.doMade || o.doOut).sort((a, b) => a.model < b.model ? -1 : 1);
+  return Object.values(M).map(o => Object.assign(o, {
+    mFg: o.open + o.mMade - o.mOut,
+    oOther: o.oFg - (o.open + o.oMade - o.oOut)          // returns / adjust / hold wagairah (sirf online me)
+  })).filter(o => day ? (o.mMade || o.mOut || o.oMade || o.oOut) : (o.open || o.mMade || o.mOut || o.oMade || o.oOut || o.oFg))
+    .sort((a, b) => a.model < b.model ? -1 : 1);
 }
 function fgDiff(a, b) { const d = a - b; return `<td style="font-weight:700;color:${d ? 'var(--error)' : 'var(--success)'};">${d ? (d > 0 ? '+' : '') + d : '✓'}</td>`; }
+function fgN(v, sign) { return v ? (sign && v > 0 ? sign : '') + v : '<span style="color:var(--muted);">·</span>'; }
 function fgManualHtml() {
-  const day = FG.manDate || fgToday(), L = fgManData(day), q = (FG.manQ || '').toLowerCase();
-  const list = L.filter(o => !q || o.model.toLowerCase().includes(q));
-  const off = list.filter(o => o.mFg !== o.oFg).length;
-  let h = fgNote(`<b>Manual FG</b> = FG opening (physical count) + made − dispatched, as written in Daily Entry. <b>Online FG</b> = system (packing scans + FG entries). A red difference means a scan or an entry was missed somewhere.`);
-  h += `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
-    <input class="search-input" placeholder="Search model..." value="${fgEsc(FG.manQ || '')}" oninput="FG.manQ=this.value;fgRenderSoon()" style="width:200px;padding:6px 10px;font-size:12px;">
-    <span style="font-size:13px;">${off ? `<b style="color:var(--error);">${off} model(s) don't match</b>` : '<b style="color:var(--success);">All models match ✓</b>'}</span></div>`;
-  if (!list.length) return h + fgEmpty('No data yet');
-  const t = k => fgSum(list, k);
-  h += `<div style="font-weight:700;margin:4px 0 6px;">📦 FG now — manual vs online</div>
-  <div class="table-wrap" style="margin-bottom:18px;"><table><thead><tr><th>Model</th><th>Opening</th><th>Made (manual)</th><th>Dispatched (manual)</th><th>Manual FG</th><th>Online FG</th><th>Difference</th></tr></thead><tbody>${
-    list.map(o => `<tr><td><b>${fgEsc(o.model)}</b></td><td>${o.open}</td><td>${o.mMade ? '+' + o.mMade : '·'}</td><td>${o.mOut ? '−' + o.mOut : '·'}</td>
-      <td><b>${o.mFg}</b></td><td><b>${o.oFg}</b></td>${fgDiff(o.mFg, o.oFg)}</tr>`).join('')
-  }<tr style="font-weight:700;"><td>Total</td><td>${t('open')}</td><td>${t('mMade')}</td><td>${t('mOut')}</td><td>${t('mFg')}</td><td>${t('oFg')}</td>${fgDiff(t('mFg'), t('oFg'))}</tr></tbody></table></div>`;
-  const dl = list.filter(o => o.dmMade || o.dmOut || o.doMade || o.doOut);
-  h += `<div style="display:flex;gap:8px;align-items:center;margin:4px 0 6px;"><b>📅 One day</b>
-    <input class="form-control" type="date" value="${fgEsc(day)}" max="${fgToday()}" onchange="FG.manDate=this.value;fgRender()" style="width:auto;padding:4px 8px;font-size:12px;"></div>`;
-  h += dl.length ? `<div class="table-wrap" style="margin-bottom:18px;"><table><thead><tr><th>Model</th><th>Made — manual</th><th>Made — online</th><th></th><th>Dispatched — manual</th><th>Dispatched — online</th><th></th></tr></thead><tbody>${
-    dl.map(o => `<tr><td><b>${fgEsc(o.model)}</b></td><td>${o.dmMade}</td><td>${o.doMade}</td>${fgDiff(o.dmMade, o.doMade)}<td>${o.dmOut}</td><td>${o.doOut}</td>${fgDiff(o.dmOut, o.doOut)}</tr>`).join('')
-  }</tbody></table></div>` : `<div style="font-size:13px;color:var(--muted);margin-bottom:18px;">Nothing made or dispatched on ${fgDmy(day)}.</div>`;
-  const E = ((FG.plt && FG.plt.manual) || []).filter(r => r.Date === day);
-  if (E.length) h += `<div style="font-weight:700;margin:4px 0 6px;">Daily Entry rows — ${fgDmy(day)}</div><div class="table-wrap"><table><thead><tr><th>Entry ID</th><th>Type</th><th>Model</th><th>Qty</th><th>Remarks</th><th>By</th><th>Status</th><th></th></tr></thead><tbody>${
-    E.map(r => { const c = r.Status === 'Cancelled'; return `<tr style="${c ? 'opacity:.5;text-decoration:line-through;' : ''}"><td class="td-id">${fgEsc(r['Entry ID'])}</td><td>${r.Type === 'Made' ? 'Made' : 'Dispatched'}</td>
+  const mode = FG.manMode || 'all', day = mode === 'day' ? (FG.manDate || fgToday()) : '', q = (FG.manQ || '').toLowerCase();
+  const list = fgManData(day).filter(o => !q || o.model.toLowerCase().includes(q));
+  const T = k => fgSum(list, k), all = !day;
+  const sec = (ico, title, sub) => `<div style="margin:18px 0 6px;"><span style="font-weight:700;font-size:14px;">${ico} ${title}</span> <span style="font-size:12px;color:var(--muted);">${sub}</span></div>`;
+  const from = (FG.plt && FG.plt.from) || '';
+  let h = `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:4px;">
+    <button class="btn btn-sm${all ? ' btn-primary' : ''}" onclick="FG.manMode='all';fgRender()">Since the count</button>
+    <button class="btn btn-sm${all ? '' : ' btn-primary'}" onclick="FG.manMode='day';fgRender()">One day</button>
+    ${all ? `<span style="font-size:12px;color:var(--muted);">from ${fgEsc(from)} till now</span>`
+      : `<input class="form-control" type="date" value="${fgEsc(day)}" max="${fgToday()}" onchange="FG.manDate=this.value;fgRender()" style="width:auto;padding:4px 8px;font-size:12px;">`}
+    <input class="search-input" placeholder="Search model..." value="${fgEsc(FG.manQ || '')}" oninput="FG.manQ=this.value;fgRenderSoon()" style="width:180px;padding:6px 10px;font-size:12px;margin-left:auto;"></div>`;
+  if (!list.length) return h + fgEmpty(all ? 'No data yet' : 'Nothing made or dispatched on ' + fgDmy(day));
+  // ek hi pattern: Model | (Opening) | Made | Dispatched | (FG)
+  const head = all ? '<th>Model</th><th>Opening</th><th>Made</th><th>Dispatched</th><th>FG now</th>' : '<th>Model</th><th>Made</th><th>Dispatched</th>';
+  const tbl = (rows, tot) => `<div class="table-wrap"><table><thead><tr>${head}</tr></thead><tbody>${rows}<tr style="font-weight:700;">${tot}</tr></tbody></table></div>`;
+  // 1) MANUAL
+  h += sec('📝', 'Manual', '— what was written in Daily Entry');
+  h += tbl(list.map(o => `<tr><td><b>${fgEsc(o.model)}</b></td>${all ? `<td>${o.open}</td>` : ''}<td>${fgN(o.mMade, '+')}</td><td>${o.mOut ? '−' + o.mOut : fgN(0)}</td>${all ? `<td><b>${o.mFg}</b></td>` : ''}</tr>`).join(''),
+    `<td>Total</td>${all ? `<td>${T('open')}</td>` : ''}<td>${T('mMade')}</td><td>${T('mOut')}</td>${all ? `<td>${T('mFg')}</td>` : ''}`);
+  // 2) ONLINE
+  const other = all && list.some(o => o.oOther);
+  h += sec('💻', 'Online', '— from the system (packing scans + FG In / Out)');
+  h += tbl(list.map(o => `<tr><td><b>${fgEsc(o.model)}</b>${all && o.oOther ? `<div style="font-size:11px;color:var(--muted);">${o.oOther > 0 ? '+' : ''}${o.oOther} returns / adjust</div>` : ''}</td>${all ? `<td>${o.open}</td>` : ''}<td>${fgN(o.oMade, '+')}</td><td>${o.oOut ? '−' + o.oOut : fgN(0)}</td>${all ? `<td><b>${o.oFg}</b></td>` : ''}</tr>`).join(''),
+    `<td>Total</td>${all ? `<td>${T('open')}</td>` : ''}<td>${T('oMade')}</td><td>${T('oOut')}</td>${all ? `<td>${T('oFg')}</td>` : ''}`);
+  if (other) h += `<div style="font-size:11.5px;color:var(--muted);margin-top:4px;">Online FG also counts customer returns, hold and adjustments, which Daily Entry does not have.</div>`;
+  // 3) COMPARISON
+  const off = list.filter(o => o.mMade !== o.oMade || o.mOut !== o.oOut || (all && o.mFg !== o.oFg)).length;
+  h += sec('⚖️', 'Comparison', `— manual minus online · ${off ? `<b style="color:var(--error);">${off} model(s) don't match</b>` : '<b style="color:var(--success);">all match ✓</b>'}`);
+  h += `<div class="table-wrap"><table><thead><tr><th>Model</th><th>Made — manual / online</th><th>Difference</th><th>Dispatched — manual / online</th><th>Difference</th>${all ? '<th>FG — manual / online</th><th>Difference</th>' : ''}</tr></thead><tbody>${
+    list.map(o => `<tr><td><b>${fgEsc(o.model)}</b></td><td>${o.mMade} / ${o.oMade}</td>${fgDiff(o.mMade, o.oMade)}<td>${o.mOut} / ${o.oOut}</td>${fgDiff(o.mOut, o.oOut)}${all ? `<td>${o.mFg} / ${o.oFg}</td>${fgDiff(o.mFg, o.oFg)}` : ''}</tr>`).join('')
+  }<tr style="font-weight:700;"><td>Total</td><td>${T('mMade')} / ${T('oMade')}</td>${fgDiff(T('mMade'), T('oMade'))}<td>${T('mOut')} / ${T('oOut')}</td>${fgDiff(T('mOut'), T('oOut'))}${all ? `<td>${T('mFg')} / ${T('oFg')}</td>${fgDiff(T('mFg'), T('oFg'))}` : ''}</tr></tbody></table></div>
+  <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">+ = manual is more (a scan or FG entry was missed) · − = online is more (counted twice, or Daily Entry missed it)</div>`;
+  // Daily Entry rows (us din ki / sab)
+  const E = ((FG.plt && FG.plt.manual) || []).filter(r => !day || r.Date === day).slice().reverse().slice(0, 200);
+  if (E.length) h += sec('🧾', 'Daily Entry rows', day ? fgDmy(day) : '(latest first)') + `<div class="table-wrap"><table><thead><tr><th>Entry ID</th><th>Date</th><th>Type</th><th>Model</th><th>Qty</th><th>Remarks</th><th>By</th><th>Status</th><th></th></tr></thead><tbody>${
+    E.map(r => { const c = r.Status === 'Cancelled'; return `<tr style="${c ? 'opacity:.5;text-decoration:line-through;' : ''}"><td class="td-id">${fgEsc(r['Entry ID'])}</td><td>${fgDmy(r.Date)}</td><td>${r.Type === 'Made' ? 'Made' : 'Dispatched'}</td>
       <td>${fgEsc(r.Model)}</td><td><b>${r.Qty}</b></td><td>${fgEsc(r.Remarks)}${c ? `<div style="color:var(--error);text-decoration:none;">Cancelled: ${fgEsc(r['Cancel Reason'])}</div>` : ''}</td><td>${fgEsc(r.By)}</td><td>${c ? 'Cancelled' : 'Active'}</td>
       <td>${FG.isAdmin && !c ? `<button class="btn btn-sm" onclick="fgManCancel('${fgEsc(r['Entry ID'])}')">Cancel</button>` : ''}</td></tr>`; }).join('')
   }</tbody></table></div>`;
