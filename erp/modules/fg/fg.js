@@ -428,7 +428,8 @@ function fgDailyModal() {
     for (const t of ['Made', 'Out']) for (const d of document.querySelectorAll('#fgLines' + t + ' .fg-line')) {
       const m = d.querySelector('.fgl-m').value.trim(), q = d.querySelector('.fgl-q').value.trim();
       if (!m && !q) continue;
-      if (!fgModelOk(m)) return;
+      if (!m) { toast('Pick a model', 'e'); return; }
+      if (!FG.models.some(x => fgCode(x) === m)) { toast(m + ' is not in the Common Sheet models', 'e'); return; }
       if (!(Number(q) > 0) || Math.floor(Number(q)) !== Number(q)) { toast('Qty must be a whole number above 0 for ' + m, 'e'); return; }
       if (seen.has(t + m)) { toast('Model repeated: ' + m, 'e'); return; }
       seen.add(t + m);
@@ -452,13 +453,14 @@ function fgDailyModal() {
 /** Daily Entry ka model dropdown: har model ke saath abhi Line par · Prepacking · FG (system ke hisaab se) */
 function fgManOptions() {
   const B = {}; fgBuckets().forEach(b => { B[fgMk(b.model)] = b; });
-  const names = [...new Set(fgBuckets().map(b => b.model).concat(FG.models.map(fgCode), FG.stock.map(s => s.model)).filter(Boolean))];
+  // models sirf Common Sheet (Master → Models, Active) se — wahi naam save hote hain
+  const names = [...new Set(FG.models.map(fgCode).filter(Boolean))];
   const val = m => { const b = B[fgMk(m)] || {}, s = FG.stock.find(x => fgMk(x.model) === fgMk(m)) || {};
     return { line: b.line || 0, pre: b.prepack || 0, fg: (s.ready || 0) + (s.hold || 0) }; };
   const rows = names.map(m => Object.assign({ m }, val(m)));
   rows.sort((a, b) => ((b.line + b.pre + b.fg) > 0) - ((a.line + a.pre + a.fg) > 0) || (a.m < b.m ? -1 : 1));   // jinka stock hai wo upar
-  return '<option value="">Select model</option>' + rows.map(r =>
-    `<option value="${fgEsc(r.m)}">${fgEsc(r.m)} — Line ${r.line} · Prepacking ${r.pre} · FG ${r.fg}</option>`).join('');
+  return '<option value="">Select model</option>' + rows.map(r => { const t = fgMeta(r.m);
+    return `<option value="${fgEsc(r.m)}">${fgEsc(r.m)}${t ? ' (' + fgEsc(t) + ')' : ''} — Line ${r.line} · Prepacking ${r.pre} · FG ${r.fg}</option>`; }).join('');
 }
 function fgManLine(t) {
   const box = document.getElementById('fgLines' + t), d = document.createElement('div');
