@@ -598,3 +598,11 @@ body:has(.tabs) .adm .tab.active .tab-ic{opacity:1;}
 .cl-cell.ok { background: var(--ok); } .cl-cell.warn { background: #e0a100; } .cl-cell.part { background: #9aa3ff; }
 .cl-cell.miss { background: var(--bad); } .cl-cell.off, .cl-cell.fut { background: #eef0f6; }
 @media (max-width: 600px) { .cl-item { flex-direction: column; align-items: stretch; } .cl-btns { justify-content: flex-end; } .cl-b { flex: 1; } }
+
+/* Dispatch panel (Common hall) — purane PLT jaisa, dispatch.js */
+.banner { padding: 10px 14px; border-radius: 8px; margin: 10px 0; font-size: 14px; font-weight: 600; }
+.banner.error { background: #fdecea; color: #b42318; border: 1px solid #f5c2bd; }
+.banner.ok { background: #e6f4ea; color: #137333; border: 1px solid #b7e1c1; }
+.cdsp-counter { margin-top: 14px; font-size: 32px; font-weight: 700; text-align: center; color: var(--accent); }
+.cdsp-track { height: 8px; background: var(--surface-2); border-radius: 4px; overflow: hidden; margin: 4px 0 12px; }
+.cdsp-bar { height: 100%; width: 0; background: var(--ok); transition: width .2s; }
