@@ -1294,3 +1294,7 @@ tbody tr:hover td:first-child{box-shadow:inset 3px 0 0 #a8843f}
 .acc-kind-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 14px; padding: 8px 12px; border-radius: 10px; background: var(--accent-dim, #eef2ff); font-weight: 600; font-size: 13.5px; }
 @media (max-width: 560px) { .acc-kinds { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .acc-kind { transition: none; } }
+
+/* FG Stock — page ki body scroll kare (Stock / Full Stock / Ledger me kai tables) */
+#page-fg #fg-body { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+#page-fg #fg-ledger-tools { flex-shrink: 0; }
