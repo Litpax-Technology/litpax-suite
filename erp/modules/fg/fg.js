@@ -477,7 +477,9 @@ function fgManData(day) {
   fgBuckets().forEach(b => { R(b.model).open += (b.openLine || 0) + (b.openPack || 0); });
   fgManRows().filter(r => inDay(r.Date)).forEach(r => { const o = R(r.Model); if (r.Type === 'Made') o.mMade += r.Qty; else o.mOut += r.Qty; });
   ((FG.plt && FG.plt.onDays) || []).filter(x => inDay(x.date)).forEach(x => { const o = R(x.model); o.oIn += x.in || 0; o.oOut += x.out || 0; });
-  return Object.values(M).map(o => Object.assign(o, { mStock: o.open + o.mMade - o.mOut, oStock: o.open + o.oIn - o.oOut }))
+  if (!day) fgBuckets().forEach(b => { const L = b.loc || {}, o = R(b.model); o.loc = L; o.lL = (L.line || []).length; o.lP = (L.pre || []).length; o.lF = (L.fg || []).length; o.lD = (L.disp || []).length; });
+  return Object.values(M).map(o => Object.assign(o, { mStock: o.open + o.mMade - o.mOut, oStock: o.open + o.oIn - o.oOut }, { lL: o.lL || 0, lP: o.lP || 0, lF: o.lF || 0, lD: o.lD || 0 }))
+    .map(o => Object.assign(o, { lOld: Math.max(0, o.oStock - o.lL - o.lP - o.lF) }))
     .filter(o => day ? (o.mMade || o.mOut || o.oIn || o.oOut) : (o.open || o.mMade || o.mOut || o.oIn || o.oOut))
     .sort((a, b) => a.model < b.model ? -1 : 1);
 }
@@ -506,6 +508,13 @@ function fgManualHtml() {
   h += side('open', 'mMade', 'mOut', 'mStock', 'Made', 'Dispatched');
   h += sec('💻', 'Online', '— scanner only (Prepacking scan = in, Dispatched scan = out)');
   h += side('open', 'oIn', 'oOut', 'oStock', 'Prepacking scans', 'Dispatch scans');
+  if (all) {   // online: barcode wali batteries abhi kahan hain (click → barcode list)
+    const cell = (o, k, n) => n ? `<a href="javascript:void(0)" data-m="${fgEsc(o.model)}" data-k="${k}" onclick="fgLocModal(this.dataset.m,this.dataset.k)"><b>${n}</b></a>` : fgN(0);
+    h += `<div style="font-size:12.5px;font-weight:600;margin:10px 0 4px;">Where are they now <span style="font-weight:400;color:var(--muted);">— by barcode (last scan) · click a number for the barcodes</span></div>
+    <div class="table-wrap"><table><thead><tr><th>Model</th><th>🔧 Line par</th><th>🟡 Prepacking</th><th>📦 FG</th><th>Old, from the count (no scan yet)</th><th>Online stock</th><th>🚚 Dispatched</th></tr></thead><tbody>${
+      list.map(o => `<tr><td><b>${fgEsc(o.model)}</b></td><td>${cell(o, 'line', o.lL)}</td><td>${cell(o, 'pre', o.lP)}</td><td>${cell(o, 'fg', o.lF)}</td><td>${fgN(o.lOld)}</td><td><b>${o.oStock}</b></td><td>${cell(o, 'disp', o.lD)}</td></tr>`).join('')
+    }<tr style="font-weight:700;"><td>Total</td><td>${T('lL')}</td><td>${T('lP')}</td><td>${T('lF')}</td><td>${T('lOld')}</td><td>${T('oStock')}</td><td>${T('lD')}</td></tr></tbody></table></div>`;
+  }
   const off = list.filter(o => o.mMade !== o.oIn || o.mOut !== o.oOut).length;
   h += sec('⚖️', 'Comparison', `— manual minus online · ${off ? `<b style="color:var(--error);">${off} model(s) don't match</b>` : '<b style="color:var(--success);">all match ✓</b>'}`);
   h += `<div class="table-wrap"><table><thead><tr><th>Model</th><th>Made / Prepacking scans</th><th>Diff</th><th>Dispatched / Dispatch scans</th><th>Diff</th>${all ? '<th>Stock manual / online</th><th>Diff</th>' : ''}</tr></thead><tbody>${
@@ -544,5 +553,16 @@ function fgStageModal(model) {
     <tr><td>Packed → FG (after the count)</td><td><b>${b.packed || 0}</b></td><td></td></tr>
     <tr style="font-weight:700;"><td>FG now (ready + hold)</td><td>${(b.fg || 0) + (b.hold || 0)}</td><td></td></tr></tbody></table></div>
     ${b.manual ? '<p style="font-size:12px;color:var(--warn,#b45309);margin-top:8px;">Manual hall — line stages are not tracked.</p>' : ''}`, () => closeModal('fgModal'));
+  document.getElementById('fgModalSave').textContent = 'Close';
+}
+
+/* Online: ek model + jagah ke barcode (FgPlt.gs → buckets[].loc) */
+function fgLocModal(model, k) {
+  const b = fgBuckets().find(x => fgMk(x.model) === fgMk(model)) || {}, L = ((b.loc || {})[k]) || [];
+  const title = { line: '🔧 Line par', pre: '🟡 Prepacking', fg: '📦 FG', disp: '🚚 Dispatched' }[k] || k;
+  const when = { line: 'Last scan', pre: 'Prepacking scan', fg: 'Packing scan', disp: 'Dispatch scan' }[k];
+  fgOpen(model + ' — ' + title + ' (' + L.length + ')', `<div class="table-wrap" style="max-height:60vh;overflow:auto;"><table><thead><tr><th>#</th><th>Barcode</th>${k === 'line' ? '<th>Last station</th>' : ''}<th>${when}</th></tr></thead><tbody>${
+    L.map((x, i) => `<tr><td>${i + 1}</td><td style="font-family:var(--mono,monospace);"><b>${fgEsc(x[0])}</b></td>${k === 'line' ? `<td>${fgEsc(x[1] || 'Label only')}</td>` : ''}<td>${fgEsc(x[2])}</td></tr>`).join('')
+  }</tbody></table></div>`, () => closeModal('fgModal'));
   document.getElementById('fgModalSave').textContent = 'Close';
 }
