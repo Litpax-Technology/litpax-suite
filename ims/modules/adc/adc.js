@@ -186,6 +186,8 @@ function renderSbOut() {
 let _pendingPOData = null;
 
 function previewPOBeforeSave(items, supplier, expDate) {
+  // Store team: pehle "Who is working?" — preview window se save me bhi wahi naam jaata hai (ImsStaff gate)
+  if (!stfMe() && (STF.list || []).some(x => x.active !== false)) { staffNeed('Pick your name first, then open the PO preview again'); return; }
   const catOrder = _config.catOrder || [];
   const sorted = [...items].sort((a, b) => {
     const sa = _stocks.find(s => s.name === a.itemName);
@@ -236,6 +238,8 @@ function previewPOBeforeSave(items, supplier, expDate) {
   const poReqIdJson  = JSON.stringify(newReqId());
   let _ptk = ''; try { _ptk = sessionStorage.getItem('ims_token') || sessionStorage.getItem('suite_token') || ''; } catch (e) {}
   const poTokJson    = JSON.stringify(_ptk);
+  const _pst = stfMe();
+  const poStaffJson  = JSON.stringify((_pst && _pst.token) || '');   // chuna hua naam (staffToken) — iske bina Store pe "Pick your name first"
 
   const win = window.open('', '_blank');
   win.document.write(`<!DOCTYPE html>
@@ -336,6 +340,7 @@ function previewPOBeforeSave(items, supplier, expDate) {
             action: 'createPO',
             reqId: ${poReqIdJson},
             token: ${poTokJson},
+            staffToken: ${poStaffJson},
             supplier: ${supplierJson},
             expectedDate: ${expDateJson},
             items: ${itemsJson},
@@ -344,7 +349,7 @@ function previewPOBeforeSave(items, supplier, expDate) {
         });
         const text = await resp.text();
         const data = JSON.parse(text);
-        if (data.error) throw new Error(data.error);
+        if (data.error) throw new Error(data.needStaff ? data.error + ' — go back to the IMS tab, pick your name and open the preview again' : data.error);
         document.querySelector('.warning-banner').style.background = '#f0fdf4';
         document.querySelector('.warning-banner').style.borderColor = '#86efac';
         document.querySelector('.warning-banner').style.color = '#166534';
