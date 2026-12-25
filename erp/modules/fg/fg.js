@@ -487,6 +487,7 @@ function fgManData(day) {
 function fgDiff(a, b) { const d = a - b; return `<td style="font-weight:700;color:${d ? 'var(--error)' : 'var(--success)'};">${d ? (d > 0 ? '+' : '') + d : '✓'}</td>`; }
 function fgN(v, sign) { return v ? (sign && v > 0 ? sign : '') + v : '<span style="color:var(--muted);">·</span>'; }
 function fgManualHtml() {
+  if (FG.manMode === 'ledger') return fgLedgerBook();
   const mode = FG.manMode || 'all', day = mode === 'day' ? (FG.manDate || fgToday()) : '', q = (FG.manQ || '').toLowerCase();
   const list = fgManData(day).filter(o => !q || o.model.toLowerCase().includes(q));
   const T = k => fgSum(list, k), all = !day;
@@ -495,6 +496,7 @@ function fgManualHtml() {
   let h = `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:4px;">
     <button class="btn btn-sm${all ? ' btn-primary' : ''}" onclick="FG.manMode='all';fgRender()">Stock now</button>
     <button class="btn btn-sm${all ? '' : ' btn-primary'}" onclick="FG.manMode='day';fgRender()">One day</button>
+    <button class="btn btn-sm" onclick="FG.manMode='ledger';fgRender()">📒 Ledger</button>
     ${all ? `<span style="font-size:12px;color:var(--muted);">opening = physical count of ${fgEsc(from)} (line + prepacking + FG together)</span>`
       : `<input class="form-control" type="date" value="${fgEsc(day)}" max="${fgToday()}" onchange="FG.manDate=this.value;fgRender()" style="width:auto;padding:4px 8px;font-size:12px;">`}
     <input class="search-input" placeholder="Search model..." value="${fgEsc(FG.manQ || '')}" oninput="FG.manQ=this.value;fgRenderSoon()" style="width:180px;padding:6px 10px;font-size:12px;margin-left:auto;"></div>`;
@@ -579,4 +581,79 @@ function fgLocModal(model, hall, st) {
     L.map((x, i) => `<tr><td>${i + 1}</td><td style="font-family:var(--mono,monospace);"><b>${fgEsc(x[0])}</b></td><td>${fgEsc(x[1])}</td></tr>`).join('')
   }</tbody></table></div>`, () => closeModal('fgModal'));
   document.getElementById('fgModalSave').textContent = 'Close';
+}
+
+/* ---------------- 📒 Ledger: manual / online — Opening, In (credit), Out (debit), Balance, Closing ----------------
+ * Manual = Daily Entry rows · Online = din-wise first scans / dispatch scans (FgPlt.gs → onDays) · Opening = 24-Dec ginti */
+function fgLedOpen() {   // model-wise opening (Line + Prepacking + FG)
+  const O = {};
+  const add = (m, q) => { const k = fgMk(m); (O[k] || (O[k] = { model: m, q: 0 })).q += q; };
+  FG.rows.filter(r => r.Status !== 'Cancelled' && r.Type === 'Opening').forEach(r => add(r.Model, r.Qty));
+  fgBuckets().forEach(b => add(b.model, (b.openLine || 0) + (b.openPack || 0)));
+  return O;
+}
+function fgLedEvents(side) {   // [{date, model, ref, text, inQ, outQ}]
+  if (side === 'on') return ((FG.plt && FG.plt.onDays) || []).flatMap(x => [
+    x.in ? { date: x.date, model: x.model, ref: '', text: 'First scans (scanner)', inQ: x.in, outQ: 0 } : null,
+    x.out ? { date: x.date, model: x.model, ref: '', text: 'Dispatch scans (scanner)', inQ: 0, outQ: x.out } : null].filter(Boolean));
+  return fgManRows().map(r => ({ date: r.Date, model: r.Model, ref: r['Entry ID'], text: r.Type === 'Made' ? 'Made' : 'Dispatched',
+    inQ: r.Type === 'Made' ? r.Qty : 0, outQ: r.Type === 'Made' ? 0 : r.Qty, by: r.By, rem: r.Remarks }));
+}
+function fgLedgerBook() {
+  const side = FG.ledSide || 'man', from = FG.ledFrom || '', to = FG.ledTo || '', mk = FG.ledModel || '';
+  const O = fgLedOpen(), E = fgLedEvents(side).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : String(a.ref).localeCompare(String(b.ref)));
+  const start = ((FG.plt && FG.plt.from) || '').slice(0, 10);
+  const models = [...new Set(Object.values(O).map(o => o.model).concat(E.map(e => e.model)))].sort();
+  const btn = (v, l) => `<button class="btn btn-sm${side === v ? ' btn-primary' : ''}" onclick="FG.ledSide='${v}';fgRender()">${l}</button>`;
+  let h = `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
+    <button class="btn btn-sm" onclick="FG.manMode='all';fgRender()">Stock now</button>
+    <button class="btn btn-sm" onclick="FG.manMode='day';fgRender()">One day</button>
+    <button class="btn btn-sm btn-primary">📒 Ledger</button>
+    <span style="width:12px;"></span>${btn('man', '📝 Manual')}${btn('on', '💻 Online')}
+    <select class="form-control" style="width:auto;padding:5px 8px;font-size:12px;" onchange="FG.ledModel=this.value;fgRender()">
+      <option value="">All models</option>${models.map(m => `<option value="${fgEsc(fgMk(m))}"${fgMk(m) === mk ? ' selected' : ''}>${fgEsc(m)}</option>`).join('')}</select>
+    <label style="font-size:12px;">From <input type="date" class="form-control" style="width:auto;display:inline-block;padding:4px 8px;font-size:12px;" value="${fgEsc(from)}" onchange="FG.ledFrom=this.value;fgRender()"></label>
+    <label style="font-size:12px;">To <input type="date" class="form-control" style="width:auto;display:inline-block;padding:4px 8px;font-size:12px;" value="${fgEsc(to)}" max="${fgToday()}" onchange="FG.ledTo=this.value;fgRender()"></label>
+    ${from || to ? `<button class="btn btn-sm" onclick="FG.ledFrom='';FG.ledTo='';fgRender()">✕ Dates</button>` : ''}
+    <button class="btn btn-sm" style="margin-left:auto;" onclick="fgLedCsv()">⬇ Export CSV</button></div>`;
+  const before = e => from && e.date < from, inside = e => (!from || e.date >= from) && (!to || e.date <= to);
+  const sideName = side === 'on' ? 'Online (scanner)' : 'Manual (Daily Entry)';
+  FG.ledRows = [];
+  if (!mk) {   // sab models: summary
+    const S = {};
+    models.forEach(m => { S[fgMk(m)] = { model: m, open: (O[fgMk(m)] || {}).q || 0, inQ: 0, outQ: 0 }; });
+    E.forEach(e => { const o = S[fgMk(e.model)]; if (!o) return; if (before(e)) o.open += e.inQ - e.outQ; else if (inside(e)) { o.inQ += e.inQ; o.outQ += e.outQ; } });
+    const L = Object.values(S).map(o => Object.assign(o, { close: o.open + o.inQ - o.outQ })).filter(o => o.open || o.inQ || o.outQ);
+    const T = k => L.reduce((a, o) => a + o[k], 0);
+    FG.ledRows = [['Model', 'Opening', 'In', 'Out', 'Closing']].concat(L.map(o => [o.model, o.open, o.inQ, o.outQ, o.close]), [['Total', T('open'), T('inQ'), T('outQ'), T('close')]]);
+    return h + `<div style="font-weight:700;margin-bottom:6px;">📒 ${sideName} — all models ${from || to ? `(${from ? fgDmy(from) : fgDmy(start)} → ${to ? fgDmy(to) : 'today'})` : ''}</div>
+    <div class="table-wrap"><table><thead><tr><th>Model</th><th>Opening</th><th>In (credit)</th><th>Out (debit)</th><th>Closing</th></tr></thead><tbody>${
+      L.map(o => `<tr><td><a href="javascript:void(0)" data-m="${fgEsc(fgMk(o.model))}" onclick="FG.ledModel=this.dataset.m;fgRender()"><b>${fgEsc(o.model)}</b></a></td><td>${o.open}</td><td>${fgN(o.inQ, '+')}</td><td>${o.outQ ? '−' + o.outQ : fgN(0)}</td><td><b>${o.close}</b></td></tr>`).join('')
+    }<tr style="font-weight:700;"><td>Total</td><td>${T('open')}</td><td>${T('inQ')}</td><td>${T('outQ')}</td><td>${T('close')}</td></tr></tbody></table></div>`;
+  }
+  // ek model: bahi-khata
+  const name = (models.find(m => fgMk(m) === mk)) || mk;
+  let bal = (O[mk] || {}).q || 0;
+  const mine = E.filter(e => fgMk(e.model) === mk);
+  mine.filter(before).forEach(e => { bal += e.inQ - e.outQ; });
+  const rows = [], openBal = bal; let tin = 0, tout = 0;
+  mine.filter(inside).forEach(e => { bal += e.inQ - e.outQ; tin += e.inQ; tout += e.outQ; rows.push(Object.assign({ bal }, e)); });
+  FG.ledRows = [['Date', 'Particulars', 'Ref', 'In', 'Out', 'Balance']].concat([[from || start, from ? 'Opening (balance brought forward)' : 'Opening (physical count)', '', '', '', openBal]],
+    rows.map(r => [r.date, r.text, r.ref, r.inQ || '', r.outQ || '', r.bal]), [['', 'Closing', '', tin, tout, bal]]);
+  return h + `<div style="font-weight:700;margin-bottom:6px;">📒 ${sideName} — ${fgEsc(name)} <button class="btn btn-sm" onclick="FG.ledModel='';fgRender()">✕ All models</button></div>
+  <div class="table-wrap"><table><thead><tr><th>Date</th><th>Particulars</th><th>Ref</th><th>In (credit)</th><th>Out (debit)</th><th>Balance</th></tr></thead><tbody>
+    <tr style="background:var(--accent-dim,#eef2ff);"><td>${fgDmy(from || start)}</td><td><b>${from ? 'Opening (balance brought forward)' : 'Opening (physical count)'}</b></td><td></td><td></td><td></td><td><b>${openBal}</b></td></tr>
+    ${rows.map(r => `<tr><td>${fgDmy(r.date)}</td><td>${fgEsc(r.text)}${r.rem ? `<div style="font-size:11px;color:var(--muted);">${fgEsc(r.rem)}</div>` : ''}</td><td class="td-id">${fgEsc(r.ref)}</td>
+      <td>${r.inQ ? '<b style="color:var(--success);">+' + r.inQ + '</b>' : ''}</td><td>${r.outQ ? '<b style="color:var(--error);">−' + r.outQ + '</b>' : ''}</td><td><b>${r.bal}</b></td></tr>`).join('')}
+    ${rows.length ? '' : '<tr><td colspan="6" style="color:var(--muted);">No entries in this period</td></tr>'}
+    <tr style="font-weight:700;background:var(--accent-dim,#eef2ff);"><td>${to ? fgDmy(to) : 'Today'}</td><td>Closing</td><td></td><td>${tin}</td><td>${tout}</td><td>${bal}</td></tr>
+  </tbody></table></div>`;
+}
+function fgLedCsv() {
+  const R = FG.ledRows || []; if (!R.length) return;
+  const cell = v => { const s = String(v == null ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + R.map(r => r.map(cell).join(',')).join('\n')], { type: 'text/csv' }));
+  a.download = 'FG_Ledger_' + ((FG.ledSide || 'man') === 'on' ? 'Online' : 'Manual') + (FG.ledModel ? '_' + FG.ledModel : '') + '_' + fgToday() + '.csv';
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
