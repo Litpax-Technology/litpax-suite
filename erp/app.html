@@ -508,35 +508,30 @@
 </div>
 
 <div class="page" id="page-fg">
-  <div class="stats-row">
-    <div class="stat c-blue"><div class="stat-lbl">🔧 Line par</div><div class="stat-val" id="fg-line">0</div></div>
-    <div class="stat c-amber"><div class="stat-lbl">🟡 Prepacking</div><div class="stat-val" id="fg-prepack">0</div></div>
-    <div class="stat c-green"><div class="stat-lbl">📦 FG ready</div><div class="stat-val" id="fg-ready">0</div></div>
-    <div class="stat c-amber"><div class="stat-lbl">On hold (needs check)</div><div class="stat-val" id="fg-hold">0</div></div>
-    <div class="stat c-blue"><div class="stat-lbl">Made today</div><div class="stat-val" id="fg-in-today">0</div></div>
-    <div class="stat c-purple"><div class="stat-lbl">Out today</div><div class="stat-val" id="fg-out-today">0</div></div>
-  </div>
   <div class="card">
     <div class="card-head">
       <div class="card-actions" id="fgTabs" style="gap:6px;flex-wrap:wrap;">
-        <button class="btn btn-sm btn-primary" data-v="stock" onclick="fgView('stock')">Stock</button>
-        <button class="btn btn-sm" data-v="hold" onclick="fgView('hold')">Hold <span id="fg-hold-badge" style="display:none;margin-left:4px;background:var(--error);color:#fff;font-size:10px;font-weight:700;padding:1px 7px;border-radius:10px;">0</span></button>
-        <button class="btn btn-sm" data-v="ledger" onclick="fgView('ledger')">History</button>
-        <button class="btn btn-sm" data-v="counts" onclick="fgView('counts')">Counts</button>
-        <button class="btn btn-sm" data-v="manual" onclick="fgView('manual')">Manual vs Online</button>
+        <button class="btn btn-sm btn-primary" data-v="man" onclick="fgView('man')">📝 Manual</button>
+        <button class="btn btn-sm" data-v="on" onclick="fgView('on')">💻 Online</button>
+        <button class="btn btn-sm" data-v="cmp" onclick="fgView('cmp')">⚖️ Milaan</button>
       </div>
       <div class="card-actions" style="gap:6px;flex-wrap:wrap;">
-        <button class="btn btn-sm btn-primary fg-w" style="display:none" onclick="fgOutModal()">− FG Out</button>
-        <button class="btn btn-sm fg-w" style="display:none" onclick="fgDailyModal()">📝 Daily Entry</button>
-        <button class="btn btn-sm fg-w" style="display:none" onclick="fgCountModal()">Physical Count</button>
-        <div class="fg-more fg-w" style="display:none;position:relative;">
-          <button class="btn btn-sm" onclick="fgMore(event)">More ▾</button>
+        <button class="btn btn-sm btn-primary fg-w" style="display:none" onclick="fgDailyModal()">+ Daily Entry</button>
+        <div class="fg-more" style="position:relative;">
+          <button class="btn btn-sm" onclick="fgMore(event)">⋯ More</button>
           <div id="fgMoreMenu" class="fg-more-menu">
-            <button onclick="fgInModal()">+ FG In (manual)</button>
-            <button onclick="fgReturnModal()">+ Customer Return</button>
-            <button onclick="fgOpeningModal()">Opening</button>
+            <button class="fg-w" style="display:none" onclick="fgOutModal()">− FG Out</button>
+            <button class="fg-w" style="display:none" onclick="fgInModal()">+ FG In (manual)</button>
+            <button class="fg-w" style="display:none" onclick="fgReturnModal()">+ Customer Return</button>
+            <button class="fg-w" style="display:none" onclick="fgCountModal()">Physical Count</button>
+            <button class="fg-w" style="display:none" onclick="fgOpeningModal()">Opening</button>
             <button class="fg-a" style="display:none" onclick="fgAdjustModal()">Adjust (Admin)</button>
-            <button onclick="fgExport()">⬇ Export history CSV</button>
+            <div style="border-top:1px solid var(--border);margin:4px 0;"></div>
+            <button onclick="fgView('stock')">Old FG stock view</button>
+            <button onclick="fgView('hold')">Hold list <span id="fg-hold-badge" style="display:none;margin-left:4px;background:var(--error);color:#fff;font-size:10px;font-weight:700;padding:1px 7px;border-radius:10px;">0</span></button>
+            <button onclick="fgView('ledger')">FG entries history</button>
+            <button onclick="fgView('counts')">Physical counts</button>
+            <button onclick="fgExport()">⬇ Export FG history CSV</button>
           </div>
         </div>
         <button class="btn btn-sm" onclick="loadFG()">↻ Refresh</button>

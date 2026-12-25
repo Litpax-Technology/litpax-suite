@@ -2,7 +2,7 @@
  * GAS: FgStock.gs (ledger) + FgPlt.gs (Line par / Prepacking / FG — PLT se apne aap, Stock_Count)
  * FG me 2 Wheeler + Prismatic Battery Packing scan se apne aap aati hain · manual hall (E-Cycle) "+ FG In" se
  * Entry: Dispatch + Admin · Cancel / Adjust / dobara Opening: sirf Admin (backend bhi yahi check karta hai) */
-let FG = { rows: [], stock: [], holds: [], counts: [], models: [], reasons: [], openingDone: [], canWrite: false, isAdmin: false, view: 'stock', model: '',
+let FG = { rows: [], stock: [], holds: [], counts: [], models: [], reasons: [], openingDone: [], canWrite: false, isAdmin: false, view: 'man', model: '',
   plt: null, pltErr: '' };
 const FG_AREAS = [['Line', '🔧 Line par'], ['Prepacking', '🟡 Prepacking'], ['FG', '📦 FG']];
 
@@ -47,8 +47,9 @@ function fgTodayNums() {
   return { made: auto + manual, out: act.filter(r => r.Type === 'Out').reduce((s, r) => s + r.Qty, 0) };
 }
 
-function fgStats() {
+function fgStats() {   // purane box ab page pe nahi — jo id mile wahi bharo
   const B = fgBuckets(), t = fgTodayNums(), has = !!FG.plt;
+  const setText = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
   setText('fg-line', has ? fgSum(B, 'line') : '—');
   setText('fg-prepack', has ? fgSum(B, 'prepack') : '—');
   setText('fg-ready', FG.stock.reduce((s, x) => s + (x.ready || 0), 0));
@@ -85,10 +86,14 @@ function fgRender() {
   const box = document.getElementById('fg-body');
   if (!box) return;
   document.getElementById('fg-ledger-tools').style.display = FG.view === 'ledger' ? 'flex' : 'none';
-  if (FG.view === 'stock') box.innerHTML = fgStockHtml();
+  if (FG.view === 'man') box.innerHTML = fgManTab();
+  else if (FG.view === 'on') box.innerHTML = fgOnTab();
+  else if (FG.view === 'cmp') box.innerHTML = fgCmpTab();
+  else if (FG.view === 'led') box.innerHTML = fgLedgerBook();
+  else if (FG.view === 'stock') box.innerHTML = fgStockHtml();
   else if (FG.view === 'hold') box.innerHTML = fgHoldHtml();
   else if (FG.view === 'ledger') box.innerHTML = fgLedgerHtml();
-  else if (FG.view === 'manual') box.innerHTML = fgManualHtml();
+  else if (FG.view === 'manual') box.innerHTML = fgCmpTab();
   else box.innerHTML = fgCountHtml();
 }
 
@@ -443,7 +448,7 @@ function fgDailyModal() {
       toast('Daily entry saved', 's');
       closeModal('fgModal');
       FG.manDate = fgVal('fgf-date') || FG.manDate;
-      fgView('manual');
+      fgView('man');
       loadFG();
     });
   });
@@ -486,66 +491,6 @@ function fgManData(day) {
 }
 function fgDiff(a, b) { const d = a - b; return `<td style="font-weight:700;color:${d ? 'var(--error)' : 'var(--success)'};">${d ? (d > 0 ? '+' : '') + d : '✓'}</td>`; }
 function fgN(v, sign) { return v ? (sign && v > 0 ? sign : '') + v : '<span style="color:var(--muted);">·</span>'; }
-function fgManualHtml() {
-  if (FG.manMode === 'ledger') return fgLedgerBook();
-  const mode = FG.manMode || 'all', day = mode === 'day' ? (FG.manDate || fgToday()) : '', q = (FG.manQ || '').toLowerCase();
-  const list = fgManData(day).filter(o => !q || o.model.toLowerCase().includes(q));
-  const T = k => fgSum(list, k), all = !day;
-  const sec = (ico, title, sub) => `<div style="margin:18px 0 6px;"><span style="font-weight:700;font-size:14px;">${ico} ${title}</span> <span style="font-size:12px;color:var(--muted);">${sub}</span></div>`;
-  const from = (FG.plt && FG.plt.from) || '';
-  let h = `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:4px;">
-    <button class="btn btn-sm${all ? ' btn-primary' : ''}" onclick="FG.manMode='all';fgRender()">Stock now</button>
-    <button class="btn btn-sm${all ? '' : ' btn-primary'}" onclick="FG.manMode='day';fgRender()">One day</button>
-    <button class="btn btn-sm" onclick="FG.manMode='ledger';fgRender()">📒 Ledger</button>
-    ${all ? `<span style="font-size:12px;color:var(--muted);">opening = physical count of ${fgEsc(from)} (line + prepacking + FG together)</span>`
-      : `<input class="form-control" type="date" value="${fgEsc(day)}" max="${fgToday()}" onchange="FG.manDate=this.value;fgRender()" style="width:auto;padding:4px 8px;font-size:12px;">`}
-    <input class="search-input" placeholder="Search model..." value="${fgEsc(FG.manQ || '')}" oninput="FG.manQ=this.value;fgRenderSoon()" style="width:180px;padding:6px 10px;font-size:12px;margin-left:auto;"></div>`;
-  if (!list.length) return h + fgEmpty(all ? 'No data yet' : 'Nothing on ' + fgDmy(day));
-  const side = (opn, inK, outK, stK, inL, outL) => {
-    const head = `<th>Model</th>${all ? '<th>Opening</th>' : ''}<th>${inL}</th><th>${outL}</th>${all ? '<th>Stock</th>' : ''}`;
-    return `<div class="table-wrap"><table><thead><tr>${head}</tr></thead><tbody>${
-      list.map(o => `<tr><td><b>${fgEsc(o.model)}</b></td>${all ? `<td>${o.open}</td>` : ''}<td>${fgN(o[inK], '+')}</td><td>${o[outK] ? '−' + o[outK] : fgN(0)}</td>${all ? `<td><b>${o[stK]}</b></td>` : ''}</tr>`).join('')
-    }<tr style="font-weight:700;"><td>Total</td>${all ? `<td>${T('open')}</td>` : ''}<td>${T(inK)}</td><td>${T(outK)}</td>${all ? `<td>${T(stK)}</td>` : ''}</tr></tbody></table></div>`;
-  };
-  h += sec('📝', 'Manual', '— Daily Entry (made, dispatched)');
-  h += side('open', 'mMade', 'mOut', 'mStock', 'Made', 'Dispatched');
-  h += sec('💻', 'Online', '— scanner only (first scan at any station = in, Dispatched scan = out)');
-  h += side('open', 'oIn', 'oOut', 'oStock', 'First scans', 'Dispatch scans');
-  if (all) {   // online tip-to-tip: har hall apne stations ke saath (Stations sheet ka order) · click → barcode list
-    const H = (FG.plt && FG.plt.halls) || [];
-    const cell = (o, hall, st) => { const n = ((o.loc[hall] || {})[st] || []).length;
-      return n ? `<a href="javascript:void(0)" data-m="${fgEsc(o.model)}" data-h="${fgEsc(hall)}" data-s="${fgEsc(st)}" onclick="fgLocModal(this.dataset.m,this.dataset.h,this.dataset.s)"><b>${n}</b></a>` : fgN(0); };
-    const halls = H.map(x => x.hall).concat([...new Set(list.flatMap(o => Object.keys(o.loc)))].filter(h => !H.some(x => x.hall === h)));
-    h += `<div style="font-size:12.5px;font-weight:600;margin:12px 0 2px;">Where are they now — tip to tip <span style="font-weight:400;color:var(--muted);">· each battery sits at the last station where it was scanned · click a number for the barcodes</span></div>`;
-    halls.forEach(hall => {
-      const cfg = H.find(x => x.hall === hall) || { stations: [], complete: '' };
-      const rows = list.filter(o => o.loc[hall]);
-      if (!rows.length) return;
-      const extra = [...new Set(rows.flatMap(o => Object.keys(o.loc[hall])))].filter(n => n !== 'Dispatched' && n !== '' && cfg.stations.indexOf(n) < 0);
-      const cols = (rows.some(o => (o.loc[hall][''] || []).length) ? [''] : []).concat(cfg.stations, extra, ['Dispatched']);
-      const lbl = n => n === '' ? 'Label only' : n === 'Dispatched' ? '🚚 Dispatched' : n === cfg.complete ? `📦 ${fgEsc(n)} (FG)` : fgEsc(n);
-      const tot = n => rows.reduce((a, o) => a + ((o.loc[hall][n] || []).length), 0);
-      h += `<div style="font-weight:700;margin:10px 0 4px;">🏭 ${fgEsc(hall)}</div><div class="table-wrap"><table><thead><tr><th>Model</th>${cols.map(n => `<th>${lbl(n)}</th>`).join('')}</tr></thead><tbody>${
-        rows.map(o => `<tr><td><b>${fgEsc(o.model)}</b></td>${cols.map(n => `<td>${cell(o, hall, n)}</td>`).join('')}</tr>`).join('')
-      }<tr style="font-weight:700;"><td>Total</td>${cols.map(n => `<td>${tot(n)}</td>`).join('')}</tr></tbody></table></div>`;
-    });
-    const old = list.filter(o => o.lOld);
-    if (old.length) h += `<div style="font-size:12px;color:var(--muted);margin-top:6px;">Old batteries from the count with no scan yet (no barcode known): ${old.map(o => `${fgEsc(o.model)} <b>${o.lOld}</b>`).join(' · ')}</div>`;
-  }
-  const off = list.filter(o => o.mMade !== o.oIn || o.mOut !== o.oOut).length;
-  h += sec('⚖️', 'Comparison', `— manual minus online · ${off ? `<b style="color:var(--error);">${off} model(s) don't match</b>` : '<b style="color:var(--success);">all match ✓</b>'}`);
-  h += `<div class="table-wrap"><table><thead><tr><th>Model</th><th>Made / First scans</th><th>Diff</th><th>Dispatched / Dispatch scans</th><th>Diff</th>${all ? '<th>Stock manual / online</th><th>Diff</th>' : ''}</tr></thead><tbody>${
-    list.map(o => `<tr><td><b>${fgEsc(o.model)}</b></td><td>${o.mMade} / ${o.oIn}</td>${fgDiff(o.mMade, o.oIn)}<td>${o.mOut} / ${o.oOut}</td>${fgDiff(o.mOut, o.oOut)}${all ? `<td>${o.mStock} / ${o.oStock}</td>${fgDiff(o.mStock, o.oStock)}` : ''}</tr>`).join('')
-  }<tr style="font-weight:700;"><td>Total</td><td>${T('mMade')} / ${T('oIn')}</td>${fgDiff(T('mMade'), T('oIn'))}<td>${T('mOut')} / ${T('oOut')}</td>${fgDiff(T('mOut'), T('oOut'))}${all ? `<td>${T('mStock')} / ${T('oStock')}</td>${fgDiff(T('mStock'), T('oStock'))}` : ''}</tr></tbody></table></div>
-  <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">+ = manual is more (a battery was not scanned) · − = online is more (scanned twice, or Daily Entry missed it)</div>`;
-  const E = ((FG.plt && FG.plt.manual) || []).filter(r => !day || r.Date === day).slice().reverse().slice(0, 200);
-  if (E.length) h += sec('🧾', 'Daily Entry rows', day ? fgDmy(day) : '(latest first)') + `<div class="table-wrap"><table><thead><tr><th>Entry ID</th><th>Date</th><th>Type</th><th>Model</th><th>Qty</th><th>Remarks</th><th>By</th><th>Status</th><th></th></tr></thead><tbody>${
-    E.map(r => { const c = r.Status === 'Cancelled'; return `<tr style="${c ? 'opacity:.5;text-decoration:line-through;' : ''}"><td class="td-id">${fgEsc(r['Entry ID'])}</td><td>${fgDmy(r.Date)}</td><td>${r.Type === 'Made' ? 'Made' : 'Dispatched'}</td>
-      <td>${fgEsc(r.Model)}</td><td><b>${r.Qty}</b></td><td>${fgEsc(r.Remarks)}${c ? `<div style="color:var(--error);text-decoration:none;">Cancelled: ${fgEsc(r['Cancel Reason'])}</div>` : ''}</td><td>${fgEsc(r.By)}</td><td>${c ? 'Cancelled' : 'Active'}</td>
-      <td>${FG.isAdmin && !c ? `<button class="btn btn-sm" onclick="fgManCancel('${fgEsc(r['Entry ID'])}')">Cancel</button>` : ''}</td></tr>`; }).join('')
-  }</tbody></table></div>`;
-  return h;
-}
 function fgManCancel(id) {
   fgOpen('Cancel daily entry ' + id, `<p style="margin:0 0 12px;">The row stays, marked Cancelled, and stops counting.</p>
     <div class="form-group"><label class="form-label">Reason</label><input class="form-control" id="fgf-rem"></div>`, btn => {
@@ -606,10 +551,8 @@ function fgLedgerBook() {
   const models = [...new Set(Object.values(O).map(o => o.model).concat(E.map(e => e.model)))].sort();
   const btn = (v, l) => `<button class="btn btn-sm${side === v ? ' btn-primary' : ''}" onclick="FG.ledSide='${v}';fgRender()">${l}</button>`;
   let h = `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
-    <button class="btn btn-sm" onclick="FG.manMode='all';fgRender()">Stock now</button>
-    <button class="btn btn-sm" onclick="FG.manMode='day';fgRender()">One day</button>
-    <button class="btn btn-sm btn-primary">📒 Ledger</button>
-    <span style="width:12px;"></span>${btn('man', '📝 Manual')}${btn('on', '💻 Online')}
+    <button class="btn btn-sm" onclick="fgView(FG.ledBack || 'man')">← Back</button>
+    <b style="font-size:13px;">📒 Ledger</b><span style="width:8px;"></span>${btn('man', '📝 Manual')}${btn('on', '💻 Online')}
     <select class="form-control" style="width:auto;padding:5px 8px;font-size:12px;" onchange="FG.ledModel=this.value;fgRender()">
       <option value="">All models</option>${models.map(m => `<option value="${fgEsc(fgMk(m))}"${fgMk(m) === mk ? ' selected' : ''}>${fgEsc(m)}</option>`).join('')}</select>
     <label style="font-size:12px;">From <input type="date" class="form-control" style="width:auto;display:inline-block;padding:4px 8px;font-size:12px;" value="${fgEsc(from)}" onchange="FG.ledFrom=this.value;fgRender()"></label>
@@ -656,4 +599,83 @@ function fgLedCsv() {
   a.href = URL.createObjectURL(new Blob(['\ufeff' + R.map(r => r.map(cell).join(',')).join('\n')], { type: 'text/csv' }));
   a.download = 'FG_Ledger_' + ((FG.ledSide || 'man') === 'on' ? 'Online' : 'Manual') + (FG.ledModel ? '_' + FG.ledModel : '') + '_' + fgToday() + '.csv';
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/* =====================================================================
+ * SIMPLE FG PAGE — 3 tabs: 📝 Manual · 💻 Online · ⚖️ Milaan
+ * Shuruaat = 24-Dec ki poori ginti (Line + Prepacking + FG), model-wise
+ * ===================================================================== */
+function fgBox(items) {
+  return `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">${items.map(([l, v, c]) =>
+    `<div style="flex:1;min-width:140px;border:1px solid var(--border);border-radius:12px;padding:10px 14px;">
+      <div style="font-size:12px;color:var(--muted);">${l}</div><div style="font-size:26px;font-weight:700;color:${c || 'inherit'};">${v}</div></div>`).join('')}</div>`;
+}
+function fgOpenLed(model, side) { FG.ledBack = FG.view; FG.ledModel = fgMk(model); FG.ledSide = side; FG.ledFrom = ''; FG.ledTo = ''; fgView('led'); }
+function fgMlink(o, side) { return `<a href="javascript:void(0)" data-m="${fgEsc(o.model)}" onclick="fgOpenLed(this.dataset.m,'${side}')" title="Open ledger"><b>${fgEsc(o.model)}</b></a>`; }
+function fgQ(list) { const q = (FG.q2 || '').toLowerCase(); return list.filter(o => !q || o.model.toLowerCase().includes(q)); }
+function fgSearch() { return `<input class="search-input" placeholder="Search model..." value="${fgEsc(FG.q2 || '')}" oninput="FG.q2=this.value;fgRenderSoon()" style="width:200px;padding:6px 10px;font-size:12px;margin-bottom:10px;">`; }
+function fgWarn() { return FG.pltErr ? fgNote('⚠️ ' + fgEsc(FG.pltErr), true) : ''; }
+
+/* 📝 MANUAL — opening + Daily Entry (bani, dispatch) */
+function fgManTab() {
+  const all = fgManData(''), L = fgQ(all.filter(o => o.open || o.mMade || o.mOut)), T = k => fgSum(L, k);
+  let h = fgWarn() + fgBox([['Opening (count)', fgSum(all, 'open')], ['Made', '+' + fgSum(all, 'mMade'), 'var(--success)'], ['Dispatched', '−' + fgSum(all, 'mOut'), 'var(--error)'], ['Stock', fgSum(all, 'mStock')]]);
+  h += fgSearch() + `<div class="table-wrap"><table><thead><tr><th>Model</th><th>Opening</th><th>Made</th><th>Dispatched</th><th>Stock</th></tr></thead><tbody>${
+    L.map(o => `<tr><td>${fgMlink(o, 'man')}</td><td>${o.open}</td><td>${fgN(o.mMade, '+')}</td><td>${o.mOut ? '−' + o.mOut : fgN(0)}</td><td><b>${o.mStock}</b></td></tr>`).join('')
+  }<tr style="font-weight:700;"><td>Total</td><td>${T('open')}</td><td>${T('mMade')}</td><td>${T('mOut')}</td><td>${T('mStock')}</td></tr></tbody></table></div>
+  <div style="font-size:12px;color:var(--muted);margin-top:6px;">Click a model for its ledger (date-wise, balance, closing).</div>`;
+  const E = ((FG.plt && FG.plt.manual) || []).slice().reverse().slice(0, 60);
+  if (E.length) h += `<div style="font-weight:700;margin:18px 0 6px;">🧾 Latest Daily Entries</div><div class="table-wrap"><table><thead><tr><th>Entry ID</th><th>Date</th><th>Type</th><th>Model</th><th>Qty</th><th>Remarks</th><th>By</th><th>Status</th><th></th></tr></thead><tbody>${
+    E.map(r => { const c = r.Status === 'Cancelled'; return `<tr style="${c ? 'opacity:.5;text-decoration:line-through;' : ''}"><td class="td-id">${fgEsc(r['Entry ID'])}</td><td>${fgDmy(r.Date)}</td><td>${r.Type === 'Made' ? 'Made' : 'Dispatched'}</td>
+      <td>${fgEsc(r.Model)}</td><td><b>${r.Qty}</b></td><td>${fgEsc(r.Remarks)}${c ? `<div style="color:var(--error);text-decoration:none;">Cancelled: ${fgEsc(r['Cancel Reason'])}</div>` : ''}</td><td>${fgEsc(r.By)}</td><td>${c ? 'Cancelled' : 'Active'}</td>
+      <td>${FG.isAdmin && !c ? `<button class="btn btn-sm" onclick="fgManCancel('${fgEsc(r['Entry ID'])}')">Cancel</button>` : ''}</td></tr>`; }).join('')
+  }</tbody></table></div>`;
+  return h;
+}
+
+/* 💻 ONLINE — scanner only: pehla scan = in, Dispatched = out · closing kahan hai (hall → station, barcode) */
+function fgOnTab() {
+  const all = fgManData(''), H = (FG.plt && FG.plt.halls) || [];
+  const hallOf = {}; fgBuckets().forEach(b => { hallOf[fgMk(b.model)] = b.hall || Object.keys(b.loc || {})[0] || ''; });
+  let h = fgWarn() + fgBox([['Opening (count)', fgSum(all, 'open')], ['In — first scans', '+' + fgSum(all, 'oIn'), 'var(--success)'], ['Out — dispatch scans', '−' + fgSum(all, 'oOut'), 'var(--error)'], ['Closing', fgSum(all, 'oStock')]]);
+  h += fgSearch() + `<div style="font-size:12px;color:var(--muted);margin:-4px 0 8px;">Closing is split by where each battery is now (its last scan). Click a number for the barcodes, a model for its ledger. "Not scanned yet" = from the count, no scan since.</div>`;
+  const list = fgQ(all.filter(o => o.open || o.oIn || o.oOut || o.lT));
+  const groups = H.map(x => x.hall);
+  list.forEach(o => { const hh = hallOf[fgMk(o.model)]; if (hh && groups.indexOf(hh) < 0) groups.push(hh); });
+  groups.push('');
+  const cell = (o, hall, st) => { const n = ((o.loc[hall] || {})[st] || []).length;
+    return n ? `<a href="javascript:void(0)" data-m="${fgEsc(o.model)}" data-h="${fgEsc(hall)}" data-s="${fgEsc(st)}" onclick="fgLocModal(this.dataset.m,this.dataset.h,this.dataset.s)"><b>${n}</b></a>` : fgN(0); };
+  groups.forEach(hall => {
+    const rows = list.filter(o => (hallOf[fgMk(o.model)] || '') === hall);
+    if (!rows.length) return;
+    const cfg = H.find(x => x.hall === hall) || { stations: [], complete: '' };
+    const extra = hall ? [...new Set(rows.flatMap(o => Object.keys(o.loc[hall] || {})))].filter(n => n !== 'Dispatched' && n !== '' && cfg.stations.indexOf(n) < 0) : [];
+    const st = hall ? (rows.some(o => ((o.loc[hall] || {})[''] || []).length) ? [''] : []).concat(cfg.stations, extra) : [];
+    const lbl = n => n === '' ? 'Label only' : n === cfg.complete ? `📦 ${fgEsc(n)} (FG)` : fgEsc(n);
+    const T = k => rows.reduce((a, o) => a + o[k], 0), TS = n => rows.reduce((a, o) => a + (((o.loc[hall] || {})[n] || []).length), 0);
+    h += `<div style="font-weight:700;margin:14px 0 4px;">🏭 ${hall ? fgEsc(hall) : 'Hall not known yet'}</div><div class="table-wrap"><table><thead><tr><th>Model</th><th>Opening</th><th>In</th><th>Out</th><th>Closing</th>${st.map(n => `<th style="background:var(--accent-dim,#eef2ff);">${lbl(n)}</th>`).join('')}<th>Not scanned yet</th></tr></thead><tbody>${
+      rows.map(o => `<tr><td>${fgMlink(o, 'on')}</td><td>${o.open}</td><td>${fgN(o.oIn, '+')}</td><td>${o.oOut ? '−' + o.oOut : fgN(0)}</td><td><b>${o.oStock}</b></td>${st.map(n => `<td>${cell(o, hall, n)}</td>`).join('')}<td>${fgN(o.lOld)}</td></tr>`).join('')
+    }<tr style="font-weight:700;"><td>Total</td><td>${T('open')}</td><td>${T('oIn')}</td><td>${T('oOut')}</td><td>${T('oStock')}</td>${st.map(n => `<td>${TS(n)}</td>`).join('')}<td>${T('lOld')}</td></tr></tbody></table></div>`;
+  });
+  return h;
+}
+
+/* ⚖️ MILAAN — manual vs online, model-wise · ab tak / ek din */
+function fgCmpTab() {
+  const day = FG.cmpMode === 'day' ? (FG.manDate || fgToday()) : '', all = !day;
+  const L = fgQ(fgManData(day)), T = k => fgSum(L, k);
+  const bad = o => o.mMade !== o.oIn || o.mOut !== o.oOut || (all && o.mStock !== o.oStock);
+  const off = L.filter(bad).length;
+  let h = fgWarn() + `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
+    <button class="btn btn-sm${all ? ' btn-primary' : ''}" onclick="FG.cmpMode='all';fgRender()">Till now</button>
+    <button class="btn btn-sm${all ? '' : ' btn-primary'}" onclick="FG.cmpMode='day';fgRender()">One day</button>
+    ${all ? '' : `<input class="form-control" type="date" value="${fgEsc(day)}" max="${fgToday()}" onchange="FG.manDate=this.value;fgRender()" style="width:auto;padding:4px 8px;font-size:12px;">`}
+    <span style="font-size:13px;">${off ? `<b style="color:var(--error);">${off} model(s) don't match</b>` : '<b style="color:var(--success);">All match ✓</b>'}</span></div>`;
+  h += fgSearch();
+  if (!L.length) return h + fgEmpty(all ? 'No data yet' : 'Nothing on ' + fgDmy(day));
+  h += `<div class="table-wrap"><table><thead><tr><th>Model</th><th>Made<div style="font-weight:400;font-size:11px;">manual / first scans</div></th><th>Diff</th><th>Dispatched<div style="font-weight:400;font-size:11px;">manual / dispatch scans</div></th><th>Diff</th>${all ? '<th>Stock<div style="font-weight:400;font-size:11px;">manual / online</div></th><th>Diff</th>' : ''}</tr></thead><tbody>${
+    L.map(o => `<tr style="${bad(o) ? 'background:rgba(220,38,38,.06);' : ''}"><td>${fgMlink(o, 'man')}</td><td>${o.mMade} / ${o.oIn}</td>${fgDiff(o.mMade, o.oIn)}<td>${o.mOut} / ${o.oOut}</td>${fgDiff(o.mOut, o.oOut)}${all ? `<td>${o.mStock} / ${o.oStock}</td>${fgDiff(o.mStock, o.oStock)}` : ''}</tr>`).join('')
+  }<tr style="font-weight:700;"><td>Total</td><td>${T('mMade')} / ${T('oIn')}</td>${fgDiff(T('mMade'), T('oIn'))}<td>${T('mOut')} / ${T('oOut')}</td>${fgDiff(T('mOut'), T('oOut'))}${all ? `<td>${T('mStock')} / ${T('oStock')}</td>${fgDiff(T('mStock'), T('oStock'))}` : ''}</tr></tbody></table></div>
+  <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">+ = manual is more (a battery was not scanned) · − = online is more (scanned twice, or Daily Entry missed it) · click a model for its ledger</div>`;
+  return h;
 }
