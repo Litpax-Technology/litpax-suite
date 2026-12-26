@@ -635,7 +635,7 @@ function fgDispFind(q) {
   if (!q) { box.innerHTML = ''; return; }
   const L = fgDispLinks().filter(x => String(x[0]).toUpperCase() === q || String(x[1]).toUpperCase() === q);
   const part = fgDispLinks().filter(x => !L.includes(x) && (String(x[0]).toUpperCase().includes(q) || String(x[1]).toUpperCase().includes(q))).slice(0, 10);
-  const row = x => `<tr><td style="font-family:var(--mono,monospace);"><b>${fgEsc(x[0])}</b></td><td>${fgEsc(x[4])}</td><td>${fgEsc(x[5])}</td>${fgDispCells(x)}</tr>`;
+  const row = x => `<tr><td style="font-family:var(--mono,monospace);"><a href="javascript:void(0)" onclick="openBattery360('${fgEsc(x[0])}')"><b>${fgEsc(x[0])}</b></a></td><td>${fgEsc(x[4])}</td><td>${fgEsc(x[5])}</td>${fgDispCells(x)}</tr>`;
   const all = L.concat(part);
   box.innerHTML = all.length ? `<div class="table-wrap" style="margin-top:6px;"><table><thead><tr><th>LP barcode</th><th>Model</th><th>Dispatch scan</th><th>Party</th><th>Order ID</th><th>Sticker barcode</th></tr></thead><tbody>${all.map(row).join('')}</tbody></table></div>`
     : `<p style="font-size:12px;color:var(--muted);margin:6px 0 0;">Not found in dispatch scans after ${fgEsc((FG.plt && FG.plt.from) || 'the count')}.</p>`;

@@ -284,7 +284,7 @@ function accContactSave(force) {
     if (r.duplicate) { if (confirm('⚠ ' + r.msg + '.\n\nSave anyway?')) accContactSave(true); return; }
     toast(id ? 'Contact updated' : 'Contact added', 's');
     closeModal('conModal'); custCache = [];
-    if (C360 && C360.account) { C360.account = r.account; renderC360(); }
+    if (C360 && C360.account) { C360.account = r.account; renderC360(); c360Batteries(); }
   });
 }
 
