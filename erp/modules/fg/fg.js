@@ -2,7 +2,7 @@
  * GAS: FgStock.gs (ledger) + FgPlt.gs (Line par / Prepacking / FG — PLT se apne aap, Stock_Count)
  * FG me 2 Wheeler + Prismatic Battery Packing scan se apne aap aati hain · manual hall (E-Cycle) "+ FG In" se
  * Entry: Dispatch + Admin · Cancel / Adjust / dobara Opening: sirf Admin (backend bhi yahi check karta hai) */
-let FG = { rows: [], stock: [], holds: [], counts: [], models: [], reasons: [], openingDone: [], canWrite: false, isAdmin: false, view: 'man', model: '',
+let FG = { rows: [], stock: [], holds: [], counts: [], models: [], reasons: [], openingDone: [], canWrite: false, isAdmin: false, view: 'day', model: '',
   plt: null, pltErr: '' };
 const FG_AREAS = [['Line', '🔧 Line par'], ['Prepacking', '🟡 Prepacking'], ['FG', '📦 FG']];
 
@@ -86,7 +86,8 @@ function fgRender() {
   const box = document.getElementById('fg-body');
   if (!box) return;
   document.getElementById('fg-ledger-tools').style.display = FG.view === 'ledger' ? 'flex' : 'none';
-  if (FG.view === 'man') box.innerHTML = fgManTab();
+  if (FG.view === 'day') box.innerHTML = fgDayTab();
+  else if (FG.view === 'man') box.innerHTML = fgManTab();
   else if (FG.view === 'on') box.innerHTML = fgOnTab();
   else if (FG.view === 'cmp') box.innerHTML = fgCmpTab();
   else if (FG.view === 'led') box.innerHTML = fgLedgerBook();
@@ -694,6 +695,90 @@ function fgMlink(o, side) { return `<a href="javascript:void(0)" data-m="${fgEsc
 function fgQ(list) { const q = (FG.q2 || '').toLowerCase(); return list.filter(o => !q || o.model.toLowerCase().includes(q)); }
 function fgSearch() { return `<input class="search-input" placeholder="Search model..." value="${fgEsc(FG.q2 || '')}" oninput="FG.q2=this.value;fgRenderSoon()" style="width:200px;padding:6px 10px;font-size:12px;margin-bottom:10px;">`; }
 function fgWarn() { return FG.pltErr ? fgNote('⚠️ ' + fgEsc(FG.pltErr), true) : ''; }
+
+/* =====================================================================
+ * 📅 DAILY — ek din ki seedhi kahani (FgDaily.gs → getFGDaily, sirf padhta hai)
+ * Plan → Barcode bane → Scan hue → Abhi kahan (aakhri scan wala station) → FG tak → Dispatched
+ * ===================================================================== */
+FG.day = FG.day || {};
+function fgDayLoad(d, force) {
+  if (!force && FG.day[d] && (FG.day[d].loading || Date.now() - FG.day[d].at < 60000)) return;
+  FG.day[d] = { loading: true, at: Date.now() };
+  api({ action: 'getFGDaily', date: d }, r => {
+    FG.day[d] = (r && r.success) ? { res: r, at: Date.now() } : { err: (r && (r.message || r.error)) || 'Could not load', at: Date.now() };
+    if (FG.view === 'day' && (FG.dayDate || fgToday()) === d) fgRender();
+  });
+}
+function fgDayList(title, L, timeLbl) {
+  FG.scanRows = [['#', 'Barcode', timeLbl || 'Last scan']].concat(L.map((x, i) => [i + 1, x[0], x[1] || '']));
+  fgOpen(`${title} (${L.length})`, !L.length ? '<p style="color:var(--muted);">None</p>' :
+    `<div style="display:flex;justify-content:flex-end;margin-bottom:8px;"><button class="btn btn-sm" onclick="fgScanCsv('${fgEsc(String(title).replace(/[^A-Za-z0-9 _-]/g, ''))}')">⬇ Export CSV</button></div>
+    <div class="table-wrap" style="max-height:60vh;overflow:auto;"><table><thead><tr><th>#</th><th>Barcode</th><th>${fgEsc(timeLbl || 'Last scan')}</th></tr></thead><tbody>${
+      L.map((x, i) => `<tr><td>${i + 1}</td><td style="font-family:var(--mono,monospace);"><a href="javascript:void(0)" onclick="openBattery360('${fgEsc(x[0])}')"><b>${fgEsc(x[0])}</b></a></td><td>${fgEsc(x[1] || '')}</td></tr>`).join('')
+    }</tbody></table></div><p style="font-size:12px;color:var(--muted);margin-top:8px;">Click a barcode to see every scan (station, worker, time).</p>`, () => closeModal('fgModal'));
+  document.getElementById('fgModalSave').textContent = 'Close';
+}
+function fgDayPick(kind, i, st) {
+  const d = FG.dayDate || fgToday(), r = (FG.day[d] || {}).res; if (!r) return;
+  const o = (kind === 'old' ? r.old : r.models)[i]; if (!o) return;
+  const day = fgDmy(d);
+  if (kind === 'plan') {
+    FG.scanRows = [['Order ID', 'Customer', 'Planned Qty']].concat(o.orders);
+    fgOpen(`${o.model} — plan ${day} (${o.plan})`, `<div class="table-wrap"><table><thead><tr><th>Order ID</th><th>Customer</th><th>Planned Qty</th></tr></thead><tbody>${
+      o.orders.map(x => `<tr><td>${typeof ordLink === 'function' ? ordLink(x[0]) : fgEsc(x[0])}</td><td>${fgEsc(x[1])}</td><td><b>${x[2]}</b></td></tr>`).join('')}</tbody></table></div>`, () => closeModal('fgModal'));
+    document.getElementById('fgModalSave').textContent = 'Close'; return;
+  }
+  if (kind === 'made') return fgDayList(`${o.model} — barcodes made on ${day}`, o.made.map(s => [s, '']), '');
+  if (kind === 'none') return fgDayList(`${o.model} — made on ${day}, not scanned yet`, o.none.map(s => [s, '']), '');
+  if (kind === 'scan') return fgDayList(`${o.model} — scanned`, [].concat(...Object.values(o.at)), 'Last scan');
+  if (kind === 'at') return fgDayList(`${o.model} — now at ${st}`, o.at[st] || [], st === 'Dispatched' ? 'Dispatch scan' : 'Scanned at ' + st);
+  if (kind === 'old') return fgDayList(`${o.model} — older barcodes, last scanned on ${day} at ${st}`, o.at[st] || [], 'Scan time');
+}
+function fgDayTab() {
+  const d = FG.dayDate || fgToday(), slot = FG.day[d];
+  const head = `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
+    <b style="font-size:13px;">📅 Day</b>
+    <input type="date" class="form-control" style="width:auto;padding:5px 8px;font-size:12px;" value="${fgEsc(d)}" max="${fgToday()}" onchange="FG.dayDate=this.value;fgRender()">
+    ${d !== fgToday() ? `<button class="btn btn-sm" onclick="FG.dayDate='';fgRender()">Today</button>` : ''}
+    <button class="btn btn-sm" onclick="fgDayLoad('${d}',true);fgRender()">↻</button>
+    <span style="font-size:12px;color:var(--muted);">Only from the scanner — nothing here is typed by hand.</span></div>`;
+  if (!slot || (!slot.res && !slot.err)) { fgDayLoad(d); return head + '<div class="loading"><div class="spin"></div> Loading...</div>'; }
+  if (slot.err) return head + fgNote('⚠️ ' + fgEsc(slot.err) + ' — deploy FgDaily.gs (New version) if this is new.', true);
+  fgDayLoad(d);   // 1 min purana ho to chupchap naya
+  const r = slot.res, M = r.models || [], O = r.old || [];
+  const T = f => M.reduce((a, o) => a + f(o), 0), n = (o, st) => ((o.at || {})[st] || []).length;
+  const tot = { plan: T(o => o.plan), made: T(o => o.made.length), scan: T(o => o.scanned), fg: T(o => o.fg), disp: T(o => n(o, 'Dispatched')) };
+  let h = head + (r.err ? fgNote('⚠️ ' + fgEsc(r.err), true) : '') + fgBox([['📋 Plan', tot.plan], ['🏷️ Barcodes made', tot.made], ['🔍 Scanned', tot.scan + (tot.made ? ` <span style="font-size:13px;color:var(--muted);">/ ${tot.made}</span>` : ''), 'var(--accent)'],
+    ['📦 Reached FG', tot.fg, 'var(--success)'], ['🚚 Dispatched', tot.disp]]);
+  h += `<div style="font-size:12px;color:var(--muted);margin:-4px 0 10px;">Rows = barcodes made on ${fgDmy(d)}. "Now at" = the last station where each battery was scanned (till now). Click any number for the barcodes.</div>`;
+  if (!M.length) h += fgNote('No plan and no barcodes made on this day.');
+  const link = (n, kind, i, st) => n ? `<a href="javascript:void(0)" onclick="fgDayPick('${kind}',${i},${st === undefined ? "''" : `'${fgEsc(st).replace(/'/g, '')}'`})"><b>${n}</b></a>` : fgN(0);
+  const halls = (r.halls || []).map(x => x.hall); M.forEach(o => { if (halls.indexOf(o.hall || '') < 0) halls.push(o.hall || ''); });
+  halls.forEach(hall => {
+    const rows = M.map((o, i) => [o, i]).filter(([o]) => (o.hall || '') === hall); if (!rows.length) return;
+    const cfg = (r.halls || []).find(x => x.hall === hall) || { stations: [], complete: '' };
+    const extra = [...new Set(rows.flatMap(([o]) => Object.keys(o.at)))].filter(x => x !== 'Dispatched' && cfg.stations.indexOf(x) < 0);
+    const st = cfg.stations.concat(extra, ['Dispatched']);
+    const lbl = x => x === 'Dispatched' ? '🚚 Dispatched' : x === cfg.complete ? `📦 ${fgEsc(x)} (FG)` : fgEsc(x);
+    const S = k => rows.reduce((a, [o]) => a + k(o), 0);
+    h += `<div style="font-weight:700;margin:14px 0 4px;">🏭 ${hall ? fgEsc(hall) : 'Hall not known'}</div><div class="table-wrap"><table><thead><tr>
+      <th>Model</th><th>📋 Plan</th><th>🏷️ Made</th><th>🔍 Scanned</th><th>Not scanned</th>${st.map(x => `<th style="background:var(--accent-dim,#eef2ff);">${lbl(x)}</th>`).join('')}</tr>
+      <tr><th colspan="5"></th><th colspan="${st.length}" style="font-size:11px;font-weight:500;color:var(--muted);text-align:left;">Now at (last scan) →</th></tr></thead><tbody>${
+      rows.map(([o, i]) => `<tr><td><b>${fgEsc(o.model)}</b></td><td>${link(o.plan, 'plan', i)}</td><td>${link(o.made.length, 'made', i)}</td><td>${link(o.scanned, 'scan', i)}</td>
+        <td>${o.none.length ? `<a href="javascript:void(0)" onclick="fgDayPick('none',${i})" style="color:var(--warning);"><b>${o.none.length}</b></a>` : fgN(0)}</td>${st.map(x => `<td>${link(n(o, x), 'at', i, x)}</td>`).join('')}</tr>`).join('')
+    }<tr style="font-weight:700;"><td>Total</td><td>${S(o => o.plan)}</td><td>${S(o => o.made.length)}</td><td>${S(o => o.scanned)}</td><td>${S(o => o.none.length)}</td>${st.map(x => `<td>${S(o => n(o, x))}</td>`).join('')}</tr></tbody></table></div>`;
+  });
+  if (O.length) {
+    const st = [...new Set(O.flatMap(o => Object.keys(o.at)))].sort((a, b) => (a === 'Dispatched') - (b === 'Dispatched'));
+    const tO = O.reduce((a, o) => a + Object.values(o.at).reduce((x, l) => x + l.length, 0), 0);
+    h += `<div style="font-weight:700;margin:20px 0 4px;">↩️ Older barcodes scanned on ${fgDmy(d)} (${tO})</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">Made on an earlier day, but scanned on this day — shown at their last scan of the day. Not counted in the boxes above.</div>
+      <div class="table-wrap"><table><thead><tr><th>Model</th><th>Hall</th>${st.map(x => `<th>${x === 'Dispatched' ? '🚚 Dispatched' : fgEsc(x)}</th>`).join('')}<th>Total</th></tr></thead><tbody>${
+      O.map((o, i) => `<tr><td><b>${fgEsc(o.model)}</b></td><td>${fgEsc(o.hall)}</td>${st.map(x => `<td>${link(((o.at[x]) || []).length, 'old', i, x)}</td>`).join('')}<td><b>${Object.values(o.at).reduce((a, l) => a + l.length, 0)}</b></td></tr>`).join('')
+    }</tbody></table></div>`;
+  }
+  return h;
+}
 
 /* 📝 MANUAL — opening + Daily Entry (bani, dispatch) */
 function fgManTab() {
