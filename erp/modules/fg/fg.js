@@ -602,14 +602,65 @@ function fgLedScans(date, mk, kind) {
   const L = days.flatMap(x => (kind === 'in' ? x.inS : x.outS) || []).sort((a, b) => String(a[1]).localeCompare(String(b[1])));
   const model = (days[0] || {}).model || mk, total = days.reduce((a, x) => a + (x[kind] || 0), 0);
   const title = `${model} — ${fgDmy(date)} · ${kind === 'in' ? 'First scans (In)' : 'Dispatch scans (Out)'} (${total})`;
-  FG.scanRows = [['#', 'Barcode', kind === 'in' ? 'First scan' : 'Dispatch scan', 'Hall', 'Station']].concat(L.map((x, i) => [i + 1, x[0], x[1], x[2], x[3]]));
+  const out = kind === 'out', DL = fgDispMap();
+  const cu = x => DL[String(x[0]).toUpperCase()] || [];
+  FG.scanRows = [['#', 'Barcode', out ? 'Dispatch scan' : 'First scan', 'Hall', 'Station'].concat(out ? ['Party', 'Order ID', 'Sticker barcode'] : [])]
+    .concat(L.map((x, i) => [i + 1, x[0], x[1], x[2], x[3]].concat(out ? [cu(x)[3] || '', cu(x)[2] || '', cu(x)[1] || ''] : [])));
   const body = !L.length
     ? `<p style="color:var(--muted);">Barcode list is not coming from the server yet. Deploy the latest FgPlt.gs (New version) and refresh.</p>`
     : `<div style="display:flex;justify-content:flex-end;margin-bottom:8px;"><button class="btn btn-sm" onclick="fgScanCsv('${fgEsc(model)}_${date}_${kind}')">⬇ Export CSV</button></div>
-      <div class="table-wrap" style="max-height:60vh;overflow:auto;"><table><thead><tr><th>#</th><th>Barcode</th><th>${kind === 'in' ? 'First scan' : 'Dispatch scan'}</th><th>Hall</th><th>Station</th></tr></thead><tbody>${
-        L.map((x, i) => `<tr><td>${i + 1}</td><td style="font-family:var(--mono,monospace);"><b>${fgEsc(x[0])}</b></td><td>${fgEsc(x[1])}</td><td>${fgEsc(x[2] || '')}</td><td>${fgEsc(x[3] || '')}</td></tr>`).join('')
-      }</tbody></table></div>`;
+      <div class="table-wrap" style="max-height:60vh;overflow:auto;"><table><thead><tr><th>#</th><th>Barcode</th><th>${kind === 'in' ? 'First scan' : 'Dispatch scan'}</th><th>Hall</th><th>Station</th>${out ? '<th>Party</th><th>Order ID</th><th>Sticker barcode</th>' : ''}</tr></thead><tbody>${
+        L.map((x, i) => `<tr><td>${i + 1}</td><td style="font-family:var(--mono,monospace);"><b>${fgEsc(x[0])}</b></td><td>${fgEsc(x[1])}</td><td>${fgEsc(x[2] || '')}</td><td>${fgEsc(x[3] || '')}</td>${out ? fgDispCells(cu(x)) : ''}</tr>`).join('')
+      }</tbody></table></div>${out ? fgDispNote() : ''}`;
   fgOpen(title, body, () => closeModal('fgModal'));
+  document.getElementById('fgModalSave').textContent = 'Close';
+}
+/* ---------------- 👥 Kis customer ko kaunsi battery (FgDispLink.gs → dispLinks) ----------------
+ * [LP serial, sticker barcode, order, party, model, dispatch time, how]  how: pair = dono barcode jude · near = sirf order/party (≈) */
+function fgDispLinks() { return (FG.plt && FG.plt.dispLinks) || []; }
+function fgDispMap() { const M = {}; fgDispLinks().forEach(x => { M[String(x[0]).toUpperCase()] = x; if (x[1]) M[String(x[1]).toUpperCase()] = x; }); return M; }
+function fgDispCells(x) {
+  if (!x || !x.length) return '<td colspan="3" style="color:var(--muted);">—</td>';
+  const near = x[6] === 'near' ? ' <span title="Matched by time only — sticker barcode not found" style="color:var(--warn,#b45309);">≈</span>' : '';
+  return `<td><b>${fgEsc(x[3] || '—')}</b>${near}</td><td>${fgEsc(x[2] || '')}</td><td style="font-family:var(--mono,monospace);">${fgEsc(x[1] || '')}</td>`;
+}
+function fgDispNote() {
+  const err = FG.plt && FG.plt.dispLinkErr;
+  if (err) return `<p style="font-size:12px;color:var(--warn,#b45309);margin-top:8px;">⚠️ ${fgEsc(err)}</p>`;
+  return `<p style="font-size:12px;color:var(--muted);margin-top:8px;">Party / Order come from the Dispatch scan sheet, matched with the LP scan by time (both barcodes are scanned together). ≈ = matched by time only.</p>`;
+}
+function fgDispFind(q) {
+  q = String(q || '').trim().toUpperCase(); FG.dispQ = q;
+  const box = document.getElementById('fgDispRes'); if (!box) return;
+  if (!q) { box.innerHTML = ''; return; }
+  const L = fgDispLinks().filter(x => String(x[0]).toUpperCase() === q || String(x[1]).toUpperCase() === q);
+  const part = fgDispLinks().filter(x => !L.includes(x) && (String(x[0]).toUpperCase().includes(q) || String(x[1]).toUpperCase().includes(q))).slice(0, 10);
+  const row = x => `<tr><td style="font-family:var(--mono,monospace);"><b>${fgEsc(x[0])}</b></td><td>${fgEsc(x[4])}</td><td>${fgEsc(x[5])}</td>${fgDispCells(x)}</tr>`;
+  const all = L.concat(part);
+  box.innerHTML = all.length ? `<div class="table-wrap" style="margin-top:6px;"><table><thead><tr><th>LP barcode</th><th>Model</th><th>Dispatch scan</th><th>Party</th><th>Order ID</th><th>Sticker barcode</th></tr></thead><tbody>${all.map(row).join('')}</tbody></table></div>`
+    : `<p style="font-size:12px;color:var(--muted);margin:6px 0 0;">Not found in dispatch scans after ${fgEsc((FG.plt && FG.plt.from) || 'the count')}.</p>`;
+}
+function fgDispModal() {
+  const G = {};
+  fgDispLinks().forEach(x => { const k = (x[3] || '(party not known)') + '|' + (x[2] || ''); (G[k] || (G[k] = { party: x[3] || '(party not known)', order: x[2] || '', rows: [] })).rows.push(x); });
+  const list = Object.values(G).sort((a, b) => b.rows[b.rows.length - 1][5].localeCompare(a.rows[a.rows.length - 1][5]));
+  FG.dispGroups = list;
+  const body = !list.length ? fgDispNote() + '<p style="color:var(--muted);">No dispatch scans yet.</p>'
+    : `<div class="table-wrap" style="max-height:60vh;overflow:auto;"><table><thead><tr><th>Party</th><th>Order ID</th><th>Models</th><th>Batteries</th><th>Last scan</th></tr></thead><tbody>${
+      list.map((g, i) => { const M = {}; g.rows.forEach(x => { M[x[4]] = (M[x[4]] || 0) + 1; });
+        return `<tr><td><b>${fgEsc(g.party)}</b></td><td>${fgEsc(g.order)}</td><td style="font-size:12px;">${Object.keys(M).map(m => fgEsc(m) + ' × ' + M[m]).join('<br>')}</td>
+          <td><a href="javascript:void(0)" onclick="fgDispGroup(${i})"><b>${g.rows.length}</b></a></td><td>${fgEsc(g.rows[g.rows.length - 1][5])}</td></tr>`; }).join('')
+    }</tbody></table></div>${fgDispNote()}`;
+  fgOpen('👥 Dispatched — by customer (LP barcodes)', body, () => closeModal('fgModal'));
+  document.getElementById('fgModalSave').textContent = 'Close';
+}
+function fgDispGroup(i) {
+  const g = (FG.dispGroups || [])[i]; if (!g) return;
+  FG.scanRows = [['#', 'LP barcode', 'Model', 'Dispatch scan', 'Party', 'Order ID', 'Sticker barcode']].concat(g.rows.map((x, j) => [j + 1, x[0], x[4], x[5], x[3], x[2], x[1]]));
+  fgOpen(`${g.party} — Order ${g.order || '?'} (${g.rows.length})`, `<div style="display:flex;justify-content:space-between;margin-bottom:8px;"><button class="btn btn-sm" onclick="fgDispModal()">← Back</button><button class="btn btn-sm" onclick="fgScanCsv('${fgEsc(String(g.party).replace(/'/g, ''))}_${fgEsc(g.order)}')">⬇ Export CSV</button></div>
+    <div class="table-wrap" style="max-height:60vh;overflow:auto;"><table><thead><tr><th>#</th><th>LP barcode</th><th>Model</th><th>Dispatch scan</th><th>Sticker barcode</th></tr></thead><tbody>${
+      g.rows.map((x, j) => `<tr><td>${j + 1}</td><td style="font-family:var(--mono,monospace);"><b>${fgEsc(x[0])}</b>${x[6] === 'near' ? ' <span style="color:var(--warn,#b45309);" title="Matched by time only">≈</span>' : ''}</td><td>${fgEsc(x[4])}</td><td>${fgEsc(x[5])}</td><td style="font-family:var(--mono,monospace);">${fgEsc(x[1] || '')}</td></tr>`).join('')
+    }</tbody></table></div>`, () => closeModal('fgModal'));
   document.getElementById('fgModalSave').textContent = 'Close';
 }
 function fgScanCsv(name) {
@@ -666,6 +717,10 @@ function fgOnTab() {
   const all = fgManData(''), H = (FG.plt && FG.plt.halls) || [];
   const hallOf = {}; fgBuckets().forEach(b => { hallOf[fgMk(b.model)] = b.hall || Object.keys(b.loc || {})[0] || ''; });
   let h = fgWarn() + fgBox([['Opening (count)', fgSum(all, 'open')], ['In — first scans', '+' + fgSum(all, 'oIn'), 'var(--success)'], ['Out — dispatch scans', '−' + fgSum(all, 'oOut'), 'var(--error)'], ['Closing', fgSum(all, 'oStock')]]);
+  h += `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px;">
+    <input class="search-input" placeholder="🔎 Barcode → which customer (LP or sticker)" value="${fgEsc(FG.dispQ || '')}" onkeydown="if(event.key==='Enter')fgDispFind(this.value)" onchange="fgDispFind(this.value)" style="width:300px;padding:6px 10px;font-size:12px;">
+    <button class="btn btn-sm" onclick="fgDispModal()">👥 Dispatched by customer</button></div><div id="fgDispRes" style="margin-bottom:10px;"></div>`;
+  if (FG.dispQ) setTimeout(() => fgDispFind(FG.dispQ), 0);
   h += fgSearch() + `<div style="font-size:12px;color:var(--muted);margin:-4px 0 8px;">Closing is split by where each battery is now (its last scan). Click a number for the barcodes, a model for its ledger. "Not scanned yet" = from the count, no scan since.</div>`;
   const list = fgQ(all.filter(o => o.open || o.oIn || o.oOut || o.lT));
   const groups = H.map(x => x.hall);
