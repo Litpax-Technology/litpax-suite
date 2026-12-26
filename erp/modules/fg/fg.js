@@ -539,8 +539,8 @@ function fgLedOpen() {   // model-wise opening (Line + Prepacking + FG)
 }
 function fgLedEvents(side) {   // [{date, model, ref, text, inQ, outQ}]
   if (side === 'on') return ((FG.plt && FG.plt.onDays) || []).flatMap(x => [
-    x.in ? { date: x.date, model: x.model, ref: '', text: 'First scans (scanner)', inQ: x.in, outQ: 0 } : null,
-    x.out ? { date: x.date, model: x.model, ref: '', text: 'Dispatch scans (scanner)', inQ: 0, outQ: x.out } : null].filter(Boolean));
+    x.in ? { date: x.date, model: x.model, ref: '', text: 'First scans (scanner)', inQ: x.in, outQ: 0, scan: 'in' } : null,
+    x.out ? { date: x.date, model: x.model, ref: '', text: 'Dispatch scans (scanner)', inQ: 0, outQ: x.out, scan: 'out' } : null].filter(Boolean));
   return fgManRows().map(r => ({ date: r.Date, model: r.Model, ref: r['Entry ID'], text: r.Type === 'Made' ? 'Made' : 'Dispatched',
     inQ: r.Type === 'Made' ? r.Qty : 0, outQ: r.Type === 'Made' ? 0 : r.Qty, by: r.By, rem: r.Remarks }));
 }
@@ -587,10 +587,38 @@ function fgLedgerBook() {
   <div class="table-wrap"><table><thead><tr><th>Date</th><th>Particulars</th><th>Ref</th><th>In (credit)</th><th>Out (debit)</th><th>Balance</th></tr></thead><tbody>
     <tr style="background:var(--accent-dim,#eef2ff);"><td>${fgDmy(from || start)}</td><td><b>${from ? 'Opening (balance brought forward)' : 'Opening (physical count)'}</b></td><td></td><td></td><td></td><td><b>${openBal}</b></td></tr>
     ${rows.map(r => `<tr><td>${fgDmy(r.date)}</td><td>${fgEsc(r.text)}${r.rem ? `<div style="font-size:11px;color:var(--muted);">${fgEsc(r.rem)}</div>` : ''}</td><td class="td-id">${fgEsc(r.ref)}</td>
-      <td>${r.inQ ? '<b style="color:var(--success);">+' + r.inQ + '</b>' : ''}</td><td>${r.outQ ? '<b style="color:var(--error);">−' + r.outQ + '</b>' : ''}</td><td><b>${r.bal}</b></td></tr>`).join('')}
+      <td>${r.inQ ? fgLedQty(r, '<b style="color:var(--success);">+' + r.inQ + '</b>') : ''}</td><td>${r.outQ ? fgLedQty(r, '<b style="color:var(--error);">−' + r.outQ + '</b>') : ''}</td><td><b>${r.bal}</b></td></tr>`).join('')}
     ${rows.length ? '' : '<tr><td colspan="6" style="color:var(--muted);">No entries in this period</td></tr>'}
     <tr style="font-weight:700;background:var(--accent-dim,#eef2ff);"><td>${to ? fgDmy(to) : 'Today'}</td><td>Closing</td><td></td><td>${tin}</td><td>${tout}</td><td>${bal}</td></tr>
   </tbody></table></div>`;
+}
+/* Online ledger: In / Out number pe click → us din, us model ke barcode (FgPlt.gs → onDays[].inS / outS) */
+function fgLedQty(r, html) {
+  if (!r.scan) return html;
+  return `<a href="javascript:void(0)" title="Show barcodes" data-d="${fgEsc(r.date)}" data-m="${fgEsc(fgMk(r.model))}" onclick="fgLedScans(this.dataset.d,this.dataset.m,'${r.scan}')" style="text-decoration:underline dotted;">${html}</a>`;
+}
+function fgLedScans(date, mk, kind) {
+  const days = ((FG.plt && FG.plt.onDays) || []).filter(x => x.date === date && fgMk(x.model) === mk);
+  const L = days.flatMap(x => (kind === 'in' ? x.inS : x.outS) || []).sort((a, b) => String(a[1]).localeCompare(String(b[1])));
+  const model = (days[0] || {}).model || mk, total = days.reduce((a, x) => a + (x[kind] || 0), 0);
+  const title = `${model} — ${fgDmy(date)} · ${kind === 'in' ? 'First scans (In)' : 'Dispatch scans (Out)'} (${total})`;
+  FG.scanRows = [['#', 'Barcode', kind === 'in' ? 'First scan' : 'Dispatch scan', 'Hall', 'Station']].concat(L.map((x, i) => [i + 1, x[0], x[1], x[2], x[3]]));
+  const body = !L.length
+    ? `<p style="color:var(--muted);">Barcode list is not coming from the server yet. Deploy the latest FgPlt.gs (New version) and refresh.</p>`
+    : `<div style="display:flex;justify-content:flex-end;margin-bottom:8px;"><button class="btn btn-sm" onclick="fgScanCsv('${fgEsc(model)}_${date}_${kind}')">⬇ Export CSV</button></div>
+      <div class="table-wrap" style="max-height:60vh;overflow:auto;"><table><thead><tr><th>#</th><th>Barcode</th><th>${kind === 'in' ? 'First scan' : 'Dispatch scan'}</th><th>Hall</th><th>Station</th></tr></thead><tbody>${
+        L.map((x, i) => `<tr><td>${i + 1}</td><td style="font-family:var(--mono,monospace);"><b>${fgEsc(x[0])}</b></td><td>${fgEsc(x[1])}</td><td>${fgEsc(x[2] || '')}</td><td>${fgEsc(x[3] || '')}</td></tr>`).join('')
+      }</tbody></table></div>`;
+  fgOpen(title, body, () => closeModal('fgModal'));
+  document.getElementById('fgModalSave').textContent = 'Close';
+}
+function fgScanCsv(name) {
+  const R = FG.scanRows || []; if (!R.length) return;
+  const cell = v => { const s = String(v == null ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + R.map(r => r.map(cell).join(',')).join('\n')], { type: 'text/csv' }));
+  a.download = 'FG_Barcodes_' + String(name).replace(/[^A-Za-z0-9_.-]/g, '') + '.csv';
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 function fgLedCsv() {
   const R = FG.ledRows || []; if (!R.length) return;
