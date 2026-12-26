@@ -88,7 +88,7 @@ function fgRender() {
   document.getElementById('fg-ledger-tools').style.display = FG.view === 'ledger' ? 'flex' : 'none';
   if (FG.view === 'day') { FG.view = 'on'; FG.onMode = 'date'; box.innerHTML = fgOnClear(); }
   else if (FG.view === 'man') box.innerHTML = fgManTab();
-  else if (FG.view === 'on') box.innerHTML = fgOnClear();
+  else if (FG.view === 'on') box.innerHTML = fgOnSimple();
   else if (FG.view === 'onfull') box.innerHTML = fgOnTab();
   else if (FG.view === 'cmp') box.innerHTML = fgCmpTab();
   else if (FG.view === 'led') box.innerHTML = fgLedgerBook();
@@ -937,6 +937,83 @@ function fgNowView() {
     }<tr style="font-weight:700;"><td>Total</td>${lineSt.map(x => `<td>${S(o => cnt(o, hall, x))}</td>`).join('')}<td>${S(lineOf)}</td>${cfg.complete ? `<td>${S(fgOf)}</td>` : ''}<td>${S(o => o.lOld)}</td><td>${S(o => o.oStock)}</td></tr></tbody></table></div>`;
   });
   return h + `<p style="font-size:12px;color:var(--muted);margin-top:12px;">Opening / In / Out for a model: click the model name (ledger). Old detailed table: ⋯ More → Full stock by station.</p>`;
+}
+
+/* =====================================================================
+ * 💻 ONLINE (simple) — ek hi table, aaj tak ka:
+ *   Opening (24-Dec ginti) + Credit (pehla scan, jaise Par) − Dispatch (dispatch scan) = Closing
+ *   Closing kahan hai: Line pe · Prepacking · FG · Opening wali jo tab se scan nahi hui
+ *   Model pe click → 📒 Ledger (date-wise credit / dispatch) · har number pe click → barcodes
+ * Sirf wahi models jinki opening thi ya jinka barcode bana / scan hua.
+ * ===================================================================== */
+function fgOnRows() {
+  const H = (FG.plt && FG.plt.halls) || [], cplOf = {}; H.forEach(x => { cplOf[x.hall] = x.complete; });
+  const base = fgManData(''), have = {}; base.forEach(o => { have[fgMk(o.model)] = 1; });
+  fgBuckets().forEach(b => { if (!have[fgMk(b.model)] && Object.keys(b.loc || {}).length) { have[fgMk(b.model)] = 1; base.push({ model: b.model, open: 0, oIn: 0, oOut: 0, oStock: 0, loc: b.loc }); } });
+  return base.map(o => {
+    const L = { line: [], prep: [], fg: [], halls: {} };
+    Object.entries(o.loc || {}).forEach(([hall, st]) => Object.entries(st).forEach(([n, list]) => {
+      if (n === 'Dispatched' || n === '') return;
+      L.halls[hall] = 1;
+      const k = n === cplOf[hall] ? 'fg' : /prepack/i.test(n) ? 'prep' : 'line';
+      list.forEach(x => L[k].push([x[0], x[1], hall, n]));
+    }));
+    const tracked = L.line.length + L.prep.length + L.fg.length;
+    const hall = Object.keys(L.halls)[0] || ((fgBuckets().find(b => fgMk(b.model) === fgMk(o.model)) || {}).hall) || '';
+    return Object.assign({}, o, { L, hall, old: Math.max(0, o.oStock - tracked), newLbl: ((Object.values(o.loc || {}).map(st => (st[''] || []).length)).reduce((a, b) => a + b, 0)) });
+  }).filter(o => o.open || o.oIn || o.oOut || o.L.line.length + o.L.prep.length + o.L.fg.length || o.newLbl).sort((a, b) => a.model < b.model ? -1 : 1);
+}
+function fgOnSimple() {
+  const rows = fgQ(fgOnRows()), now = new Date();
+  const stamp = `${fgDmy(fgToday())}, ${now.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}`;
+  const T = fn => rows.reduce((a, o) => a + fn(o), 0);
+  const lk = (v, fn, color) => v ? `<a href="javascript:void(0)" ${color ? `style="color:${color};"` : ''} onclick="${fn}"><b>${v}</b></a>` : fgN(0);
+  const q = m => fgEsc(m).replace(/'/g, '');
+  let h = fgWarn() + `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px;">
+    <span style="font-size:17px;font-weight:700;">Online stock — till now (${stamp})</span><span style="flex:1;"></span>
+    <input class="search-input" style="width:260px;padding:7px 12px;font-size:13px;border:2px solid var(--accent);" placeholder="🔎 Track a barcode (LP or sticker)" onkeydown="if(event.key==='Enter'&&this.value.trim())openBattery360(this.value.trim())">
+    ${fgSearch().replace('margin-bottom:10px;', '')}</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:12px;">From the scanner only. Opening = physical count on 24-Dec. Credit = battery's first scan (e.g. Par) after the count. Dispatch = dispatch scan.
+    Click a model for its date-wise ledger, any number for the barcodes.</div>
+    <div class="table-wrap"><table><thead>
+      <tr><th rowspan="2">Model</th><th rowspan="2">Opening<br><span style="font-weight:400;font-size:11px;">24-Dec count</span></th><th rowspan="2" style="color:var(--success);">+ Credit</th><th rowspan="2" style="color:var(--error);">− Dispatch</th>
+        <th rowspan="2">= Closing</th><th colspan="4" style="text-align:center;background:var(--accent-dim,#eef2ff);">Where the closing is now</th></tr>
+      <tr><th style="background:var(--accent-dim,#eef2ff);">🔧 Line</th><th style="background:var(--accent-dim,#eef2ff);">🟡 Prepacking</th><th style="background:var(--accent-dim,#eef2ff);">📦 FG</th>
+        <th style="background:var(--accent-dim,#eef2ff);font-weight:500;">From count,<br>no scan yet</th></tr></thead><tbody>${
+    rows.map(o => `<tr><td>${fgMlink(o, 'on')}${o.hall ? `<div style="font-size:11px;color:var(--muted);">${fgEsc(o.hall)}</div>` : ''}</td>
+      <td>${o.open || fgN(0)}</td>
+      <td>${lk(o.oIn, `fgOnList('${q(o.model)}','in')`, 'var(--success)')}</td>
+      <td>${lk(o.oOut, `fgOnList('${q(o.model)}','out')`, 'var(--error)')}</td>
+      <td><b>${o.oStock}</b></td>
+      <td>${lk(o.L.line.length, `fgOnList('${q(o.model)}','line')`)}</td>
+      <td>${lk(o.L.prep.length, `fgOnList('${q(o.model)}','prep')`)}</td>
+      <td>${lk(o.L.fg.length, `fgOnList('${q(o.model)}','fg')`, 'var(--success)')}</td>
+      <td style="color:var(--muted);">${fgN(o.old)}</td></tr>`).join('')
+    }<tr style="font-weight:700;"><td>Total</td><td>${T(o => o.open)}</td><td>${T(o => o.oIn)}</td><td>${T(o => o.oOut)}</td><td>${T(o => o.oStock)}</td>
+      <td>${T(o => o.L.line.length)}</td><td>${T(o => o.L.prep.length)}</td><td>${T(o => o.L.fg.length)}</td><td>${T(o => o.old)}</td></tr></tbody></table></div>`;
+  return h;
+}
+/* number pe click → barcodes (Line pe ho to pehle station-wise ginti) */
+function fgOnList(model, kind) {
+  const o = fgOnRows().find(x => fgMk(x.model) === fgMk(model)); if (!o) return;
+  const days = ((FG.plt && FG.plt.onDays) || []).filter(x => fgMk(x.model) === fgMk(model));
+  let L, title, tl = 'Last scan', st = true;
+  if (kind === 'in') { L = days.flatMap(x => (x.inS || []).map(y => [y[0], y[1], y[2], y[3]])); title = 'Credit — first scans after the count'; tl = 'First scan'; }
+  else if (kind === 'out') { L = days.flatMap(x => (x.outS || []).map(y => [y[0], y[1], y[2], y[3]])); title = 'Dispatched'; tl = 'Dispatch scan'; st = false; }
+  else { L = o.L[kind]; title = { line: 'On the line', prep: 'In prepacking', fg: 'In FG' }[kind]; }
+  L = (L || []).slice().sort((a, b) => String(a[1]).localeCompare(String(b[1])));
+  const C = {}; L.forEach(x => { const k = x[3] || '—'; C[k] = (C[k] || 0) + 1; });
+  const DL = kind === 'out' && typeof fgDispMap === 'function' ? fgDispMap() : {};
+  FG.scanRows = [['#', 'Barcode', tl, 'Hall', 'Station'].concat(kind === 'out' ? ['Party', 'Order'] : [])]
+    .concat(L.map((x, i) => [i + 1, x[0], x[1], x[2] || '', x[3] || ''].concat(kind === 'out' ? [((DL[String(x[0]).toUpperCase()] || [])[3]) || '', ((DL[String(x[0]).toUpperCase()] || [])[2]) || ''] : [])));
+  const summary = st && Object.keys(C).length > 1 ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">${Object.entries(C).map(([k, v]) => `<span style="border:1px solid var(--border);border-radius:8px;padding:3px 10px;font-size:12px;">${fgEsc(k)} <b>${v}</b></span>`).join('')}</div>` : '';
+  const none = (kind === 'in' || kind === 'out') && L.length < (kind === 'in' ? o.oIn : o.oOut) ? '<p style="font-size:12px;color:var(--warning,#b45309);">Barcode list is not coming from the server yet — deploy the latest FgPlt.gs (New version).</p>' : '';
+  fgOpen(`${o.model} — ${title} (${L.length})`, summary + none + (L.length ? `<div style="display:flex;justify-content:flex-end;margin-bottom:8px;"><button class="btn btn-sm" onclick="fgScanCsv('${fgEsc(model)}_${kind}')">⬇ Export CSV</button></div>
+    <div class="table-wrap" style="max-height:60vh;overflow:auto;"><table><thead><tr><th>#</th><th>Barcode</th><th>${tl}</th><th>Hall</th><th>Station</th>${kind === 'out' ? '<th>Party</th><th>Order</th>' : ''}</tr></thead><tbody>${
+      L.map((x, i) => { const d = DL[String(x[0]).toUpperCase()] || [];
+        return `<tr><td>${i + 1}</td><td style="font-family:var(--mono,monospace);"><a href="javascript:void(0)" onclick="openBattery360('${fgEsc(x[0])}')"><b>${fgEsc(x[0])}</b></a></td><td>${fgEsc(x[1])}</td><td>${fgEsc(x[2] || '')}</td><td>${fgEsc(x[3] || '')}</td>${kind === 'out' ? `<td><b>${fgEsc(d[3] || '—')}</b></td><td>${fgEsc(d[2] || '')}</td>` : ''}</tr>`; }).join('')
+    }</tbody></table></div><p style="font-size:12px;color:var(--muted);margin-top:8px;">Click a barcode to see every scan (station, employee, time).</p>` : ''), () => closeModal('fgModal'));
+  document.getElementById('fgModalSave').textContent = 'Close';
 }
 
 /* 📝 MANUAL — opening + Daily Entry (bani, dispatch) */
