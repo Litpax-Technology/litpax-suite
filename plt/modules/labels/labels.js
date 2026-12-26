@@ -84,8 +84,7 @@ function generateSerials() {
   var bmsOpt = bmsEl && !bmsEl.disabled ? bmsEl.value : '';
   if (!hall) { alert('Choose a hall first.'); return; }
   if (!model) { alert('Choose a model first.'); return; }
-  if (!cellOpt) { alert('This model has no cell in the Master BOM. Add it in the Master first.'); return; }
-  if (!bmsOpt) { alert('This model has no BMS in the Master BOM. Add it in the Master first.'); return; }
+  // Cell / BMS Master BOM me na ho tab bhi serial banega (khali save hoga)
   if (!qty || qty < 1) { alert('Enter how many batteries you need labels for.'); return; }
   if (qty > 200) { alert('Maximum 200 at a time.'); return; }
 
