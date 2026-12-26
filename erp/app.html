@@ -511,9 +511,8 @@
   <div class="card">
     <div class="card-head">
       <div class="card-actions" id="fgTabs" style="gap:6px;flex-wrap:wrap;">
-        <button class="btn btn-sm btn-primary" data-v="day" onclick="fgView('day')">📅 Daily</button>
         <button class="btn btn-sm" data-v="man" onclick="fgView('man')">📝 Manual</button>
-        <button class="btn btn-sm" data-v="on" onclick="fgView('on')">💻 Online</button>
+        <button class="btn btn-sm btn-primary" data-v="on" onclick="fgView('on')">💻 Online</button>
         <button class="btn btn-sm" data-v="cmp" onclick="fgView('cmp')">⚖️ Milaan</button>
       </div>
       <div class="card-actions" style="gap:6px;flex-wrap:wrap;">
@@ -528,6 +527,7 @@
             <button class="fg-w" style="display:none" onclick="fgOpeningModal()">Opening</button>
             <button class="fg-a" style="display:none" onclick="fgAdjustModal()">Adjust (Admin)</button>
             <div style="border-top:1px solid var(--border);margin:4px 0;"></div>
+            <button onclick="fgView('onfull')">Full stock by station (detailed)</button>
             <button onclick="fgView('stock')">Old FG stock view</button>
             <button onclick="fgView('hold')">Hold list <span id="fg-hold-badge" style="display:none;margin-left:4px;background:var(--error);color:#fff;font-size:10px;font-weight:700;padding:1px 7px;border-radius:10px;">0</span></button>
             <button onclick="fgView('ledger')">FG entries history</button>
