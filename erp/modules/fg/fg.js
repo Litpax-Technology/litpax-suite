@@ -969,7 +969,8 @@ function fgOnSimple() {
   const T = fn => rows.reduce((a, o) => a + fn(o), 0);
   const lk = (v, fn, color) => v ? `<a href="javascript:void(0)" ${color ? `style="color:${color};"` : ''} onclick="${fn}"><b>${v}</b></a>` : fgN(0);
   const q = m => fgEsc(m).replace(/'/g, '');
-  let h = fgWarn() + `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px;">
+  let h = fgWarn() + fgBox([['Opening (count)', T(o => o.open)], ['Credit — first scans', '+' + T(o => o.oIn), 'var(--success)'], ['Dispatched — dispatch scans', '−' + T(o => o.oOut), 'var(--error)'], ['Stock', T(o => o.oStock)]])
+    + `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px;">
     <span style="font-size:17px;font-weight:700;">Online stock — till now (${stamp})</span><span style="flex:1;"></span>
     <input class="search-input" style="width:260px;padding:7px 12px;font-size:13px;border:2px solid var(--accent);" placeholder="🔎 Track a barcode (LP or sticker)" onkeydown="if(event.key==='Enter'&&this.value.trim())openBattery360(this.value.trim())">
     ${fgSearch().replace('margin-bottom:10px;', '')}</div>
