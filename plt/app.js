@@ -270,6 +270,7 @@ function commitScan(code, station, emp) {
   state.sessionCount[ck] = (state.sessionCount[ck] || 0) + 1;
 
   flash('flash'); beep(true); render();
+  if (isCommonHall() && typeof cdspLinkLP === 'function') cdspLinkLP(code, emp);   // pakka link (dispatch.js)
 
   call('scan', {
     packId: code, station: entry.station,

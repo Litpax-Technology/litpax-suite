@@ -196,14 +196,14 @@ function dlSameParty(a, b) { a = dlNm(a); b = dlNm(b); return !!(a && b && (a.in
 /** dispatch ka order ("890") → ERP Order ID ("ORD-0890"), sirf jab party bhi same ho (cust = ERP customer naam) */
 function dlOrderOf(x, cust) {
   const n = String(x[2] || '').trim(); if (!/^\d+$/.test(n)) return '';
-  if (cust !== undefined && !dlSameParty(x[3], cust)) return '';
+  if (cust !== undefined && x[6] !== 'pakka' && !dlSameParty(x[3], cust)) return '';
   return 'ORD-' + String(+n).padStart(4, '0');
 }
 function dlForOrder(orderId, cust) { return dlLinks().filter(x => dlOrderOf(x, cust) === orderId); }
 const dlEsc = v => recEsc(v);
 function dlTable(L) {
   return `<table class="items-table"><thead><tr><th>#</th><th>LP barcode</th><th>Model</th><th>Sticker barcode</th><th>Dispatch scan</th></tr></thead><tbody>${
-    L.map((x, i) => `<tr><td>${i + 1}</td><td class="td-id"><a href="#" onclick="openBattery360('${dlEsc(x[0])}');return false;">${dlEsc(x[0])}</a>${x[6] === 'near' ? ' <span title="Matched by time only — sticker not found" style="color:var(--warning);">≈</span>' : ''}</td><td>${dlEsc(x[4])}</td><td style="font-family:monospace;">${dlEsc(x[1] || '—')}</td><td>${dlEsc(x[5])}</td></tr>`).join('')
+    L.map((x, i) => `<tr><td>${i + 1}</td><td class="td-id"><a href="#" onclick="openBattery360('${dlEsc(x[0])}');return false;">${dlEsc(x[0])}</a>${x[6] !== 'pakka' ? ' <span title="Old scan — matched by time (not a saved link)" style="color:var(--warning);">≈</span>' : ''}</td><td>${dlEsc(x[4])}</td><td style="font-family:monospace;">${dlEsc(x[1] || '—')}</td><td>${dlEsc(x[5])}</td></tr>`).join('')
   }</tbody></table>`;
 }
 function dlCsv(L, name) {
@@ -231,7 +231,7 @@ function dlOrderSection(o, items) {
       ${L.length ? `<button class="btn btn-sm" style="margin-left:auto;" onclick="dlCsv(DL_CUR, DL_CUR_NAME)">⬇ CSV</button>` : ''}</div>
       ${keys.length ? `<div>${chips}</div>` : ''}
       ${L.length ? `<div style="max-height:320px;overflow:auto;">${dlTable(L)}</div>` : `<div style="font-size:12px;color:var(--muted);">${res && res.err ? dlEsc(res.err) : 'No scanned batteries for this order yet. (Barcode scanning started on 24-Dec; the dispatch team must use this order number while scanning.)'}</div>`}
-      ${L.some(x => x[6] === 'near') ? '<div style="font-size:11px;color:var(--muted);margin-top:6px;">≈ = matched by scan time only (sticker barcode not found)</div>' : ''}`;
+      ${L.some(x => x[6] !== 'pakka') ? '<div style="font-size:11px;color:var(--muted);margin-top:6px;">≈ = older scan, matched by time (before saved links started)</div>' : ''}`;
   });
 }
 let DL_CUR = [], DL_CUR_NAME = '';
@@ -266,7 +266,7 @@ function openBattery360(code) {
       <div class="detail-grid">
         ${kv('LP barcode', '<b>' + dlEsc(r.serial) + '</b>')}${kv('Model', dlEsc(b.model))}${kv('Hall', dlEsc(b.hall))}
         ${kv('Now at', dlEsc(b.stage))}${kv('Status', dlEsc(b.status))}${kv('Label made', dlEsc(b.created))}
-        ${L ? kv('Sticker barcode', dlEsc(L[1] || '—')) + kv('Dispatched', dlEsc(L[5])) + kv('Party', '<b>' + dlEsc(L[3] || '—') + '</b>' + (L[6] === 'near' ? ' ≈' : '')) + kv('Order', ord ? ordLink(ord) : dlEsc(L[2] || '—')) : kv('Dispatched', 'Not yet')}
+        ${L ? kv('Sticker barcode', dlEsc(L[1] || '—')) + kv('Dispatched', dlEsc(L[5])) + kv('Party', '<b>' + dlEsc(L[3] || '—') + '</b>' + (L[6] !== 'pakka' ? ' ≈' : '')) + kv('Order', ord ? ordLink(ord) : dlEsc(L[2] || '—')) : kv('Dispatched', 'Not yet')}
         ${specKeys.map(k => kv(dlEsc(k), dlEsc(spec[k]))).join('')}
       </div>
       <div style="font-size:12px;font-weight:600;color:var(--accent);text-transform:uppercase;letter-spacing:0.5px;margin:6px 0 8px;">Journey (${(r.steps || []).length} scans)</div>
