@@ -28,6 +28,8 @@
   function empPerson(want) {
     var tok = ''; try { tok = sessionStorage.getItem('emp_token') || ''; } catch (e) {}
     if (!tok || !SUITE.EMP_URL) return;
+    var had = null; try { had = JSON.parse(sessionStorage.getItem('emp_person') || 'null'); } catch (e) {}
+    if (had && had.token && had._t && Date.now() - had._t < 6 * 3600e3) { empApplyPerson(had, want); return; }   // isi tab me pehle mil chuka (reload) → turant
     fetch(SUITE.EMP_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'suiteHandoff', token: tok }) })
       .then(function (r) { return r.json(); })
       .then(function (h) {
@@ -36,6 +38,13 @@
       })
       .then(function (d) {
         if (!S.emp || !d || !d.token) return;
+        try { sessionStorage.setItem('emp_person', JSON.stringify(Object.assign({ _t: Date.now() }, d))); } catch (e) {}   // F5 pe dobara 2 server call na hon
+        return empApplyPerson(d, want);
+      })
+      .catch(function () {});   // Org job role nahi / Core band → My Space · Tasks · Cash hi
+  }
+  /** suiteEmpLogin ka result lagao → us insaan ke baaki apps sidebar me */
+  function empApplyPerson(d, want) {
         S.token = d.token; S.sessions = d.sessions || {}; S.hidePages = d.hidePages || [];
         S.user = Object.assign({}, d.user || {}, { name: S.user.name, empId: S.user.empId });
         try {
@@ -50,8 +59,6 @@
           buildNav();
           if (want && want !== S.view && empNavItems().some(function (n) { return n.id === want; })) go(want);   // reload pe wahi app
         });
-      })
-      .catch(function () {});   // Org job role nahi / Core band → My Space · Tasks · Cash hi
   }
   function empNavItems() {
     var items = [{ id: 'm-me', sec: 'Apps', label: 'My Space', ic: '☺', mod: 'me' }];
@@ -90,7 +97,7 @@
       });
   }
   function empSignOut() {
-    try { ['emp_token', 'emp_user', 'emp_shell', 'emp_handoff', 'cash_handoff', 'suite_bridge', 'suite_can', 'suite_token'].concat(SESSION_KEYS, STAFF_KEYS).forEach(function (k) { sessionStorage.removeItem(k); }); } catch (e) {}
+    try { ['emp_token', 'emp_user', 'emp_shell', 'emp_handoff', 'cash_handoff', 'suite_bridge', 'suite_can', 'suite_token', 'emp_person'].concat(SESSION_KEYS, STAFF_KEYS).forEach(function (k) { sessionStorage.removeItem(k); }); } catch (e) {}
     svcClear();
     S.emp = false; S.user = null;
     location.href = 'emp/index.html';

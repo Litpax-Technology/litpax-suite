@@ -112,7 +112,13 @@
     });
     h.addEventListener('mouseleave', function () { h.style.setProperty('--mx', 0); h.style.setProperty('--my', 0); });
   })();
+  /* ---- FAST: pichhla data is browser me (sirf isi employee ka) → screen turant, peeche se naya ---- */
+  function fastKey(k) { return 'emp_fast_' + k + '_' + ((S.user && S.user.empId) || 'x'); }
+  function fastGet(k) { try { var v = JSON.parse(localStorage.getItem(fastKey(k)) || 'null'); return v && v.d; } catch (e) { return null; } }
+  function fastPut(k, d) { try { localStorage.setItem(fastKey(k), JSON.stringify({ t: Date.now(), d: d })); } catch (e) {} }
+  function fastClear() { try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('emp_fast_') === 0) localStorage.removeItem(k); }); } catch (e) {} }
   function signOut(silent) {
+    fastClear();
     ['emp_token', 'emp_user'].forEach(function (k) { sessionStorage.removeItem(k); });
     S.token = ''; S.user = null; S.dash = null;
     if (S.mode === 'staff' || inShell) { try { window.parent.postMessage({ source: 'litpax-suite', type: 'logout' }, location.origin); } catch (e) {} return; }
@@ -172,7 +178,7 @@
   function toShell() {
     try {
       sessionStorage.setItem('emp_shell', '1');
-      ['suite_token', 'via_emp', 'via_emp_go', 'suite_staff', 'erp_staff', 'suite_mods'].forEach(function (k) { sessionStorage.removeItem(k); });   // pichhla Suite login nahi — ab ye employee
+      ['suite_token', 'via_emp', 'via_emp_go', 'suite_staff', 'erp_staff', 'suite_mods', 'emp_person'].forEach(function (k) { sessionStorage.removeItem(k); });   // pichhla Suite login nahi — ab ye employee
     } catch (e) {}
     location.href = '../index.html#m-me';
   }
@@ -197,8 +203,9 @@
   /* Company Tasks: naye assign hue / @mention (unread) ka count → Suite sidebar ke "Company Tasks" par badge (aur Tasks tab par) */
   function taskNew() {
     if (S.mode !== 'emp') return;
+    if (S.taskNew === undefined) { var tc = fastGet('tn'); if (tc != null) { S.taskNew = tc; tnBadge(); } }
     call('taskNew').then(function (r) {
-      S.taskNew = r.unread || 0;
+      S.taskNew = r.unread || 0; fastPut('tn', S.taskNew);
       try { window.parent.postMessage({ source: 'litpax-suite', type: 'app-badge', app: 'tasks', n: S.taskNew }, location.origin); } catch (e) {}
       tnBadge();
     }).catch(function () {});
@@ -251,14 +258,16 @@
   Object.keys(window.EMP_MODS || {}).forEach(function (k) { LG[k] = window.EMP_MODS[k](LGH); });
   function lgTabs() {
     if (!Object.keys(LG).length) return;
-    call('lgCan').then(function (r) {
+    var lgApply = function (r) {
       var base = (S.tabList || []).filter(function (t) { return t !== 'approvals' && t !== 'gate'; });
       if (r.can.approve) base.push('approvals');
       if (r.can.gate) base.push('gate');
       tabs(base, S.tab, true);
       var badge = function (t, n) { var b = document.querySelector('.tab[data-t="' + t + '"]'); if (b && n) b.innerHTML = TAB_L[t] + ' <span class="count">' + n + '</span>'; };
       badge('approvals', r.counts.toApprove); badge('gate', r.counts.toOut + r.counts.outNow); tnBadge();
-    }).catch(function () {});
+    };
+    var lc = fastGet('lg'); if (lc && lc.can) lgApply(lc);
+    call('lgCan').then(function (r) { fastPut('lg', r); lgApply(r); }).catch(function () {});
   }
   function tabs(list, cur, keep) {
     S.tabList = list;
@@ -289,10 +298,11 @@
   function fail(m, e) { m.innerHTML = '<div class="card empty">' + esc(e.message) + '</div>'; }
 
   /* ---------- dashboard ---------- */
-  function loadDash() {
+  function loadDash() {   // dono ek saath (pehle ek ke baad ek tha)
+    var org = call('orgMine').catch(function () { return null; });   // Org role card optional
     return call('myDashboard').then(function (d) {
       S.dash = d;
-      return call('orgMine').then(function (o) { d.org = o; return d; }, function () { return d; });   // Org role card optional — fail ho to dashboard chalta rahe
+      return org.then(function (o) { if (o) d.org = o; fastPut('dash', d); return d; });
     });
   }
   function section(title, body, act) { return '<div class="sec-h"><div class="sec-t">' + esc(title) + '</div>' + (act || '') + '</div>' + body; }
@@ -390,7 +400,12 @@
       } else h += section('Advance', unavail(a) || '');
       return h;
   }
-  function viewHome(m) { loadDash().then(function (d) { m.innerHTML = dashHtml(d, true); }).catch(function (e) { fail(m, e); }); }
+  function viewHome(m) {
+    var old = fastGet('dash');
+    if (old) m.innerHTML = '<div class="req-m" id="dashUpd" style="text-align:right;margin:-4px 0 6px">Updating…</div>' + dashHtml(old, true);   // turant pichhla
+    loadDash().then(function (d) { if (S.tab === 'home') m.innerHTML = dashHtml(d, true); })
+      .catch(function (e) { if (!old) fail(m, e); else { var u = document.getElementById('dashUpd'); if (u) u.textContent = 'Could not refresh — showing last data'; } });
+  }
 
   /* ---------- Tasks (Company Tasks app, same login) ---------- */
   function viewTasks(m) {
