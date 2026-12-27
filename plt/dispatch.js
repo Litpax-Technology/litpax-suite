@@ -112,6 +112,7 @@ function cdspScanCode(code) {
   if (it.scanned + cdspPendingCount(k) >= it.qty) return cdspReject(code, 'Qty full (' + it.qty + ')');
 
   cdspSeen[code.toUpperCase()] = 1;
+  cdspLastBusy = { code: code, order: cdsp.order, model: cdsp.model, ts: Date.now(), used: false };   // pakka link: agla LP isi battery ka
   var id = newScanId();
   cdspQueue.push({ id: id, code: code, order: cdsp.order, model: cdsp.model, ts: Date.now(), tried: false });
   cdspSave();
@@ -242,3 +243,45 @@ function renderCdspPanel() {
     '<div style="margin-top:10px;"><button class="btn secondary" onclick="cdspLoad()">Refresh orders</button></div>' +
   '</div>';
 }
+
+
+/* =====================================================================
+ * PAKKA LINK — Busy sticker ↔ LP serial ↔ Order (PLT GAS: cdspLink → "Dispatch_Link" tab)
+ * Floor pe kuch naya nahi dikhta. Busy sticker scan ke baad aaya pehla LP scan = usi battery ka.
+ * Net na ho to jodi is PC me (localStorage) rukti hai aur baad me chali jaati hai.
+ * ===================================================================== */
+var DLINK_KEY = 'plt_dlink_q_v1', dlinkQueue = [], dlinkInflight = false, dlinkTimer = null, cdspLastBusy = null;
+try { dlinkQueue = JSON.parse(localStorage.getItem(DLINK_KEY) || '[]') || []; } catch (e) { dlinkQueue = []; }
+function dlinkSave() { try { localStorage.setItem(DLINK_KEY, JSON.stringify(dlinkQueue)); } catch (e) {} }
+
+/** app.js → commitScan (Common page, LP serial) */
+function cdspLinkLP(serial, emp) {
+  var b = cdspLastBusy, now = Date.now();
+  var paired = !!(b && !b.used && now - b.ts < 5 * 60 * 1000);
+  if (paired) b.used = true;
+  dlinkQueue.push({
+    k: newScanId(), lp: serial, busy: paired ? b.code : '',
+    order: paired ? b.order : (cdsp.order || ''), model: paired ? b.model : (cdsp.model || ''),
+    ts: now, empId: (emp && (emp.empId || emp.id)) || '', emp: (emp && emp.name) || ''
+  });
+  dlinkSave();
+  dlinkKick();
+}
+function dlinkKick(delay) { if (!dlinkTimer && !dlinkInflight && dlinkQueue.length) dlinkTimer = setTimeout(dlinkFlush, delay || 1500); }
+function dlinkFlush() {
+  dlinkTimer = null;
+  if (dlinkInflight || !dlinkQueue.length) return;
+  var batch = dlinkQueue.slice(0, 20);
+  dlinkInflight = true;
+  call('cdspLink', { rows: JSON.stringify(batch) })
+    .then(function (res) {
+      var done = {}; ((res && res.keys) || batch.map(function (x) { return x.k; })).forEach(function (k) { done[k] = 1; });
+      dlinkQueue = dlinkQueue.filter(function (x) { return !done[x.k]; });
+      dlinkSave();
+    }, function () { /* net nahi — baad me dobara */ })
+    .then(function () {
+      dlinkInflight = false;
+      if (dlinkQueue.length) dlinkKick(CONFIG.RETRY_MS || 5000);
+    });
+}
+setTimeout(function () { dlinkKick(3000); }, 0);   // pichhli baar ki ruki hui jodiyan

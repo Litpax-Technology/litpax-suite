@@ -623,13 +623,13 @@ function fgDispLinks() { return (FG.plt && FG.plt.dispLinks) || []; }
 function fgDispMap() { const M = {}; fgDispLinks().forEach(x => { M[String(x[0]).toUpperCase()] = x; if (x[1]) M[String(x[1]).toUpperCase()] = x; }); return M; }
 function fgDispCells(x) {
   if (!x || !x.length) return '<td colspan="3" style="color:var(--muted);">—</td>';
-  const near = x[6] === 'near' ? ' <span title="Matched by time only — sticker barcode not found" style="color:var(--warn,#b45309);">≈</span>' : '';
+  const near = x[6] !== 'pakka' ? ' <span title="Older scan — matched by time (not a saved link)" style="color:var(--warn,#b45309);">≈</span>' : '';
   return `<td><b>${fgEsc(x[3] || '—')}</b>${near}</td><td>${fgEsc(x[2] || '')}</td><td style="font-family:var(--mono,monospace);">${fgEsc(x[1] || '')}</td>`;
 }
 function fgDispNote() {
   const err = FG.plt && FG.plt.dispLinkErr;
   if (err) return `<p style="font-size:12px;color:var(--warn,#b45309);margin-top:8px;">⚠️ ${fgEsc(err)}</p>`;
-  return `<p style="font-size:12px;color:var(--muted);margin-top:8px;">Party / Order come from the Dispatch scan sheet, matched with the LP scan by time (both barcodes are scanned together). ≈ = matched by time only.</p>`;
+  return `<p style="font-size:12px;color:var(--muted);margin-top:8px;">Party / Order come from the Dispatch scan sheet, saved at the dispatch scan. ≈ = older scan (before saved links started), matched by time.</p>`;
 }
 function fgDispFind(q) {
   q = String(q || '').trim().toUpperCase(); FG.dispQ = q;
@@ -661,7 +661,7 @@ function fgDispGroup(i) {
   FG.scanRows = [['#', 'LP barcode', 'Model', 'Dispatch scan', 'Party', 'Order ID', 'Sticker barcode']].concat(g.rows.map((x, j) => [j + 1, x[0], x[4], x[5], x[3], x[2], x[1]]));
   fgOpen(`${g.party} — Order ${g.order || '?'} (${g.rows.length})`, `<div style="display:flex;justify-content:space-between;margin-bottom:8px;"><button class="btn btn-sm" onclick="fgDispModal()">← Back</button><button class="btn btn-sm" onclick="fgScanCsv('${fgEsc(String(g.party).replace(/'/g, ''))}_${fgEsc(g.order)}')">⬇ Export CSV</button></div>
     <div class="table-wrap" style="max-height:60vh;overflow:auto;"><table><thead><tr><th>#</th><th>LP barcode</th><th>Model</th><th>Dispatch scan</th><th>Sticker barcode</th></tr></thead><tbody>${
-      g.rows.map((x, j) => `<tr><td>${j + 1}</td><td style="font-family:var(--mono,monospace);"><b>${fgEsc(x[0])}</b>${x[6] === 'near' ? ' <span style="color:var(--warn,#b45309);" title="Matched by time only">≈</span>' : ''}</td><td>${fgEsc(x[4])}</td><td>${fgEsc(x[5])}</td><td style="font-family:var(--mono,monospace);">${fgEsc(x[1] || '')}</td></tr>`).join('')
+      g.rows.map((x, j) => `<tr><td>${j + 1}</td><td style="font-family:var(--mono,monospace);"><b>${fgEsc(x[0])}</b>${x[6] !== 'pakka' ? ' <span style="color:var(--warn,#b45309);" title="Older scan — matched by time">≈</span>' : ''}</td><td>${fgEsc(x[4])}</td><td>${fgEsc(x[5])}</td><td style="font-family:var(--mono,monospace);">${fgEsc(x[1] || '')}</td></tr>`).join('')
     }</tbody></table></div>`, () => closeModal('fgModal'));
   document.getElementById('fgModalSave').textContent = 'Close';
 }
@@ -820,7 +820,7 @@ function fgTrack() {
     if (!r || !r.success) h = `<div style="margin-top:10px;padding:10px 12px;background:var(--bg,#fff);border:1px solid var(--border);border-radius:8px;font-size:13px;color:var(--error);">${fgEsc((r && (r.message || r.error)) || 'Not found')}</div>`;
     else {
       const b = r.info || {}, L = r.link, ord = L && typeof dlOrderOf === 'function' ? dlOrderOf(L) : '';
-      const where = L ? `<span style="color:var(--success);font-weight:700;">🚚 Dispatched ${fgEsc(L[5])}</span> → <b>${fgEsc(L[3] || 'party not known')}</b>${L[6] === 'near' ? ' ≈' : ''} · ${ord && typeof ordLink === 'function' ? ordLink(ord) : fgEsc(L[2] || '')}${L[1] ? ' · sticker ' + fgEsc(L[1]) : ''}`
+      const where = L ? `<span style="color:var(--success);font-weight:700;">🚚 Dispatched ${fgEsc(L[5])}</span> → <b>${fgEsc(L[3] || 'party not known')}</b>${L[6] !== 'pakka' ? ' ≈' : ''} · ${ord && typeof ordLink === 'function' ? ordLink(ord) : fgEsc(L[2] || '')}${L[1] ? ' · sticker ' + fgEsc(L[1]) : ''}`
         : `<span style="font-weight:700;color:var(--accent);">📍 Now at: ${fgEsc(b.stage || 'label made, not scanned')}</span>${b.hall ? ' · ' + fgEsc(b.hall) : ''}`;
       const path = (r.steps || []).map(s => `${fgEsc(s.station)} <span style="color:var(--muted);">${fgEsc(s.time)}${s.worker ? ' · ' + fgEsc(s.worker) : ''}</span>`).join(' &nbsp;→&nbsp; ');
       h = `<div style="margin-top:10px;padding:10px 12px;background:var(--bg,#fff);border:1px solid var(--border);border-radius:8px;font-size:13px;line-height:1.9;">

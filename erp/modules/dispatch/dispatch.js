@@ -40,6 +40,7 @@ function loadDispatch() {
     });
     renderDispatch();
   });
+  loadScanPending();
 }
 
 function renderDispatch() {
@@ -141,3 +142,82 @@ function renderDispatch() {
 }
 
 function searchDispatch() { renderDispatch(); }
+
+
+/* =====================================================================
+ * 📦 SCANNED — ERP ENTRY BAAKI (ScanDispatch.gs)
+ * Common page pe jo batteries scan ho gayi (pakka link: LP ↔ Busy ↔ Order), unki ERP Dispatch entry
+ * yahin se ek click me: form me Order, Item, Qty, barcodes pehle se — sirf Transport + LR daalo.
+ * ===================================================================== */
+let SCP = [], SCP_CUR = null;
+const scpEsc = v => String(v == null ? '' : v).replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c]));
+function loadScanPending() {
+  const box = document.getElementById('dspScanPending'); if (!box) return;
+  api({ action: 'getScanPending' }, r => {
+    SCP = (r && r.success && r.groups) || [];
+    if (!r || !r.success) { box.innerHTML = ''; return; }
+    if (!SCP.length) { box.innerHTML = ''; return; }
+    const n = SCP.reduce((a, g) => a + g.rows.length, 0);
+    box.innerHTML = `<div class="card" style="margin-bottom:14px;border:2px solid var(--accent);">
+      <div class="card-head"><div class="card-title">📦 Scanned at dispatch — ERP entry pending (${n} batteries)</div>
+        <div class="card-actions"><button class="btn btn-sm" onclick="loadScanPending()">↻</button></div></div>
+      <div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Model</th><th>Scanned</th><th>Last scan</th><th></th></tr></thead><tbody>${
+        SCP.map((g, i) => `<tr><td class="td-id">${scpEsc(g.erpOrder || g.order || '—')}</td>
+          <td class="td-bold">${scpEsc(g.customer || g.party || '—')}${g.party && g.customer && g.party.toUpperCase() !== g.customer.toUpperCase() ? `<div style="font-size:11px;color:var(--text3);">Dispatch sheet: ${scpEsc(g.party)}</div>` : ''}</td>
+          <td>${scpEsc(g.model)}</td><td><b>${g.rows.length}</b></td><td style="font-size:12px;">${scpEsc(g.last)}</td>
+          <td>${g.problem ? `<span style="font-size:12px;color:var(--error);">⚠ ${scpEsc(g.problem)}</span>` : `<button class="btn btn-sm btn-primary" onclick="openScanDispatch(${i})">🚚 Create dispatch</button>`}</td></tr>`).join('')
+      }</tbody></table></div></div>`;
+  });
+}
+function openScanDispatch(i) {
+  const g = SCP[i]; if (!g) return; SCP_CUR = g;
+  let m = document.getElementById('scpModal');
+  if (!m) {
+    m = document.createElement('div'); m.className = 'modal-overlay'; m.id = 'scpModal';
+    m.innerHTML = `<div class="modal" style="max-width:720px;"><div class="modal-head"><div class="modal-title" id="scpTitle"></div><button class="modal-close" onclick="closeModal('scpModal')">✕</button></div>
+      <div class="modal-body" id="scpBody"></div>
+      <div class="modal-foot"><button class="btn" onclick="closeModal('scpModal')">Cancel</button><button class="btn btn-primary" id="scpSave" onclick="saveScanDispatch()">🚚 Save Dispatch</button></div></div>`;
+    document.body.appendChild(m);
+  }
+  const today = new Date(), iso = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+  const items = g.items || [];
+  document.getElementById('scpTitle').textContent = `🚚 ${g.erpOrder} — ${g.model} (${g.rows.length} batteries)`;
+  document.getElementById('scpBody').innerHTML = `
+    <div style="font-size:13px;margin-bottom:10px;"><b>${scpEsc(g.customer)}</b>${g.party ? ` <span style="color:var(--text3);">· Dispatch sheet: ${scpEsc(g.party)}</span>` : ''}</div>
+    <div class="form-group"><label class="form-label">Order item</label>
+      <select class="form-control" id="scp-item">${items.map(x => `<option value="${scpEsc(x.iid)}">${scpEsc(x.iid)} · ${scpEsc(x.model)} ${scpEsc(x.type)} · Qty ${x.qty} · already dispatched ${x.done}</option>`).join('')}</select></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <div class="form-group"><label class="form-label">Dispatch date</label><input class="form-control" type="date" id="scp-date" value="${iso}"></div>
+      <div class="form-group"><label class="form-label">Transport Name <span class="req-mark">*</span></label><input class="form-control" id="scp-transport"></div>
+      <div class="form-group"><label class="form-label">LR / Bilty No <span class="req-mark">*</span></label><input class="form-control" id="scp-lr"></div>
+      <div class="form-group"><label class="form-label">Vehicle No</label><input class="form-control" id="scp-vehicle"></div>
+      <div class="form-group"><label class="form-label">Driver No</label><input class="form-control" id="scp-driver"></div>
+      <div class="form-group"><label class="form-label">Remarks</label><input class="form-control" id="scp-remarks"></div>
+    </div>
+    <div style="font-size:12px;font-weight:600;margin:6px 0;">Batteries (${g.rows.length}) — untick any that did not go</div>
+    <div style="max-height:220px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:6px 10px;">${
+      g.rows.map((x, j) => `<label style="display:flex;gap:8px;align-items:center;font-size:12px;padding:3px 0;"><input type="checkbox" class="scp-chk" value="${scpEsc(x[0])}" checked>
+        <b style="font-family:'JetBrains Mono',monospace;">${scpEsc(x[0])}</b> <span style="color:var(--text3);">Busy ${scpEsc(x[1] || '—')} · ${scpEsc(x[2])}</span></label>`).join('')
+    }</div>`;
+  openModal('scpModal');
+  setTimeout(() => document.getElementById('scp-transport')?.focus(), 150);
+}
+function saveScanDispatch() {
+  const g = SCP_CUR; if (!g) return;
+  const v = id => (document.getElementById(id)?.value || '').trim();
+  const serials = [...document.querySelectorAll('.scp-chk:checked')].map(x => x.value);
+  if (!serials.length) { toast('Tick at least one battery', 'e'); return; }
+  if (!v('scp-transport')) { toast('Enter the Transport Name', 'e'); return; }
+  if (!v('scp-lr')) { toast('Enter the LR / Bilty No', 'e'); return; }
+  const it = (g.items || []).find(x => x.iid === v('scp-item'));
+  if (it && it.done + serials.length > it.qty && !confirm(`Order qty is ${it.qty}, already dispatched ${it.done}. This makes ${it.done + serials.length}. Save anyway?`)) return;
+  const btn = document.getElementById('scpSave'); btn.disabled = true; btn.textContent = 'Saving...';
+  api({ action: 'postScanDispatch', orderId: g.erpOrder, itemId: v('scp-item'), serials: serials.join(','), date: v('scp-date'),
+        transport: v('scp-transport'), lr: v('scp-lr'), vehicle: v('scp-vehicle'), driver: v('scp-driver'), remarks: v('scp-remarks') }, r => {
+    btn.disabled = false; btn.textContent = '🚚 Save Dispatch';
+    if (!r || !r.success) { toast((r && (r.message || r.error)) || 'Dispatch failed', 'e'); return; }
+    toast(`Dispatch saved! ${r.dispatchID} · ${r.count} batteries`);
+    closeModal('scpModal');
+    loadDispatch();
+  });
+}
