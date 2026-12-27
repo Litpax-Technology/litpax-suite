@@ -10,7 +10,7 @@ function suiteCfgList(name, def) { var l = (suiteCfg_().lists || {})[name]; retu
 function suiteCfgSetting(key, def) { var v = (suiteCfg_().settings || {})[key]; return v === undefined || v === '' ? def : v; }
 
 window.SUITE = {
-  ERP_URL:  'https://script.google.com/macros/s/AKfycbyc-qD9dnrYlV8p6R8-jur6sK3qqRvKIJTfrt-tacyBi6fFSQ0fJrN25K1_KPFIPj9X/exec',
+  ERP_URL:  'https://script.google.com/macros/s/AKfycbxhYCAAuRa1oFh0P87MU2ltabvVf7W1WBH_sCJ87YFthHwdfTapLlkrN38RAuXUhkk/exec',
   IMS_URL:  'https://script.google.com/macros/s/AKfycbxIKuVLSnpzzgjbdpSw01yTDFjGs5pLy9ohxkk1FOwL1RUcbYF6N27Q-bY5tppCW9mZhQ/exec',
   PLT_URL:  'https://script.google.com/macros/s/AKfycbykzgoGGwz1QWxUB4zBYlSeR5evhImeY1NAkHsTCgsME-_6X6Zv4clfICi0TGMJHxp6yA/exec',
   SOMS_URL: 'https://script.google.com/macros/s/AKfycbyh59ALVC0zCH93hARWZEKa5oZseYnd0eHMdMwRlLFROAU17W59hhI1OqREo2NCsD06CA/exec',
