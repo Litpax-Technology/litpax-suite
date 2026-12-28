@@ -575,14 +575,16 @@ function render() {
   }
 
   if (state.mode === 'dispatch') {
+    var oldD = document.getElementById('dispatchScan'), typedD = oldD ? oldD.value : '';   // scanner beech me type kar raha ho to aadha barcode na mite
     content.innerHTML = renderModeTabs() + renderDispatch();
     var di = document.getElementById('dispatchScan') || document.getElementById('dspPin');
-    if (di) di.focus();
+    if (di) { if (typedD && di.id === 'dispatchScan') { di.value = typedD; di.setSelectionRange(typedD.length, typedD.length); } di.focus(); }
     return;
   }
+  var old = document.getElementById('universalScan'), typed = old ? old.value : '';   // scanner beech me type kar raha ho to aadha barcode na mite
   content.innerHTML = renderModeTabs() + renderScan();
   var input = document.getElementById('universalScan');
-  if (input) input.focus();
+  if (input) { if (typed) { input.value = typed; input.setSelectionRange(typed.length, typed.length); } input.focus(); }
 }
 
 /* ---------------- Boot ---------------- */
