@@ -23,6 +23,14 @@ async function loadOutward() {
     renderOutward(rows);
   } catch(e) { toast(e.message, 'err'); }
 }
+/* My Space confirmation (Outward_Ack) — sirf Emp ID wale naye outward pe */
+function outAckChip(r) {
+  const st = r.ackStatus; if (!st) return '';
+  const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const k = st === 'Received' ? ['✓ Confirmed', 'var(--green,#2e7d32)'] : st === 'Not received' ? ['✗ Disputed', 'var(--red,#c62828)'] : ['⏳ Pending', 'var(--muted,#888)'];
+  const tip = st === 'Pending' ? 'Waiting for confirmation in My Space' : st + (r.ackAt ? ' · ' + r.ackAt : '') + (r.ackNote ? ' · ' + r.ackNote : '');
+  return `<div title="${esc(tip)}" style="font-size:11px;font-weight:600;color:${k[1]};margin-top:2px;">${k[0]}</div>`;
+}
 function renderOutward(rows) {
   const tb = document.getElementById('out-tb');
   const em = document.getElementById('out-empty');
@@ -40,7 +48,7 @@ function renderOutward(rows) {
     <td style="color:var(--muted);font-size:12px;">${r.unit || '—'}</td>
     <td>${purBadge}</td>
     <td>${depBadge(r.department)}</td>
-    <td style="font-size:12px;">${r.issuedTo || '—'}</td>
+    <td style="font-size:12px;">${r.issuedTo || '—'}${outAckChip(r)}</td>
     <td style="font-size:12px;color:var(--muted);">${r.by || '—'}</td>
     <td style="font-size:12px;color:var(--muted);">${r.remarks || '—'}</td>
     <td>${photoBtn(r)}</td>

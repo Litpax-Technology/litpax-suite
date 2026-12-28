@@ -283,7 +283,7 @@
     if (t === 'cash') { try { sessionStorage.setItem('cash_go', cashPage || ''); } catch (e) {} }   // Cash Ledger seedha us page pe (My Advance)
     if (inShell && (t === 'tasks' || t === 'cash')) { try { window.parent.postMessage({ source: 'litpax-suite', type: 'go-app', app: t, page: t === 'cash' ? (cashPage || '') : '' }, location.origin); } catch (e) {} return; }
     S.tab = t; mark();
-    var m = $('#main'); m.onclick = function (e) { var ob = e.target.closest('[data-openapp]'); if (ob) return openApp(ob.dataset.openapp, ob); var b = e.target.closest('[data-go]'); if (b) go(b.dataset.go, b.dataset.page); }; m.classList.toggle('wide', t === 'tasks' || t === 'cash'); m.innerHTML = SKEL;
+    var m = $('#main'); m.onclick = function (e) { var ak = e.target.closest('[data-ack]'); if (ak) return ackDo(ak); var ob = e.target.closest('[data-openapp]'); if (ob) return openApp(ob.dataset.openapp, ob); var b = e.target.closest('[data-go]'); if (b) go(b.dataset.go, b.dataset.page); }; m.classList.toggle('wide', t === 'tasks' || t === 'cash'); m.innerHTML = SKEL;
     m.onclick = LG && LG[t] ? null : m.onclick;
     ({ home: viewHome, tasks: viewTasks, cash: viewCash, access: viewAccess, team: viewTeam,
       leaves: LG && LG.leaves, gatepass: LG && LG.gatepass, approvals: LG && LG.approvals, gate: LG && LG.gate })[t](m);
@@ -300,9 +300,10 @@
   /* ---------- dashboard ---------- */
   function loadDash() {   // dono ek saath (pehle ek ke baad ek tha)
     var org = call('orgMine').catch(function () { return null; });   // Org role card optional
+    var ack = S.mode === 'emp' ? call('outAckMine').catch(function () { return null; }) : Promise.resolve(null);   // IMS se mila material (confirm karna)
     return call('myDashboard').then(function (d) {
       S.dash = d;
-      return org.then(function (o) { if (o) d.org = o; fastPut('dash', d); return d; });
+      return Promise.all([org, ack]).then(function (x) { if (x[0]) d.org = x[0]; if (x[1]) d.outAck = x[1]; fastPut('dash', d); return d; });
     });
   }
   function section(title, body, act) { return '<div class="sec-h"><div class="sec-t">' + esc(title) + '</div>' + (act || '') + '</div>' + body; }
@@ -317,6 +318,15 @@
         (own ? '<button class="btn sm" data-go="cash" data-page="myadvance" type="button">Request advance →</button>' : '') + '</div>';
       if (d.org && d.org.role) h += '<div class="card" style="padding:12px 16px;margin:0 0 12px"><div class="req-m">Where I work</div><div style="font-weight:600;margin-top:2px">' +
         esc(d.org.role) + (d.org.dept ? ' <span style="font-weight:400;opacity:.7">· ' + esc(d.org.dept) + '</span>' : '') + '</div></div>';
+      var oa = d.outAck;
+      if (own && oa && (oa.pending || []).length) {
+        h += section('Material to confirm', '<div class="card"><div class="tbl-wrap"><table><thead><tr><th>Date</th><th>Items</th><th>Given by</th><th></th></tr></thead><tbody>' +
+          oa.pending.map(function (x) {
+            return '<tr><td>' + esc(x.date) + '</td><td>' + esc(x.items) + '<div class="req-m">' + esc([x.dept, x.purpose].filter(Boolean).join(' · ')) + '</div></td><td>' + esc(x.handled || x.by || '—') + '</td>' +
+              '<td class="r" style="white-space:nowrap"><button class="btn sm" type="button" data-ack="received" data-batch="' + esc(x.batch) + '">✓ Received</button> ' +
+              '<button class="btn ghost sm" type="button" data-ack="not" data-batch="' + esc(x.batch) + '">✗ Not received</button></td></tr>';
+          }).join('') + '</tbody></table></div></div>');
+      }
       var APPN = { ERP: 'ERP', IMS: 'Inventory (IMS)', SOMS: 'Store orders (SOMS)', SERVICE: 'Service Hub' };
       if (own && d.apps && !d.apps.unavailable && d.apps.length) h += '<div class="card" style="padding:12px 16px;margin:0 0 12px"><div class="req-m">Meri apps</div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">' +
         d.apps.map(function (a) { return '<button class="btn sm" type="button" data-openapp="' + esc(a.app) + '">' + esc(APPN[a.app] || a.app) + ' · ' + esc(a.team) + ' →</button>'; }).join('') + '</div></div>';
@@ -399,6 +409,19 @@
           '<div class="card"><table><thead><tr><th>Recoveries</th><th>Details</th><th class="r">Amount</th></tr></thead><tbody>' + (rr || '<tr><td colspan="3" class="empty">Koi recovery nahi</td></tr>') + '</tbody></table></div></div>';
       } else h += section('Advance', unavail(a) || '');
       return h;
+  }
+  /* IMS outward: mujhe diya gaya material → Received / Not received (EMP GAS → IMS Outward_Ack) */
+  function ackDo(b) {
+    var rec = b.dataset.ack === 'received', batch = b.dataset.batch;
+    ask(rec ? 'Material received?' : 'Not received?', rec ? 'This confirms you took this material from the store.' : 'Write what is wrong (not received, short qty…).',
+      rec ? null : { note: 'What is wrong' },
+      function (v, close) {
+        var ok = $('#mOk'); busy(ok, true);
+        call('outAckSet', { batch: batch, decision: rec ? 'received' : 'not', note: v.note || '' }).then(function () {
+          close(); toast(rec ? 'Confirmed ✓' : 'Marked as not received');
+          var mm = $('#main'); if (S.tab === 'home') viewHome(mm);
+        }).catch(function (x) { busy(ok, false); $('#mErr').textContent = x.message; });
+      }, rec ? '✓ Yes, received' : 'Save', rec ? null : function (v) { return v.note ? '' : 'Write what is wrong'; });
   }
   function viewHome(m) {
     var old = fastGet('dash');

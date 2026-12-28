@@ -108,6 +108,23 @@ function handledFill(id) {
   if (!STF.emp) stfLoad(true).then(fill).catch(() => { sel.innerHTML = '<option value="">— (list not available) —</option>'; });
 }
 
+// ---- Outward: "Issued To" = Emp ID (common sheet) → wo My Space me Received / Not received karta hai ----
+function issuedFill(id, preText) {
+  const sel = document.getElementById(id); if (!sel) return;
+  const pre = String(preText || '').trim();
+  const fill = () => {
+    const L = STF.emp || [];
+    const hit = pre ? L.find(e => e.id.toLowerCase() === pre.toLowerCase() || e.name.toLowerCase() === pre.toLowerCase()) : null;
+    sel.innerHTML = '<option value="">' + (L.length ? '— Select person —' : 'Loading…') + '</option>' +
+      (pre && !hit ? `<option value="txt" data-name="${stfEsc(pre)}" selected>${stfEsc(pre)} (not in list)</option>` : '') +
+      L.filter(e => e.active !== false).map(e => `<option value="${stfEsc(e.id)}" data-name="${stfEsc(e.name)}"${hit && hit.id === e.id ? ' selected' : ''}>${stfEsc(e.name + ' · ' + e.id + (e.dept ? ' · ' + e.dept : ''))}</option>`).join('');
+  };
+  fill();
+  if (!STF.emp) stfLoad(true).then(fill).catch(() => { sel.innerHTML = '<option value="">— (list not available) —</option>'; });
+}
+function issuedId(id) { const v = (document.getElementById(id) || {}).value || ''; return v === 'txt' ? '' : v; }
+function issuedName(id) { const s = document.getElementById(id), o = s && s.selectedOptions[0]; return o && o.value ? (o.dataset.name || '') : ''; }
+
 // ---- Admin: Staff & PINs ----
 async function staffAdminOpen() {
   const ov = stfOverlay('stfAdmin');

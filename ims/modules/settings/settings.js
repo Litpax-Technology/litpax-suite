@@ -126,7 +126,7 @@ async function openOutwardModal(pre) {
   _reqIds.outward = newReqId();
   document.getElementById('out-date').value     = today();
   document.getElementById('out-dept').value     = pre.department || '';
-  document.getElementById('out-issuedto').value = pre.issuedTo || '';
+  issuedFill('out-issuedto', pre.issuedTo || '');
   document.getElementById('out-by').value       = byName('Store');
   handledFill('out-handled');
   document.getElementById('out-remarks').value  = pre.remarks || '';
@@ -184,7 +184,8 @@ async function saveOutward() {
       reqId:    _reqIds.outward,
       department,
       purpose:  document.querySelector('input[name="out-purpose"]:checked')?.value || 'Production',
-      issuedTo: document.getElementById('out-issuedto').value,
+      issuedTo: issuedName('out-issuedto'),
+      issuedToId: issuedId('out-issuedto'),
       by:       document.getElementById('out-by').value || byName('Store'),
       handledBy: document.getElementById('out-handled').value,
       remarks:  document.getElementById('out-remarks').value,
