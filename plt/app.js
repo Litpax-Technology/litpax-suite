@@ -438,7 +438,7 @@ function renderDispatch() {
       '<div class="row">' + inp('transport', 'Transport', true) + inp('lr', 'LR / Bilty No', true) + inp('vehicle', 'Vehicle No') + inp('driver', 'Driver No') + '</div></div>' +
     '<div class="panel scan-panel"><div class="scan-box" id="scanBox">' +
       '<input id="dispatchScan" type="text" placeholder="Dispatch: scan a battery" autocomplete="off" ' +
-      'onkeydown="if(event.key===\'Enter\'){dspScan(this.value); this.value=\'\';}">' +
+      'onkeydown="if(event.key===\'Enter\'){var v=this.value; this.value=\'\'; dspScan(v);}">' +
       '<div class="scan-hint">Scan every battery. When all are scanned, click Dispatch below — both ERP and IMS will be updated.</div>' +
       '<div class="scan-readout">' + d.list.length + ' scanned' + (d.checking ? ' · checking...' : '') + '</div>' +
     '</div>' + last + '</div>' +
@@ -545,7 +545,7 @@ function renderScan() {
   return '<div class="panel scan-panel">' +
       '<div class="scan-box" id="scanBox">' +
         '<input id="universalScan" type="text" placeholder="Scan badge or battery" autocomplete="off" ' +
-        'onkeydown="if(event.key===\'Enter\'){handleUniversalScan(this.value); this.value=\'\';}">' +
+        'onkeydown="if(event.key===\'Enter\'){var v=this.value; this.value=\'\'; handleUniversalScan(v);}">' +
         '<div class="scan-hint">' + esc(hint) + '</div>' +
         '<div class="scan-readout">' + (state.lastScan ? 'Last battery: ' + esc(state.lastScan.packId) : 'No scans yet') + '</div>' +
       '</div>' +
