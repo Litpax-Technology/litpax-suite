@@ -16,7 +16,7 @@ const initials = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => 
 async function staffLoad() {
   try {
     const r = await api({ action: 'getStaff' });
-    if (r && r.ok) { STF.list = r.staff || []; STF.need = !!r.need; STF.loaded = true; if (!r.me) setMe(null); return r; }
+    if (r && r.ok) { STF.list = r.staff || []; STF.need = !!r.need; STF.loaded = true; setMe(r.me || null); return r; }   // Suite login se naam server pe pehle se set ho to wahi
   } catch (e) {}
   return null;
 }
