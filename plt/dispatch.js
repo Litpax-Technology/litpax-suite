@@ -9,6 +9,7 @@ var cdsp = { orders: [], order: '', model: '', msg: null, recent: [], err: '', s
 var cdspQueue = [];          // [{id, code, order, model, ts, tried}]  - jinka ack nahi aaya
 var cdspInflight = false, cdspTimer = null;
 var cdspSeen = {};           // is session ke barcodes
+var CDSP_MIN_LEN = 12;       // Busy sticker barcode isse chhota nahi hota (sabse chhota 13 akshar) — chhota aaya = adhura padha
 
 function newScanId() { return 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
 /** Sirf asli battery serial (BMS QR / cell code nahi). */
