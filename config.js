@@ -11,7 +11,7 @@ function suiteCfgSetting(key, def) { var v = (suiteCfg_().settings || {})[key]; 
 
 window.SUITE = {
   ERP_URL:  'https://script.google.com/macros/s/AKfycbw3RPYXj1ynAkB6YWRhcaGMpyxykip6GXLO1nOYLKNAuYCa_sCuG9sjMj9iQWtocxYc/exec',
-  IMS_URL:  'https://script.google.com/macros/s/AKfycbxIKuVLSnpzzgjbdpSw01yTDFjGs5pLy9ohxkk1FOwL1RUcbYF6N27Q-bY5tppCW9mZhQ/exec',
+  IMS_URL:  'https://script.google.com/macros/s/AKfycbyxAIIUZLajQrH2jmFNhr-BB-K8h9e4MDGwMlEPZms92PU_b7NdvNjxs6nbSe3EIs4W/exec',
   PLT_URL:  'https://script.google.com/macros/s/AKfycbzf4ejv7ThYVEAZKTItcbYuFqMoZ0M6eYubgj2RwBn5c0MeQz0wt_004T3K9gflSBj_Kw/exec',
   SOMS_URL: 'https://script.google.com/macros/s/AKfycbyh59ALVC0zCH93hARWZEKa5oZseYnd0eHMdMwRlLFROAU17W59hhI1OqREo2NCsD06CA/exec',
   SERVICE_URL: 'https://script.google.com/macros/s/AKfycby861-7Rmv_agoS9hYCEioV757--rcR5JTVpB_V63QhSpPCJS7BsvdwnERH09ccEwCjQA/exec',
@@ -20,7 +20,7 @@ window.SUITE = {
   CASH_URL:  'https://script.google.com/macros/s/AKfycbysyR88tanbDq94tcpoYC86cR0aGf_x9wSOXQivYwdAqQ3MpN5kekKMfoPFpdBNZczt/exec',   // Cash Ledger GAS
   TASKS_URL: 'https://script.google.com/macros/s/AKfycbytVoVGdriKx8bWCFyg4LJ_JTxPRdswU0QYga4J_PsaBMf5A2q1bXhcu-2nar2CUQTo/exec',   // Company Tasks GAS
     CORE_URL:  'https://script.google.com/macros/s/AKfycbz3ekBr2qMvNL29Qnfxv3-kYcZ6BnDMIIiYYmh7rWI5ztOn-Ib_QUl_Or4iog6JLFScLQ/exec',   // Litpax_Suite_Core GAS /exec (login). Khaali = login purane ERP se
-  EMP_URL:   'https://script.google.com/macros/s/AKfycbwGRBDcMq-1RZP9Oqs3_VHagU6jiV1bpZftG0VusTS70WA6cYUyFy0SrM_d3TT8jF8A/exec',   // Employee (My Space) GAS — public /exec, access = Anyone
+  EMP_URL:   'https://script.google.com/macros/s/AKfycbyBV17XGxWTolI57jtuMELkT8JUCG4_wkV4m6uwb6Y4O50t5PMFB2Wgq_YKkIgMb6iW/exec',   // Employee (My Space) GAS — public /exec, access = Anyone
 
   APP_NAME: 'Litpax Suite',
   TIMEOUT_MS: 45000,
