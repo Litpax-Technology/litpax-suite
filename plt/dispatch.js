@@ -104,7 +104,9 @@ function cdspScanCode(code) {
   });
   // 2) Fallback: 111 jaisa code sheet me na ho to bhi 2-4 digit + separator hata do
   code = code.replace(/^\d{2,4}[^A-Za-z0-9]+/, '').trim();
+  code = code.replace(/^[^A-Za-z0-9]+/, '').trim();      // prefix ka bacha ":" jaisa nishaan hatao
   if (!code) return;
+  if (code.length < CDSP_MIN_LEN) return cdspReject(code, 'Barcode adhura padha — dobara scan karo');
   var it = cdspCurrent();
   if (!it) return cdspReject(code, 'Pehle Order + Model select karo');
   if (cdspSeen[code.toUpperCase()]) return cdspReject(code, 'Duplicate - abhi scan ho chuka');
