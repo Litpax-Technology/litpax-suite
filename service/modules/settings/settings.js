@@ -4,7 +4,7 @@
    SETTINGS — values come from the "Settings" tab of the sheet (config.js is only a fallback)
    ============================================================ */
 let SETTINGS = null;
-const SCREEN_NEED = { newTicket: 'create', board: 'repair', dispatch: 'repair', masters: 'admin', settings: 'admin', reports: 'admin' };
+const SCREEN_NEED = { newTicket: 'create', board: 'repair', dispatch: 'dispatch', masters: 'admin', settings: 'admin', reports: 'admin' };
 const ROLE_OF_NAV = { NAV_ATTENDANT: 'attendant', NAV_SERVICE: 'service', NAV_REPAIR: 'repair', NAV_ADMIN: 'admin' };
 
 async function ensureSettings(force) {
