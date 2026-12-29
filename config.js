@@ -72,7 +72,7 @@ window.SUITE = {
     // nav = sidebar items for the role (the first one opens after login)
     ROLES: {
       attendant: { label: 'Call Attendant', icon: '📞', nav: ['newTicket', 'tracker'] },
-      service:   { label: 'Service Team',   icon: '🎧', nav: ['tickets', 'tracker', 'newTicket'] },
+      service:   { label: 'Service Team',   icon: '🎧', nav: ['tickets', 'tracker', 'newTicket', 'dispatch'] },
       repair:    { label: 'Repair Team',    icon: '🔧', nav: ['board', 'dispatch', 'tickets'] },
       admin:     { label: 'Admin',          icon: '👑', nav: ['tickets', 'tracker', 'newTicket', 'board', 'dispatch', 'masters'] },
       replace:   { label: 'Advance Replacement', icon: '🔁', nav: ['replace'] }   // Service Hub ka role nahi, sirf Replacement (Sales / Production)
@@ -81,9 +81,9 @@ window.SUITE = {
     // ⚠️ Keep in sync with ROLE_PERMS in Code.gs
     PERMS: {
       attendant: ['create'],
-      service:   ['create', 'service'],
-      repair:    ['repair'],
-      admin:     ['create', 'service', 'repair', 'admin'],
+      service:   ['create', 'service', 'dispatch'],
+      repair:    ['repair', 'dispatch'],
+      admin:     ['create', 'service', 'repair', 'dispatch', 'admin'],
       replace:   []
     },
 

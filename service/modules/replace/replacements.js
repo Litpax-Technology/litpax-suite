@@ -271,7 +271,7 @@ async function replLoadDispatch() {
     $('exCount').textContent = E.length;
     ex.innerHTML = E.length ? E.map(i => '<div class="rs-row">' + '<span class="im-id">' + esc(i['Item ID']) + '</span>' +
       '<span class="as-main"><b>' + esc(i['Customer'] || '') + '</b><small>' + esc([i['Model'], i['Serial No'] && 'SN ' + i['Serial No'], i['Item Status'], i['Repair Result'] || 'no report yet'].filter(Boolean).join(' · ')) + '</small></span>' +
-      '<button class="btn btn-ghost btn-sm" data-id="' + esc(i['Item ID']) + '" onclick="stockOpen(this.dataset.id)">📦 Move to stock</button></div>').join('')
+      (can('repair') ? '<button class="btn btn-ghost btn-sm" data-id="' + esc(i['Item ID']) + '" onclick="stockOpen(this.dataset.id)">📦 Move to stock</button>' : '') + '</div>').join('')
       : '<div class="empty sm">No exchanged batteries waiting</div>';
   } catch (e) { box.innerHTML = '<div class="empty sm">Could not load ❌</div>'; }
 }
@@ -286,7 +286,7 @@ function renderReplacement() {
   const b = [];
   if (st === 'Pending Approval' && can('admin')) b.push('<button class="btn btn-green btn-sm" data-id="' + esc(x['Replacement ID']) + '" onclick="replDecide(this,\'approve\')">✅ Approve</button>',
     '<button class="btn btn-ghost btn-sm btn-danger" data-id="' + esc(x['Replacement ID']) + '" onclick="replDecide(this,\'reject\')">Reject</button>');
-  if (st === 'Requested' && can('repair')) b.push('<button class="btn btn-primary btn-sm" data-id="' + esc(x['Replacement ID']) + '" onclick="replSendOpen(this.dataset.id)">🚚 Send new battery</button>');
+  if (st === 'Requested' && can('dispatch')) b.push('<button class="btn btn-primary btn-sm" data-id="' + esc(x['Replacement ID']) + '" onclick="replSendOpen(this.dataset.id)">🚚 Send new battery</button>');
   if ((st === 'Requested' || st === 'Pending Approval') && can('service')) b.push('<button class="btn btn-ghost btn-sm btn-danger" data-id="' + esc(x['Replacement ID']) + '" onclick="replCancel(this)">Cancel</button>');
   if (x['Dispatch ID']) b.push('<button class="btn btn-ghost btn-sm" onclick="replChallan(Object.assign({}, CUR.replacements.find(r => r[\'Replacement ID\'] === REC.id), { City: CUR.ticket[\'City\'], State: CUR.ticket[\'State\'] }))">🧾 Challan</button>');
   if (b.length) h += '<div class="rp-actions">' + b.join('') + '</div>';
