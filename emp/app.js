@@ -84,11 +84,11 @@
   function pinBad(id) { var b = pinBox(id); if (!b) return; b.classList.remove('bad'); void b.offsetWidth; b.classList.add('bad'); setTimeout(function () { b.classList.remove('bad'); }, 600); }
   ['pin', 'pin1', 'pin2'].forEach(function (id) {
     var inp = $('#' + id), box = pinBox(id); if (!inp || !box) return;
-    inp.addEventListener('input', function () {
+    inp.addEventListener('input', function (e) {
       inp.value = inp.value.replace(/\D/g, '').slice(0, 4); pinDraw(id);
       if (id === 'pin') $('#loginErr').textContent = ''; else $('#setupErr').textContent = '';
       if (inp.value.length === 4) {
-        if (id === 'pin' && $('#emp').value.trim()) $('#loginBtn').click();           // 4 digit → seedha sign in
+        if (id === 'pin' && $('#emp').value.trim() && e.inputType === 'insertText') $('#loginBtn').click();   // khud type kiya → seedha sign in (browser autofill pe nahi)
         else if (id === 'pin1') $('#pin2').focus();
       }
     });
