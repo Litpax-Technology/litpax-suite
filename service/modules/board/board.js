@@ -27,7 +27,10 @@ function mapItem(it) {
 const itemDesc = it => typeIco(it.itemType) + ' ' + esc([it.itemType, it.category, it.model].filter(Boolean).join(' · '));
 const typeIco = t => String(t).toLowerCase().indexOf('charg') !== -1 ? '⚡' : '🔋';
 
-function openBoard() { if (!$('boardDateFilter').value) $('boardDateFilter').value = todayStr(); boardLoad(true); if (!STF.loaded) staffLoad().then(boardRender); }
+// upar ke search box se filter (ID ka hissa, customer, serial, model)
+let BRD_Q = '';
+const brdHit = it => !BRD_Q || (it.itemId + ' ' + it.ticketId + ' ' + it.customer + ' ' + it.serial + ' ' + it.model + ' ' + it.category).toLowerCase().indexOf(BRD_Q) !== -1;
+function openBoard() { BRD_Q = (($('gSearch') || {}).value || '').trim().toLowerCase(); if (!$('boardDateFilter').value) $('boardDateFilter').value = todayStr(); boardLoad(true); if (!STF.loaded) staffLoad().then(boardRender); }
 
 async function boardLoad(force) {
   const c = cacheGet('board_items');
@@ -41,7 +44,7 @@ async function boardLoad(force) {
 }
 
 function boardRender() {
-  const live = it => !itemDone(it.status);
+  const live = it => !itemDone(it.status) && brdHit(it);
   const pending = boardItems.filter(it => live(it) && !it.planned);
   const df = $('boardDateFilter').value;
   const techs = staffOf('repair'), mineOn = BRD_MINE && !!me();                    // v13
@@ -49,7 +52,7 @@ function boardRender() {
   $('pendCount').textContent = pending.length; $('repairCount').textContent = active.length;
 
   // pending list
-  if (!pending.length) $('boardPending').innerHTML = '<div class="empty">No pending items ✅</div>';
+  if (!pending.length) $('boardPending').innerHTML = '<div class="empty">' + (BRD_Q ? 'No matches 🔍' : 'No pending items ✅') + '</div>';
   else {
     const n = Object.keys(boardSel).filter(k => boardSel[k]).length;
     $('boardPending').innerHTML =
