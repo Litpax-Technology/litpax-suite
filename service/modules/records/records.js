@@ -469,13 +469,23 @@ function renderCustomer() {
 }
 
 /* ---------- GLOBAL SEARCH (topbar) ---------- */
+// type karte hi: Repair Board / Dispatch ki list filter (Enter = record kholo, pehle jaisa)
+function gSearchType(v) {
+  const q = String(v || '').trim();
+  if (CURRENT === 'board') { BRD_Q = q.toLowerCase(); boardRender(); }
+  else if (CURRENT === 'dispatch' && $('dSearch')) { $('dSearch').value = q; dispRender(); }
+}
 async function gSearch() {
-  const q = $('gSearch').value.trim();
+  let q = $('gSearch').value.trim();
   if (!q) return;
+  // chhota number: 764 → LTX-R-0764 · 764-1 → LTX-R-0764-01
+  const pad = (n, w) => ('0000' + n).slice(-Math.max(w, String(+n).length));
+  let m = q.match(/^(\d{1,4})$/); if (m) q = 'LTX-R-' + pad(m[1], 4);
+  m = q.match(/^(\d{1,4})-(\d{1,2})$/); if (m) q = 'LTX-R-' + pad(m[1], 4) + '-' + pad(m[2], 2);
   let r;
   try { r = await api({ action: 'findRecord', q }); } catch (e) { return; }
   if (!r || !r.ok) return toast('🔎 ' + ((r && r.msg) || 'Nothing found'));
-  $('gSearch').blur(); $('gSearch').value = '';
+  $('gSearch').blur(); $('gSearch').value = ''; gSearchType('');
   if (r.type === 'serial') return modalOpen('🔎 Serial ' + q + ' — ' + r.matches.length + ' visits',
     r.matches.map(m => recCard(m.itemId, esc(niceDate(m.received)) + ' · ' + esc(m.model || ''), pill(m.status), '<div class="rec-meta">Ticket ' + esc(m.ticketId) + '</div>', 0, ['item', m.itemId, m.ticketId])).join('') +
     '<div class="muted-sm">Click a visit to open it.</div>');
