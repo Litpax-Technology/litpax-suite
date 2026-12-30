@@ -40,7 +40,7 @@ function sbRoleRender() {
   const R = CONFIG.ROLES[role()] || {}, m = me(), av = document.querySelector('.sb-av');
   if (av) { if (!SB_AV) SB_AV = av.innerHTML; av.innerHTML = m ? '<span class="sb-ini">' + esc(initials(m.name)) + '</span>' : SB_AV; av.classList.toggle('is-me', !!m); }
   $('sbRole').innerHTML = m
-    ? '<b title="' + esc(m.name) + '">' + esc(m.name) + '</b><span title="' + esc(R.label || '') + '">' + esc(m.id) + ' · <button type="button" class="sb-switch" title="Another person on this computer" onclick="staffSwitch()">Switch</button></span>'
+    ? '<b title="' + esc(m.name) + '">' + esc(m.name) + '</b><span title="' + esc(R.label || '') + '">' + esc(m.id) + (IN_SUITE ? '' : ' · <button type="button" class="sb-switch" title="Another person on this computer" onclick="staffSwitch()">Switch</button>') + '</span>'   // Suite me banda Emp ID login se tay — Switch nahi
     : '<b>' + esc(R.label || '') + '</b><span>' + esc(localStorage.getItem('hub_user') || '') + '</span>';
 }
 // server bola "pehle naam chuno" (jsonp / apiPost hook)

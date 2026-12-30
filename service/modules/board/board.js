@@ -117,14 +117,20 @@ async function itemInfoSave(btn) {
   const itemId = btn.dataset.id;
   const d = { action: 'setItemInfo', itemId, fault: $('i_fault').value, cost: $('i_cost').value.trim(), warranty: $('i_war').value, serial: $('i_serial').value.trim() };
   if (d.cost !== '' && !(Number(d.cost) >= 0)) return toast('⚠️ Repair cost must be a number');
-  const r = await run(d, btn); if (!r) return;
+  // turant card pe dikhao, save peeche se — fail hua to purani value wapas
+  const back = [], rerender = () => { if (CURRENT === 'board') boardRender(); else if (CURRENT === 'dispatch') dispRender(); };
   [boardItems, dispItems].forEach(list => {
-    const it = list.find(x => x.itemId === itemId);
-    if (it) Object.assign(it, { fault: d.fault, cost: d.cost === '' ? '' : Number(d.cost), warranty: d.warranty, serial: d.serial, repeat: r.repeat !== undefined && d.serial !== it.serial ? r.repeat : it.repeat });
+    const it = list.find(x => x.itemId === itemId); if (!it) return;
+    back.push([it, { fault: it.fault, cost: it.cost, warranty: it.warranty, serial: it.serial }]);
+    Object.assign(it, { fault: d.fault, cost: d.cost === '' ? '' : Number(d.cost), warranty: d.warranty, serial: d.serial });
   });
-  modalClose(); cacheDel('board_items'); cacheDel('tracker');
+  modalClose(); rerender();
+  const r = await run(d);
+  if (!r) { back.forEach(x => Object.assign(x[0], x[1])); rerender(); toast('❌ ' + itemId + ' — not saved, please try again'); return; }
+  if (r.repeat !== undefined) back.forEach(x => { if (d.serial !== x[1].serial) x[0].repeat = r.repeat; });
+  cacheDel('board_items'); cacheDel('tracker');
   toast(r.changed ? '✅ Saved' + (r.repeat ? ' — 🔁 this serial came ' + r.repeat + ' time(s) before' : '') : 'ℹ️ Nothing changed');
-  if (CURRENT === 'board') boardRender(); else if (CURRENT === 'dispatch') dispRender();
+  rerender();
 }
 
 function boardToggle(el) {

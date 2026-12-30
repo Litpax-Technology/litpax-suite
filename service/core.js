@@ -5,7 +5,23 @@
 
 /* ---------- CORE: JSONP / API ---------- */
 let _seq = 0;
-function jsonp(params, onData, onErr) {
+// Suite ke andar: server ka session gaya → Suite se chupchaap naya token, wahi request dobara (page reload / logout nahi)
+const IN_SUITE = window.parent !== window;
+let _renewP = null;
+function svcRenew() {
+  if (!IN_SUITE) return Promise.resolve(false);
+  if (_renewP) return _renewP;
+  _renewP = new Promise(res => {
+    const t = setTimeout(() => done(false), 20000);
+    function on(e) { if (e.origin === location.origin && e.data && e.data.source === 'litpax-suite' && e.data.type === 'svc-renewed') done(!!e.data.ok); }
+    function done(ok) { clearTimeout(t); window.removeEventListener('message', on); setTimeout(() => { _renewP = null; }, 3000); res(ok && !!localStorage.getItem('hub_token')); }
+    window.addEventListener('message', on);
+    try { window.parent.postMessage({ source: 'litpax-suite', type: 'svc-renew' }, location.origin); } catch (e) { done(false); }
+  });
+  return _renewP;
+}
+function jsonp(params, onData, onErr, _rn) {
+  const orig = params;
   params = Object.assign({}, params || {});
   const tk = localStorage.getItem('hub_token');
   if (tk && params.action !== 'login') params.token = tk;
@@ -17,7 +33,13 @@ function jsonp(params, onData, onErr) {
   function cleanup() { done = true; clearTimeout(timer); delete window[cb]; if (s.parentNode) s.parentNode.removeChild(s); }
   window[cb] = function (d) {
     cleanup();
-    if (d && d.auth === false) { sessionExpired(d.msg); onErr && onErr('auth'); return; }
+    if (d && d.auth === false) {
+      if (IN_SUITE && !_rn && params.action !== 'login' && params.action !== 'logout') {
+        svcRenew().then(ok => { if (ok) jsonp(orig, onData, onErr, 1); else { sessionExpired(d.msg); onErr && onErr('auth'); } });
+        return;
+      }
+      sessionExpired(d.msg); onErr && onErr('auth'); return;
+    }
     if (d && d.needStaff) { staffNeed(d.msg); onErr && onErr('auth'); return; }   // v13
     onData && onData(d);
   };
@@ -29,7 +51,7 @@ function jsonp(params, onData, onErr) {
 function api(params) { return new Promise((res, rej) => jsonp(params, res, rej)); }
 
 // POST (JSON as text/plain → no CORS preflight). Used for file upload and large payloads.
-async function apiPost(params) {
+async function apiPost(params, _rn) {
   const body = Object.assign({}, params || {});
   const tk = localStorage.getItem('hub_token');
   if (tk) body.token = tk;
@@ -41,7 +63,10 @@ async function apiPost(params) {
     d = await res.json();
   } catch (e) { throw 'network'; }
   finally { clearTimeout(timer); }
-  if (d && d.auth === false) { sessionExpired(d.msg); throw 'auth'; }
+  if (d && d.auth === false) {
+    if (IN_SUITE && !_rn && await svcRenew()) return apiPost(params, 1);   // Suite ke andar: naya token, wahi save dobara
+    sessionExpired(d.msg); throw 'auth';
+  }
   if (d && d.needStaff) { staffNeed(d.msg); throw 'auth'; }   // v13
   return d;
 }
@@ -106,7 +131,7 @@ function idleStop() { clearInterval(IDLE.timer); IDLE.timer = 0; }
 function idleTick() {
   if (!localStorage.getItem('hub_token')) return idleStop();
   const m = idleMin(), now = Date.now(), last = Math.max(IDLE.last, +localStorage.getItem('hub_last_act') || 0);
-  if (now - last > (m ? Math.max(5, m) : 360) * 60e3) {
+  if (!IN_SUITE && now - last > (m ? Math.max(5, m) : 360) * 60e3) {   // Suite ke andar ye logout nahi — Suite ka apna login hai
     logout(); toast('🔒 Signed out after ' + (m ? Math.max(5, m) : 360) + ' minutes without activity'); return;
   }
   // someone is working but nothing was saved / loaded for a while → keep the server session alive
