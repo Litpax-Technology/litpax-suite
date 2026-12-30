@@ -70,6 +70,14 @@
         go('m-' + gApp);
         if (gHad && e.data.page) try { S.frames[gApp].contentWindow.postMessage({ source: 'litpax-suite', type: 'go-page', page: String(e.data.page) }, location.origin); } catch (x) {}   // pehle se khula: seedha us page pe
       }
+      // Service Hub ka session server pe gaya → Suite ke token se chupchaap naya token, page reload nahi (Service Hub wahi request dobara chalata hai)
+      if (e.data.type === 'svc-renew') {
+        var rnSrc = e.source, rnReply = function (ok) { try { rnSrc.postMessage({ source: 'litpax-suite', type: 'svc-renewed', ok: !!ok }, location.origin); } catch (x) {} };
+        if (!SUITE.SERVICE_URL || !S.token) rnReply(false);
+        else api('SERVICE', 'suiteLogin', { suiteToken: S.token, dev: 'Litpax Suite' }).then(function (r) {
+          if (r && r.ok && r.token && SUITE.SERVICE.ROLES[r.role] && r.role === svcRole()) { svcSave(r, r.user || ''); rnReply(true); } else rnReply(false);
+        }).catch(function () { rnReply(false); });
+      }
       // Service Hub ka session (idle) khatam → Suite ke token se chupchaap naya, warna poora sign out
       if (e.data.type === 'svc-relogin') {
                 Promise.all([svcSso(), repCheck()]).then(repOnly).then(function () {

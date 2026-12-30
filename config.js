@@ -74,7 +74,7 @@ window.SUITE = {
       attendant: { label: 'Call Attendant', icon: '📞', nav: ['newTicket', 'tracker'] },
       service:   { label: 'Service Team',   icon: '🎧', nav: ['tickets', 'tracker', 'newTicket', 'dispatch'] },
       repair:    { label: 'Repair Team',    icon: '🔧', nav: ['board', 'dispatch', 'tickets'] },
-      admin:     { label: 'Admin',          icon: '👑', nav: ['tickets', 'tracker', 'newTicket', 'board', 'dispatch', 'masters'] },
+      admin:     { label: 'Admin',          icon: '👑', nav: ['tickets', 'tracker', 'newTicket', 'board', 'dispatch', 'masters', 'settings'] },
       replace:   { label: 'Advance Replacement', icon: '🔁', nav: ['replace'] }   // Service Hub ka role nahi, sirf Replacement (Sales / Production)
     },
 

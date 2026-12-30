@@ -92,7 +92,7 @@
       css: '#appView .top #tabs{display:none!important}' },                                                                          // Employee (My Space)
     { root: '#sidebar .nav', item: '.nav-item', badge: '.badge', acts: '.stf-switch',
       css: '#sidebar,#hamburger,.sidebar-overlay{display:none!important}.main{margin-left:0!important}' },                               // SOMS
-    { root: '#sbNav', item: '.sb-item', sec: '.sb-grp', acts: '.sb-switch',
+    { root: '#sbNav', item: '.sb-item', sec: '.sb-grp', badge: '.sb-badge', acts: '.sb-switch',
       css: '#sidebar,#sbOverlay,.menu-btn{display:none!important}.main{margin-left:0!important}' }                                       // Service
   ];
   var NC = null, sendT = 0, lastSent = '';
@@ -110,7 +110,7 @@
       i++;
       if (!shown(el, root)) return;
       var c = el.cloneNode(true);
-      Array.prototype.forEach.call(c.querySelectorAll('svg,.nav-icon,.ic,.nav-ic,.nbadge,.badge,.nav-badge,.count'), function (x) { x.remove(); });
+      Array.prototype.forEach.call(c.querySelectorAll('svg,.nav-icon,.ic,.nav-ic,.nbadge,.badge,.nav-badge,.count,.sb-badge'), function (x) { x.remove(); });
       var b = NC.badge && el.querySelector(NC.badge), bt = b && shown(b, el) ? b.textContent.trim() : '';
       out.push({ k: el.id || el.getAttribute('data-page') || el.getAttribute('data-view') || el.getAttribute('data-nav') || 'i' + i,
                  label: c.textContent.replace(/\s+/g, ' ').trim(), sec: sec, badge: bt && bt !== '0' ? bt : '', active: el.classList.contains('active') });
