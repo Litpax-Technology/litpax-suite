@@ -159,11 +159,11 @@
           <label class="lbl" for="emp">Employee ID</label>
           <div class="ifield">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0 2c-4.4 0-8 2.2-8 5v1.5h16V19c0-2.8-3.6-5-8-5Z"/></svg>
-            <input id="emp" inputmode="numeric" autocomplete="username" placeholder="e.g. 24" />
+            <input id="emp" inputmode="numeric" autocomplete="off" placeholder="e.g. 24" />
           </div>
           <div class="lbl-row"><label class="lbl" for="pin">PIN</label><button type="button" class="eye" data-eye="pin" aria-label="Show PIN">Show</button></div>
           <div class="pinbox" data-pin="pin">
-            <input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="current-password" aria-label="4-digit PIN" />
+            <input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" aria-label="4-digit PIN" />
             <span></span><span></span><span></span><span></span>
           </div>
           <div class="err" id="loginErr" role="alert"></div>
