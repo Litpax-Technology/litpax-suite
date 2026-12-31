@@ -57,7 +57,7 @@
   function dbLoad() {
     DB.data = {}; DB.err = {}; DB.at = Date.now();
     var stamp = DB.at, sms = S.sessions && S.sessions.sms_session, hub = '';
-    try { hub = localStorage.getItem('hub_token') || ''; } catch (e) {}
+    try { hub = sessionStorage.getItem('hub_token') || ''; } catch (e) {}
     var jobs = [
       ['orders',   'erp', function () { return dbGet('ERP', 'getOrders').then(function (r) { return r.data || []; }); }],
       ['leads',    'erp', function () { return dbGet('ERP', 'getLeads').then(function (r) { return r.data || []; }); }],

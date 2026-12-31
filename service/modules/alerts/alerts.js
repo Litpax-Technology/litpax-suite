@@ -8,7 +8,7 @@ function alBadge() {
 function alStart() {
   clearInterval(AL.timer); AL.counts = { A: 0, B: 0, C: 0, total: 0 }; AL.list = []; AL.ign = [];
   alRefresh();
-  AL.timer = setInterval(() => { if (localStorage.getItem('hub_token') && document.visibilityState === 'visible') alRefresh(); }, 300000);
+  AL.timer = setInterval(() => { if (sessionStorage.getItem('hub_token') && document.visibilityState === 'visible') alRefresh(); }, 300000);
 }
 async function alRefresh(loud) {
   if (AL.busy || !(can('admin') || can('service') || can('repair'))) return;

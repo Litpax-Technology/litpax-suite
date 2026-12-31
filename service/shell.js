@@ -128,12 +128,13 @@ function fileToB64(file) {
 const safeUrl = u => /^https:\/\//i.test(String(u || '')) ? String(u) : '';
 
 // sessionStorage cache (TTL)
-function cacheSet(k, v) { try { sessionStorage.setItem(k, JSON.stringify({ ts: Date.now(), v })); } catch (e) {} }
+// keys 'svc:' se — taki saaf karte waqt sirf Service ka apna cache jaaye (Suite ka login isi tab ke sessionStorage me hai)
+function cacheSet(k, v) { try { sessionStorage.setItem('svc:' + k, JSON.stringify({ ts: Date.now(), v })); } catch (e) {} }
 function cacheGet(k) {
-  try { const o = JSON.parse(sessionStorage.getItem(k)); if (!o) return null; return { fresh: Date.now() - o.ts < CONFIG.CACHE_TTL_MS, val: o.v }; }
+  try { const o = JSON.parse(sessionStorage.getItem('svc:' + k)); if (!o) return null; return { fresh: Date.now() - o.ts < CONFIG.CACHE_TTL_MS, val: o.v }; }
   catch (e) { return null; }
 }
-function cacheDel(k) { try { sessionStorage.removeItem(k); } catch (e) {} }
+function cacheDel(k) { try { sessionStorage.removeItem('svc:' + k); } catch (e) {} }
 
 const STATUS_TONE = {
   'New': 'blue', 'In Follow-up': 'amber', 'In Transit': 'violet', 'Received': 'teal',
@@ -272,7 +273,7 @@ function navListBase(nav) {
 }
 let CURRENT = '';
 
-function role() { return localStorage.getItem('hub_role') || ''; }
+function role() { return sessionStorage.getItem('hub_role') || ''; }
 function can(p) { return (CONFIG.PERMS[role()] || []).indexOf(p) !== -1; }
 
 function go(key) {
@@ -296,12 +297,13 @@ function toggleSidebar(force) {
 /* ---------- AUTH ---------- */
 window.addEventListener('load', () => {
   const r = role();
-  if (r && CONFIG.ROLES[r] && localStorage.getItem('hub_token')) enterApp(r); else showLogin();
+  if (r && CONFIG.ROLES[r] && sessionStorage.getItem('hub_token')) enterApp(r); else showLogin();
 });
 
 function clearSession() {
-  ['hub_role', 'hub_token', 'hub_user', 'hub_last_act', 'hub_staff'].forEach(k => localStorage.removeItem(k));
-  try { sessionStorage.clear(); } catch (e) {}
+  ['hub_role', 'hub_token', 'hub_user', 'hub_last_act', 'hub_staff'].forEach(k => sessionStorage.removeItem(k));
+  // pehle poora sessionStorage.clear() tha — wo Suite ka login (suite_token, suite_mods…) bhi mita deta tha → Suite logout. Ab sirf Service ka apna cache
+  try { Object.keys(sessionStorage).filter(k => k.indexOf('svc:') === 0).forEach(k => sessionStorage.removeItem(k)); } catch (e) {}
   idleStop(); wipeMem();
   MASTERS = null;
 }
@@ -332,8 +334,8 @@ async function authLogin() {
   const r = await run({ action: 'login', username: u, pin: p, dev: devName() }, $('loginBtn'));
   if (!r) return;
   if (!CONFIG.ROLES[r.role]) return toast('❌ Role not found in config.js: ' + r.role);
-  localStorage.setItem('hub_role', r.role); localStorage.setItem('hub_token', r.token); localStorage.setItem('hub_user', u);
-  if (r.idleMin != null) localStorage.setItem('hub_idle', String(r.idleMin));
+  sessionStorage.setItem('hub_role', r.role); sessionStorage.setItem('hub_token', r.token); sessionStorage.setItem('hub_user', u);
+  if (r.idleMin != null) sessionStorage.setItem('hub_idle', String(r.idleMin));
   try { if (r.weakPin) sessionStorage.setItem('hub_weak', '1'); else sessionStorage.removeItem('hub_weak'); } catch (e) {}
   if ($('rememberUser').checked) localStorage.setItem('hub_remember_user', u); else localStorage.removeItem('hub_remember_user');
   enterApp(r.role);
@@ -342,7 +344,7 @@ async function authLogin() {
 function enterApp(r) {
   const R = CONFIG.ROLES[r];
   $('loginScreen').style.display = 'none'; $('appWrap').style.display = 'flex';
-  $('sbRole').innerHTML = '<b>' + esc(R.label) + '</b><span>' + esc(localStorage.getItem('hub_user') || '') + '</span>';
+  $('sbRole').innerHTML = '<b>' + esc(R.label) + '</b><span>' + esc(sessionStorage.getItem('hub_user') || '') + '</span>';
   const wantRep = location.hash === '#replace';
   if (wantRep) try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
   if (r === 'replace') {   // sirf Advance Replacement — Service GAS ko koi call nahi
@@ -364,7 +366,7 @@ function enterApp(r) {
 }
 
 function logout() {
-  if (localStorage.getItem('hub_token') && role() !== 'replace') jsonp({ action: 'logout' }, () => {}, () => {});
+  if (sessionStorage.getItem('hub_token') && role() !== 'replace') jsonp({ action: 'logout' }, () => {}, () => {});
   clearSession(); toggleSidebar(false); showLogin();
 }
 
