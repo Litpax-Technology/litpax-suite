@@ -97,7 +97,7 @@
       });
   }
   function empSignOut() {
-    try { ['emp_token', 'emp_user', 'emp_shell', 'emp_handoff', 'cash_handoff', 'suite_bridge', 'suite_can', 'suite_token', 'emp_person'].concat(SESSION_KEYS, STAFF_KEYS).forEach(function (k) { sessionStorage.removeItem(k); }); } catch (e) {}
+    try { ['emp_token', 'emp_user', 'emp_shell', 'emp_handoff', 'cash_handoff', 'suite_bridge', 'suite_can', 'suite_token', 'emp_person', 'ocl_session', 'ocl_boot'].concat(SESSION_KEYS, STAFF_KEYS).forEach(function (k) { sessionStorage.removeItem(k); }); } catch (e) {}
     svcClear();
     S.emp = false; S.user = null;
     location.href = 'emp/index.html';
