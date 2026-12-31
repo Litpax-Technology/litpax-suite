@@ -60,11 +60,11 @@ function jsonp(action, params = {}) {
 }
 
 /* returns: response object (check .ok) or null on network failure */
-async function call(action, params = {}, quiet = false) {
+async function call(action, params = {}, quiet = false, _re = false) {
   try {
     const r = await jsonp(action, params);
     if (r && r.error === 'AUTH') {
-      if (await reSso_()) return call(action, params, quiet);      // Suite ke andar: purana token mara to chupke se naya lo, logout nahi
+      if (!_re && await reSso_()) return call(action, params, quiet, true);   // Suite ke andar: purana token mara to chupke se naya lo, logout nahi (ek hi baar dobara)
       console.warn('[Cash] AUTH error on', action, r);
       toast(r.message || 'Session expired', false); cashLogout(); return null;
     }
@@ -484,18 +484,26 @@ function showIdStep() {
   setTimeout(() => $('#loginId').focus(), 30);
 }
 
-/* Suite ke andar token expire/revoke ho gaya ho to Suite token se naya Owner session (ek baar, 5 sec guard) */
-async function reSso_() {
+/* Suite ke andar token expire/revoke ho gaya ho to Suite token se naya Owner session.
+   Ek saath kai calls fail hon (khulte hi dashboard + approvals + bootstrap) to sab ek hi renew ka intezaar karte hain —
+   pehle doosri call "Session expired" bol ke logout kar deti thi jab pehli abhi naya token le rahi hoti. */
+let _reSsoP = null;
+function reSso_() {
   let t = '';
   try { if (window.parent !== window) t = sessionStorage.getItem('suite_token') || ''; } catch (e) {}
-  if (!t || S.ssoRetry) return false;
-  S.ssoRetry = true; setTimeout(() => { S.ssoRetry = false; }, 5000);
-  let r = null;
-  try { r = await jsonp('suiteLogin', { suiteToken: t }); } catch (e) {}
-  if (!r || !r.ok) return false;
-  S.token = r.token; S.me = { name: r.name, role: r.role };
-  store.set('session', { token: S.token, me: S.me });
-  return true;
+  if (!t) return Promise.resolve(false);
+  if (_reSsoP) return _reSsoP;
+  if (S.ssoFailAt && Date.now() - S.ssoFailAt < 5000) return Promise.resolve(false);   // abhi abhi fail hua — dobara spam nahi
+  _reSsoP = (async () => {
+    let r = null;
+    try { r = await jsonp('suiteLogin', { suiteToken: t }); } catch (e) {}
+    if (!r || !r.ok) { S.ssoFailAt = Date.now(); return false; }
+    S.token = r.token; S.me = { name: r.name, role: r.role };
+    store.set('session', { token: S.token, me: S.me });
+    return true;
+  })();
+  _reSsoP.then(() => { setTimeout(() => { _reSsoP = null; }, 1000); });
+  return _reSsoP;
 }
 
 /* Suite token → server check (ERP suiteMe) → Owner session; fail ho to normal PIN screen */
