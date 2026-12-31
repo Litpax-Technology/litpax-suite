@@ -8,8 +8,8 @@
    ============================================================ */
 const STF = { list: [], need: false, loaded: false };
 const ROLE_TXT = { attendant: 'Call Attendant', service: 'Service Team', repair: 'Repair Team', admin: 'Admin' };
-function me() { try { return JSON.parse(localStorage.getItem('hub_staff') || 'null'); } catch (e) { return null; } }
-function setMe(m) { try { if (m) localStorage.setItem('hub_staff', JSON.stringify(m)); else localStorage.removeItem('hub_staff'); } catch (e) {} }
+function me() { try { return JSON.parse(sessionStorage.getItem('hub_staff') || 'null'); } catch (e) { return null; } }
+function setMe(m) { try { if (m) sessionStorage.setItem('hub_staff', JSON.stringify(m)); else sessionStorage.removeItem('hub_staff'); } catch (e) {} }
 const staffOf = r => STF.list.filter(s => s.role === r && s.active !== false);
 const initials = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => w.charAt(0)).join('').toUpperCase();
 
@@ -41,7 +41,7 @@ function sbRoleRender() {
   if (av) { if (!SB_AV) SB_AV = av.innerHTML; av.innerHTML = m ? '<span class="sb-ini">' + esc(initials(m.name)) + '</span>' : SB_AV; av.classList.toggle('is-me', !!m); }
   $('sbRole').innerHTML = m
     ? '<b title="' + esc(m.name) + '">' + esc(m.name) + '</b><span title="' + esc(R.label || '') + '">' + esc(m.id) + (IN_SUITE ? '' : ' · <button type="button" class="sb-switch" title="Another person on this computer" onclick="staffSwitch()">Switch</button>') + '</span>'   // Suite me banda Emp ID login se tay — Switch nahi
-    : '<b>' + esc(R.label || '') + '</b><span>' + esc(localStorage.getItem('hub_user') || '') + '</span>';
+    : '<b>' + esc(R.label || '') + '</b><span>' + esc(sessionStorage.getItem('hub_user') || '') + '</span>';
 }
 // server bola "pehle naam chuno" (jsonp / apiPost hook)
 function staffNeed(msg) {

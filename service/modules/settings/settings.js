@@ -44,7 +44,7 @@ function applySettings(S) {
   }
 }
 // other users pick up changes every 5 minutes (or on refresh)
-setInterval(() => { if (localStorage.getItem('hub_token') && role() !== 'replace' && CURRENT !== 'settings') ensureSettings(true).then(applySettings); }, 300000);
+setInterval(() => { if (sessionStorage.getItem('hub_token') && role() !== 'replace' && CURRENT !== 'settings') ensureSettings(true).then(applySettings); }, 300000);
 
 /* ---- Settings screen (admin) ---- */
 function openSettings() {

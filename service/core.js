@@ -14,7 +14,7 @@ function svcRenew() {
   _renewP = new Promise(res => {
     const t = setTimeout(() => done(false), 20000);
     function on(e) { if (e.origin === location.origin && e.data && e.data.source === 'litpax-suite' && e.data.type === 'svc-renewed') done(!!e.data.ok); }
-    function done(ok) { clearTimeout(t); window.removeEventListener('message', on); setTimeout(() => { _renewP = null; }, 3000); res(ok && !!localStorage.getItem('hub_token')); }
+    function done(ok) { clearTimeout(t); window.removeEventListener('message', on); setTimeout(() => { _renewP = null; }, 3000); res(ok && !!sessionStorage.getItem('hub_token')); }
     window.addEventListener('message', on);
     try { window.parent.postMessage({ source: 'litpax-suite', type: 'svc-renew' }, location.origin); } catch (e) { done(false); }
   });
@@ -23,7 +23,7 @@ function svcRenew() {
 function jsonp(params, onData, onErr, _rn) {
   const orig = params;
   params = Object.assign({}, params || {});
-  const tk = localStorage.getItem('hub_token');
+  const tk = sessionStorage.getItem('hub_token');
   if (tk && params.action !== 'login') params.token = tk;
   const cb = '__cb' + (++_seq) + '_' + Date.now();
   const qs = Object.keys(params).map(k => encodeURIComponent(k) + '=' + encodeURIComponent(params[k])).join('&');
@@ -53,7 +53,7 @@ function api(params) { return new Promise((res, rej) => jsonp(params, res, rej))
 // POST (JSON as text/plain → no CORS preflight). Used for file upload and large payloads.
 async function apiPost(params, _rn) {
   const body = Object.assign({}, params || {});
-  const tk = localStorage.getItem('hub_token');
+  const tk = sessionStorage.getItem('hub_token');
   if (tk) body.token = tk;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), CONFIG.POST_TIMEOUT_MS);
@@ -120,17 +120,17 @@ function devName() {
   const o = /Android/.test(u) ? 'Android' : /iPhone|iPad/.test(u) ? 'iOS' : /Windows/.test(u) ? 'Windows' : /Mac OS X/.test(u) ? 'macOS' : /Linux/.test(u) ? 'Linux' : '';
   return b + (o ? ' · ' + o : '') + (/Mobi/.test(u) ? ' · mobile' : '');
 }
-function idleMin() { const n = parseFloat(localStorage.getItem('hub_idle')); return isFinite(n) && n >= 0 ? n : 30; }
+function idleMin() { const n = parseFloat(sessionStorage.getItem('hub_idle')); return isFinite(n) && n >= 0 ? n : 30; }
 function idleMark() {
   IDLE.last = Date.now();
-  if (IDLE.last - IDLE.saved > 15000) { IDLE.saved = IDLE.last; try { localStorage.setItem('hub_last_act', String(IDLE.last)); } catch (e) {} }   // shared by all open tabs
+  if (IDLE.last - IDLE.saved > 15000) { IDLE.saved = IDLE.last; try { sessionStorage.setItem('hub_last_act', String(IDLE.last)); } catch (e) {} }   // shared by all open tabs
 }
 ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll', 'wheel'].forEach(ev => document.addEventListener(ev, idleMark, { passive: true, capture: true }));
 function idleStart() { clearInterval(IDLE.timer); IDLE.saved = 0; idleMark(); IDLE.ping = Date.now(); IDLE.timer = setInterval(idleTick, 20000); }
 function idleStop() { clearInterval(IDLE.timer); IDLE.timer = 0; }
 function idleTick() {
-  if (!localStorage.getItem('hub_token')) return idleStop();
-  const m = idleMin(), now = Date.now(), last = Math.max(IDLE.last, +localStorage.getItem('hub_last_act') || 0);
+  if (!sessionStorage.getItem('hub_token')) return idleStop();
+  const m = idleMin(), now = Date.now(), last = Math.max(IDLE.last, +sessionStorage.getItem('hub_last_act') || 0);
   if (!IN_SUITE && now - last > (m ? Math.max(5, m) : 360) * 60e3) {   // Suite ke andar ye logout nahi — Suite ka apna login hai
     logout(); toast('🔒 Signed out after ' + (m ? Math.max(5, m) : 360) + ' minutes without activity'); return;
   }

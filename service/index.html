@@ -16,7 +16,7 @@
     try {
       var HOURS = 6; // intro kitne ghante mein ek baar chale
       var last = +localStorage.getItem('hub_intro_at') || 0;
-      var inApp = localStorage.getItem('hub_role') && localStorage.getItem('hub_token');
+      var inApp = sessionStorage.getItem('hub_role') && sessionStorage.getItem('hub_token');
       var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (!inApp && !calm && window.innerWidth > 480 && Date.now() - last > HOURS * 3600e3) document.documentElement.classList.add('play-intro');
     } catch (e) {}

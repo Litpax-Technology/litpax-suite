@@ -10,7 +10,7 @@
 
   var S = { token: '', user: null, sessions: {}, hidePages: [], view: '', frames: {}, pending: 0, appNav: {}, open: {}, apr: 0 };
   var SESSION_KEYS = ['erp_user', 'lpx_role', 'lpx_name', 'sms_session', 'plt_sup', 'plt_role', 'suite_bridge'];
-  var HUB_KEYS = ['hub_token', 'hub_role', 'hub_user', 'hub_last_act', 'suite_svc_only'];   // suite_svc_only: purana, sirf saaf karne ke liye
+  var HUB_KEYS = ['hub_token', 'hub_role', 'hub_user', 'hub_last_act', 'hub_idle', 'hub_staff', 'suite_svc_only'];   // Service Hub ka login — sessionStorage (har tab ka apna)   // suite_svc_only: purana, sirf saaf karne ke liye
 
   /* ---------------- API (4 alag GAS) ----------------
    * ERP / IMS: POST JSON  ·  PLT: GET (JSONP text)  — URLs root config.js (SUITE) se */

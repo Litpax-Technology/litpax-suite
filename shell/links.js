@@ -23,17 +23,17 @@
   }
   function svcSave(r, un) {
     try {
-      localStorage.setItem('hub_role', r.role); localStorage.setItem('hub_token', r.token); localStorage.setItem('hub_user', un.toLowerCase());
-      if (r.idleMin != null) localStorage.setItem('hub_idle', String(r.idleMin));
+      sessionStorage.setItem('hub_role', r.role); sessionStorage.setItem('hub_token', r.token); sessionStorage.setItem('hub_user', un.toLowerCase());
+      if (r.idleMin != null) sessionStorage.setItem('hub_idle', String(r.idleMin));
     } catch (e) {}
   }
-  function svcClear() { try { HUB_KEYS.forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {} }
+  function svcClear() { try { HUB_KEYS.forEach(function (k) { sessionStorage.removeItem(k); }); } catch (e) {} }   // Service Hub login sirf is tab ka (doosre tab ka login/logout ise nahi chhedta)
   function svcRole() {
-    try { return localStorage.getItem('hub_token') ? (localStorage.getItem('hub_role') || '') : ''; } catch (e) { return ''; }
+    try { return sessionStorage.getItem('hub_token') ? (sessionStorage.getItem('hub_role') || '') : ''; } catch (e) { return ''; }
   }
   function signOut() {
     if (S.emp) return empSignOut();                           // Employee mode → My Space login
-    var htk = ''; try { htk = localStorage.getItem('hub_token') || ''; } catch (e) {}
+    var htk = ''; try { htk = sessionStorage.getItem('hub_token') || ''; } catch (e) {}
     if (htk && svcRole() !== 'replace') api('SERVICE', 'logout', { token: htk }).catch(function () {});
     try { SESSION_KEYS.concat(['suite_token', 'via_emp', 'via_emp_go', 'ocl_session', 'ocl_boot'], STAFF_KEYS).forEach(function (k) { sessionStorage.removeItem(k); }); localStorage.removeItem('erp_user'); } catch (e) {}
     svcClear();
