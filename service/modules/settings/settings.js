@@ -37,8 +37,10 @@ function applySettings(S) {
     if (nav.length) R.nav = navList(nav);
   }
   if (R && $('appWrap').style.display !== 'none') {
-    navRender(R.nav);
-    if (CURRENT && R.nav.indexOf(CURRENT) === -1) go(R.nav[0]);
+    // har 5 min wala refresh: menu tabhi dobara jab sach me badla ho, aur screen tabhi badlo jab is user ko wo screen allowed hi na ho
+    const shown = Array.prototype.map.call($('sbNav').querySelectorAll('[data-nav]'), b => b.dataset.nav).join(',');
+    if (shown !== R.nav.join(',')) navRender(R.nav);
+    if (CURRENT && R.nav.indexOf(CURRENT) === -1 && SCREEN_NEED[CURRENT] && !can(SCREEN_NEED[CURRENT])) go(R.nav[0]);
   }
 }
 // other users pick up changes every 5 minutes (or on refresh)
