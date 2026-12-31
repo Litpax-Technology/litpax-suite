@@ -23,10 +23,14 @@ const isMgr = () => ['Owner', 'Admin'].includes(role());
 const isAdvMgr = () => !!(S.mods && S.mods.advances && S.mods.advances.manage);   // Role access se (default HR)
 const debounce = (fn, ms = 350) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 
+// Suite / My Space ke andar (iframe): login session sirf ISI TAB ka (sessionStorage) — localStorage poore browser me
+// sabka common tha, to doosre tab/employee ka login reload pe yahan aa jaata tha (kisi aur ka ledger khul jaata)
+const OCL_TAB_KEYS = { session: 1, boot: 1 };
+const oclBox = k => (window.parent !== window && OCL_TAB_KEYS[k]) ? sessionStorage : localStorage;
 const store = {
-  get(k) { try { return JSON.parse(localStorage.getItem('ocl_' + k) || 'null'); } catch (e) { return null; } },
-  set(k, v) { try { localStorage.setItem('ocl_' + k, JSON.stringify(v)); } catch (e) {} },
-  del(k) { try { localStorage.removeItem('ocl_' + k); } catch (e) {} }
+  get(k) { try { return JSON.parse(oclBox(k).getItem('ocl_' + k) || 'null'); } catch (e) { return null; } },
+  set(k, v) { try { oclBox(k).setItem('ocl_' + k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { oclBox(k).removeItem('ocl_' + k); } catch (e) {} }
 };
 
 function toast(msg, ok = true) {

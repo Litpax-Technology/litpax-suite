@@ -35,7 +35,7 @@
     if (S.emp) return empSignOut();                           // Employee mode → My Space login
     var htk = ''; try { htk = localStorage.getItem('hub_token') || ''; } catch (e) {}
     if (htk && svcRole() !== 'replace') api('SERVICE', 'logout', { token: htk }).catch(function () {});
-    try { SESSION_KEYS.concat(['suite_token', 'via_emp', 'via_emp_go'], STAFF_KEYS).forEach(function (k) { sessionStorage.removeItem(k); }); localStorage.removeItem('erp_user'); } catch (e) {}
+    try { SESSION_KEYS.concat(['suite_token', 'via_emp', 'via_emp_go', 'ocl_session', 'ocl_boot'], STAFF_KEYS).forEach(function (k) { sessionStorage.removeItem(k); }); localStorage.removeItem('erp_user'); } catch (e) {}
     svcClear();
     try { sessionStorage.removeItem('rep_ok'); sessionStorage.removeItem('rep_prefill'); } catch (e) {}
     promoStop();
