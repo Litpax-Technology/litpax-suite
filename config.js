@@ -17,7 +17,7 @@ window.SUITE = {
   SERVICE_URL: 'https://script.google.com/macros/s/AKfycbxvroWx4-3nszXEeNiQyP2Jp1ZqQUyj9oHnPyJbUsquaPWdJkV7gHEQcA0vwHODiKbhwg/exec',
   REPLACE_URL: 'https://script.google.com/macros/s/AKfycbwFbTIh1uQJRdFgLS7InTuFkaibKsmmjw6OJSxTewM3K29EwlFbLNbfnTtvjMuYsphwKQ/exec',   // Litpax_Suite_Replacement GAS /exec (Advance Replacement app)
   AGENT_URL: 'https://script.google.com/macros/s/AKfycbzd7waNdIWs6BKoBdFKM955rvpcXa3cm6itVODHKt70c_tKNc38wNjwk3RM5lwg4KnD/exec',     // Litpax_Suite_AGENT GAS /exec (Ask Litpax)
-  CASH_URL:  'https://script.google.com/macros/s/AKfycbysyR88tanbDq94tcpoYC86cR0aGf_x9wSOXQivYwdAqQ3MpN5kekKMfoPFpdBNZczt/exec',   // Cash Ledger GAS
+  CASH_URL:  'https://script.google.com/macros/s/AKfycbyqXaziVV7zcxAwcUhkEzzEqGbl2OOqWZb_lCl1SNZCywSQQZd1q_JtAKoDwfZrEYp0/exec',   // Cash Ledger GAS
   TASKS_URL: 'https://script.google.com/macros/s/AKfycbytVoVGdriKx8bWCFyg4LJ_JTxPRdswU0QYga4J_PsaBMf5A2q1bXhcu-2nar2CUQTo/exec',   // Company Tasks GAS
     CORE_URL:  'https://script.google.com/macros/s/AKfycbz3ekBr2qMvNL29Qnfxv3-kYcZ6BnDMIIiYYmh7rWI5ztOn-Ib_QUl_Or4iog6JLFScLQ/exec',   // Litpax_Suite_Core GAS /exec (login). Khaali = login purane ERP se
   EMP_URL:   'https://script.google.com/macros/s/AKfycbyBV17XGxWTolI57jtuMELkT8JUCG4_wkV4m6uwb6Y4O50t5PMFB2Wgq_YKkIgMb6iW/exec',   // Employee (My Space) GAS — public /exec, access = Anyone
