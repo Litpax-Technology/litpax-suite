@@ -10,7 +10,7 @@ function suiteCfgList(name, def) { var l = (suiteCfg_().lists || {})[name]; retu
 function suiteCfgSetting(key, def) { var v = (suiteCfg_().settings || {})[key]; return v === undefined || v === '' ? def : v; }
 
 window.SUITE = {
-  ERP_URL:  'https://script.google.com/macros/s/AKfycbw3RPYXj1ynAkB6YWRhcaGMpyxykip6GXLO1nOYLKNAuYCa_sCuG9sjMj9iQWtocxYc/exec',
+  ERP_URL:  'https://script.google.com/macros/s/AKfycbyWSndS1PUQRvn_r3OasopSDkp3X4oV7eqSSnp7Ag-nDXi1Yx0rBQBxqYOwT0EaT9AR/exec',
   IMS_URL:  'https://script.google.com/macros/s/AKfycbyxAIIUZLajQrH2jmFNhr-BB-K8h9e4MDGwMlEPZms92PU_b7NdvNjxs6nbSe3EIs4W/exec',
   PLT_URL:  'https://script.google.com/macros/s/AKfycbxPcHcPl73pZkFYuJmFsmsTn8VWig4SDXDrBEVQh2vIB3IQiwMokl_VIM27CTNzbJ8dCg/exec',
   SOMS_URL: 'https://script.google.com/macros/s/AKfycbyh59ALVC0zCH93hARWZEKa5oZseYnd0eHMdMwRlLFROAU17W59hhI1OqREo2NCsD06CA/exec',
@@ -19,7 +19,7 @@ window.SUITE = {
   AGENT_URL: 'https://script.google.com/macros/s/AKfycbzd7waNdIWs6BKoBdFKM955rvpcXa3cm6itVODHKt70c_tKNc38wNjwk3RM5lwg4KnD/exec',     // Litpax_Suite_AGENT GAS /exec (Ask Litpax)
   CASH_URL:  'https://script.google.com/macros/s/AKfycbyqXaziVV7zcxAwcUhkEzzEqGbl2OOqWZb_lCl1SNZCywSQQZd1q_JtAKoDwfZrEYp0/exec',   // Cash Ledger GAS
   TASKS_URL: 'https://script.google.com/macros/s/AKfycbytVoVGdriKx8bWCFyg4LJ_JTxPRdswU0QYga4J_PsaBMf5A2q1bXhcu-2nar2CUQTo/exec',   // Company Tasks GAS
-    CORE_URL:  'https://script.google.com/macros/s/AKfycbz3ekBr2qMvNL29Qnfxv3-kYcZ6BnDMIIiYYmh7rWI5ztOn-Ib_QUl_Or4iog6JLFScLQ/exec',   // Litpax_Suite_Core GAS /exec (login). Khaali = login purane ERP se
+    CORE_URL:  'https://script.google.com/macros/s/AKfycbw1IoJJT18rSu8clvb2OMUhfXqkiLPhhc5vxfHdIURcUnfc5fntC3MSQs5b-rH_YyKl8w/exec',   // Litpax_Suite_Core GAS /exec (login). Khaali = login purane ERP se
   EMP_URL:   'https://script.google.com/macros/s/AKfycbyBV17XGxWTolI57jtuMELkT8JUCG4_wkV4m6uwb6Y4O50t5PMFB2Wgq_YKkIgMb6iW/exec',   // Employee (My Space) GAS — public /exec, access = Anyone
 
   APP_NAME: 'Litpax Suite',
