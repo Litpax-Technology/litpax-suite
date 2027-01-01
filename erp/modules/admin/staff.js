@@ -14,15 +14,16 @@ function eApi(p) { return new Promise(res => api(p, res)); }
   const r = await eApi({ action: 'getStaff' });
   if (!r || r.success === false) return;                     // purana server → pehle jaisa
   ESTF.list = r.staff || [];
-  if (ERP_STAFF && !r.me) { sessionStorage.removeItem('erp_staff'); location.reload(); return; }
-  if (ERP_STAFF) { document.getElementById('erpSwitch').style.display = ''; document.getElementById('userRl').textContent = (r.me.team || user.role) + ' · ' + r.me.id; return; }
-  if (r.need) erpStaffPick();
+  // "Who is working?" band — insaan Suite / My Space login se hi pata hai (server me.* bhejta hai)
+  if (r.me) {
+    user.name = r.me.name; user.empId = r.me.id; if (r.me.salesName) user.salesName = r.me.salesName;
+    document.getElementById('userNm').textContent = r.me.name;
+    document.getElementById('userAv').textContent = (r.me.name || 'U')[0].toUpperCase();
+    document.getElementById('userRl').textContent = (r.me.team || user.role) + ' · ' + r.me.id;
+  }
 })();
-function erpStaffNeed(msg) {
-  if (document.querySelector('#erpPick.show')) return;
-  sessionStorage.removeItem('erp_staff');
-  toast(msg || 'Pick your name first', 'e');
-  eApi({ action: 'getStaff', staffToken: '' }).then(r => { ESTF.list = (r && r.staff) || []; erpStaffPick(); });
+function erpStaffNeed(msg) {                                  // picker nahi — sirf batao
+  toast(msg || 'Please sign out and sign in again', 'e');
 }
 function erpOverlay(id) {
   let ov = document.getElementById(id);
