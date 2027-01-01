@@ -258,7 +258,8 @@ function renderTicket() {
   if (DR_TAB === 'pickups') body += pks.length ? pks.slice().reverse().map(p => recCard(p['Pickup ID'],
       (p['Pickup By'] === 'Company' ? '🏢 By company' : '👤 By customer') + ' · ' + esc(niceDate(p['Pickup Date'])), pill(p['Status']),
       '<div class="rec-meta">' + esc([(+p['Exp Battery Qty'] || +p['Exp Charger Qty']) && 'Coming: ' + itemsText(+p['Exp Battery Qty'] || 0, +p['Exp Charger Qty'] || 0),
-        p['Transport Name'], p['LR No'] && 'LR ' + p['LR No'], p['No. of Boxes'] && p['No. of Boxes'] + ' boxes'].filter(Boolean).join(' · ') || '—') + '</div>' +
+        p['Transport Name'], p['LR No'] && 'LR ' + p['LR No'], p['No. of Boxes'] && p['No. of Boxes'] + ' boxes',
+        p['Pickup Cost'] !== '' && p['Pickup Cost'] != null && 'Cost ' + rupee(p['Pickup Cost'])].filter(Boolean).join(' · ') || '—') + '</div>' +
       (p['Receipt ID'] ? '<div class="rec-meta">→ ' + lk('receipt', p['Receipt ID'], t['Ticket ID']) + '</div>' : ''),
       p.old, p['Pickup ID'] ? ['pickup', p['Pickup ID'], t['Ticket ID']] : null)).join('')
     : '<div class="empty sm">No pickup yet</div>';
@@ -342,6 +343,7 @@ function renderPickup() {
     body += sec('📦 Coming in this pickup', kvh([['Batteries', tv(p['Exp Battery Qty'] || 0)], ['Chargers', tv(p['Exp Charger Qty'] || 0)], ['Boxes', tv(p['No. of Boxes'])],
       ['Received', r ? esc(itemsText(+r['Battery Qty'] || 0, +r['Charger Qty'] || 0)) + (r['Qty Note'] ? ' <span class="tag tag-red">⚠️ short</span>' : ' <span class="tag tag-green">✓ matches</span>') : '']]));
     body += sec('🚚 Transport', kvh([['Arranged by', tv(p['Pickup By'])], ['Place', tv(p['Pickup Place'])], ['Transport', tv(p['Transport Name'])], ['LR No', tv(p['LR No'])], ['Tracking', tv(p['Tracking Detail'])],
+      ['Pickup Cost', tv(rupee(p['Pickup Cost']))],
       ['Builty', safeUrl(p['Builty URL']) ? '<a class="call-link" href="' + esc(safeUrl(p['Builty URL'])) + '" target="_blank" rel="noopener">📎 View builty</a>' : tv('')],
       ['Saved', tv(p['Created At'] + (p['Created By'] ? ' · ' + p['Created By'] : ''))]]));
   }

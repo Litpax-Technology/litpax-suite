@@ -149,6 +149,7 @@ function pickupOpen() {
       fg('Place', 'p_place', 'text', t['Pickup Place'], ' maxlength="150"') +
       fg('Transport Name', 'p_transport', 'text', t['Transport Name'], ' maxlength="100"') +
       fg('LR No', 'p_lr', 'text', t['LR No'], ' maxlength="60"') +
+      fg('💰 Pickup Cost (₹)', 'p_cost', 'number', t['Pickup Cost'], ' min="0" max="1000000" step="1" placeholder="0"') +
       '<div class="fg full"><label>Tracking Detail</label><input id="p_track" maxlength="300" value="' + esc(t['Tracking Detail'] || '') + '" placeholder="Tracking no. / link / driver contact"></div>' +
       '<div class="fg full"><label>Builty (photo or PDF, max ' + CONFIG.BUILTY_MAX_MB + ' MB)</label>' +
         '<label class="file-drop" for="p_file"><span id="p_fileName">📎 ' + (cur ? 'Replace builty' : 'Choose file') + '</span>' +
@@ -167,9 +168,11 @@ async function pickupSave(btn) {
     action: 'arrangePickup', ticketId: id, pickupBy: segVal('p_bySeg'),
     boxes: $('p_boxes').value, pickupDate: $('p_date').value, place: $('p_place').value.trim(),
     expB: $('p_expB').value, expC: $('p_expC').value,
-    transport: $('p_transport').value.trim(), lr: $('p_lr').value.trim(), trackInfo: $('p_track').value.trim()
+    transport: $('p_transport').value.trim(), lr: $('p_lr').value.trim(), trackInfo: $('p_track').value.trim(),
+    cost: $('p_cost').value.trim()
   };
   if (!d.pickupBy) return toast('⚠️ Select Company or Customer');
+  if (d.cost !== '' && !(+d.cost >= 0)) return toast('⚠️ Pickup cost must be a number (₹)');
   const _tc = String(CUR.ticket['Created At'] || '').substring(0, 10);
   if (_tc && d.pickupDate && d.pickupDate < _tc) return toast('⚠️ Pickup date cannot be before the ticket date (' + _tc + ')');
   if (!d.pickupDate) return toast('⚠️ Enter pickup date');
