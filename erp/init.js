@@ -24,8 +24,9 @@ document.addEventListener('change', e => {
 function erpFillSalesNames() {
   const sel = document.getElementById('o-sales');
   if (!sel) return;
-  const mine = (ERP_STAFF && ERP_STAFF.salesName) || (user.role === 'Sales' ? user.salesName : '');
   api({ action: 'getStaff' }, r => {
+    // login wale insaan ka Sales Name (server se) — wahi order pe jaata hai
+    const mine = (r && r.me && r.me.team === 'Sales' && r.me.salesName) || (ERP_STAFF && ERP_STAFF.salesName) || (user.role === 'Sales' ? user.salesName : '');
     const names = {};
     ((r && r.staff) || []).forEach(s => { if (s.salesName) names[s.salesName] = 1; });
     (typeof allOrders !== 'undefined' ? allOrders : []).forEach(o => { const n = String(o['Sales Person Name'] || '').trim(); if (n) names[n] = 1; });
