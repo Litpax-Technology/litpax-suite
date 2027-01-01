@@ -5,7 +5,7 @@ state = {
   hall: '',                          // set from ?hall= in the URL; '' = show all
   staff: [], stations: [], stationRows: [], packs: {},
   stationEmp: {}, manualStation: '',   // per-station employee; manual station for prefix-less scans
-  lastScan: null, recentScans: [],
+  lastScan: null, recentScans: [], note: '',
   sessionCount: {},                    // "station||empId" -> scans this session (no cap)
   loading: true, connected: true, pending: 0, statusMsg: '',
   mode: 'scan',                         // 'scan' = production line, 'dispatch' = dispatch station
@@ -239,6 +239,16 @@ function sequenceWarning(packId, station) {
 }
 
 function commitScan(code, station, emp) {
+  // Repeat block: same battery, same station, thodi der me dobara (scanner ne 2 baar padh liya) → save nahi
+  var rpMin = sNum((CONFIG.SETTINGS || {}).RepeatBlockMin, 10);
+  if (rpMin > 0 && state.packs[code]) {
+    var nowT = Date.now();
+    var rep = state.packs[code].history.some(function (h) {
+      return h.station === station && !h.failed && nowT - h.timestamp < rpMin * 60000;
+    });
+    if (rep) { repeatNote(code, station); return; }
+  }
+
   // Duplicate guard: same battery, same station, already logged this session.
   if (state.packs[code]) {
     var dup = state.packs[code].history.some(function (h) { return h.station === station; });
@@ -269,6 +279,7 @@ function commitScan(code, station, emp) {
   var ck = station + '||' + emp.id.toLowerCase();
   state.sessionCount[ck] = (state.sessionCount[ck] || 0) + 1;
 
+  state.note = '';
   flash('flash'); beep(true); render();
   if (isCommonHall() && typeof cdspLinkLP === 'function') cdspLinkLP(code, emp);   // pakka link (dispatch.js)
 
@@ -288,10 +299,27 @@ function commitScan(code, station, emp) {
             '\n\nYou may have scanned a Cell / BMS barcode. Scan the battery label.');
       return;
     }
+    if (/^REPEAT/.test(err.message)) {        // server: ye scan pehle hi save ho chuka hai
+      undoLocalScan(code, entry, ck);
+      repeatNote(code, station);
+      return;
+    }
+    if (/^WRONG_HALL/.test(err.message)) {    // server: battery is hall ki nahi
+      undoLocalScan(code, entry, ck);
+      flash('flash-error'); beep(false); render();
+      alert(err.message.replace(/^WRONG_HALL:\s*/, '') + '\n\nScan it at its own hall\'s station.');
+      return;
+    }
     entry.failed = true; render();
     alert('Not saved: ' + err.message + '\n\nBattery: ' + code +
           '\nUse Retry held scans once the connection is back.');
   });
+}
+
+/* Repeat scan: popup nahi (scanner ka Enter use band kar deta), sirf laal flash + beep + ek line */
+function repeatNote(code, station) {
+  state.note = code + ' already scanned at ' + station + '. Not counted again.';
+  flash('flash-error'); beep(false); render();
 }
 
 /* Reject hua scan screen se bhi hata do (count, recent list, last scan) */
@@ -336,7 +364,10 @@ function retryFailed() {
         packId: j.packId, station: j.entry.station,
         operatorId: j.entry.operatorId, operatorName: j.entry.operatorName,
         hall: state.hall
-      }).then(function () { j.entry.synced = true; j.entry.failed = false; }, function () {});
+      }).then(function () { j.entry.synced = true; j.entry.failed = false; }, function (err) {
+        // pehli baar server pe save ho gaya tha, sirf jawab nahi aaya → ab REPEAT aata hai = saved hi hai
+        if (/^REPEAT/.test(err && err.message)) { j.entry.synced = true; j.entry.failed = false; }
+      });
     });
   });
   chain.then(function () {
@@ -547,7 +578,8 @@ function renderScan() {
         '<input id="universalScan" type="text" placeholder="Scan badge or battery" autocomplete="off" ' +
         'onkeydown="if(event.key===\'Enter\'){var v=this.value; this.value=\'\'; handleUniversalScan(v);}">' +
         '<div class="scan-hint">' + esc(hint) + '</div>' +
-        '<div class="scan-readout">' + (state.lastScan ? 'Last battery: ' + esc(state.lastScan.packId) : 'No scans yet') + '</div>' +
+        '<div class="scan-readout">' + (state.note ? '<span style="color:#dc2626;font-weight:600">' + esc(state.note) + '</span>'
+          : (state.lastScan ? 'Last battery: ' + esc(state.lastScan.packId) : 'No scans yet')) + '</div>' +
       '</div>' +
       lastScanHtml + retryBar +
     '</div>' +
