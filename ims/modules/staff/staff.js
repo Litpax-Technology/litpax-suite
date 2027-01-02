@@ -20,9 +20,9 @@ async function stfLoad(withEmp, refresh) {
 async function staffBoot() {
   let r = null;
   try { r = await stfLoad(true); } catch (e) { stfFoot(); return; }     // purana server → pehle jaisa
-  if (!r.me) stfSet(null);
+  // "Who is working?" band — insaan Suite / My Space login se hi pata hai (server me.* bhejta hai)
+  if (r.me) stfSet({ id: r.me.id, name: r.me.name, team: r.me.team, token: (stfMe() || {}).token || '' }); else stfSet(null);
   stfFoot();
-  if (r.need && !r.me && !(await staffSso())) staffPick();
 }
 const suiteSso = app => { try { const m = JSON.parse(sessionStorage.getItem('suite_staffs') || '{}'); if (m && m[app]) return m[app]; const s = JSON.parse(sessionStorage.getItem('suite_staff') || 'null'); return s && s.app === app ? s : null; } catch (e) { return null; } };   // Suite login (person session: har app ka pass)   // Suite login pe chuna hua naam
 async function staffSso() {
@@ -37,17 +37,14 @@ function stfFoot() {
   const m = stfMe();
   if (m) {
     el.innerHTML = `<span class="stf-av">${stfEsc(stfIni(m.name))}</span><span class="stf-who"><b>${stfEsc(m.name)}</b><small>${stfEsc(m.team || '')} · ${stfEsc(m.id)}</small></span>
-      <button type="button" onclick="staffSwitch()">Switch</button>`;
+`;
     el.style.display = 'flex';
   } else el.style.display = 'none';                        // Admin ka "Staff & PINs" hataya — Staff ab Suite → Org Setup (role + login/PIN) aur Suite → Settings → Staff (Inactive, Sales Name) se
   const rl = document.getElementById('logout-role-label');
   if (rl && m) rl.textContent = m.name;
 }
-function staffNeed(msg) {
-  stfSet(null); stfFoot();
-  if (document.querySelector('#stfPick.show')) return;
-  toast(msg || 'Pick your name first', 'err');
-  stfLoad(false).then(staffPick).catch(() => {});
+function staffNeed(msg) {                                  // picker nahi — sirf batao
+  toast(msg || 'Please sign out and sign in again', 'err');
 }
 function stfOverlay(id) {
   let ov = document.getElementById(id);

@@ -13,7 +13,7 @@ function userChip(){
   const u = State.user || {};
   $('#userName').textContent = u.Name || '';
   $('#userAvatar').textContent = ini(u.Name || 'A');
-  $('#userRole').innerHTML = esc(u.Role || '') + (u.empId ? ' · ' + esc(u.empId) + ' · <button type="button" class="stf-switch" onclick="staffSwitch()">Switch</button>' : '');
+  $('#userRole').innerHTML = esc(u.Role || '') + (u.empId ? ' · ' + esc(u.empId) : '');
 }
 // login ke baad: naam chunna zaroori ho to tab tak ruko jab tak naam + PIN na ho jaye
 async function staffBoot(){
@@ -21,9 +21,9 @@ async function staffBoot(){
   let r = null;
   try { r = await api({ action: 'getStaff' }); } catch(e){ return; }    // purana server → pehle jaisa
   STF.list = r.staff || [];
-  if (r.me) { userChip(); return; }
-  if (!r.need || await staffSso()) return;
-  await new Promise(res => { STF.resolve = res; staffPick(); });
+  // "Who is working?" band — insaan Suite / My Space login se hi pata hai (server me.* bhejta hai)
+  if (r.me && State.user) { State.user.Name = r.me.name; State.user.empId = r.me.id; saveSession(); }
+  userChip();
 }
 const suiteSso = app => { try { const m = JSON.parse(sessionStorage.getItem('suite_staffs') || '{}'); if (m && m[app]) return m[app]; const s = JSON.parse(sessionStorage.getItem('suite_staff') || 'null'); return s && s.app === app ? s : null; } catch (e) { return null; } };   // Suite login (person session: har app ka pass)   // Suite login pe chuna hua naam
 async function staffSso(){
@@ -35,11 +35,8 @@ async function staffSso(){
     State.token = r.token; saveSession(); userChip(); return true;
   } catch(e){ return false; }
 }
-function staffNeed(msg){
-  if ($('#staffPick') && $('#staffPick').classList.contains('show')) return;
-  if (State.user && State.user.base) { State.user = State.user.base; State.token = State.user.token; saveSession(); userChip(); }
-  toast(msg || 'Pick your name first', 'error');
-  api({ action: 'getStaff' }).then(r => { STF.list = r.staff || []; staffPick(); }).catch(()=>{});
+function staffNeed(msg){                                   // picker nahi — sirf batao
+  toast(msg || 'Please sign out and sign in again', 'error');
 }
 function staffPick(){
   let ov = $('#staffPick');
