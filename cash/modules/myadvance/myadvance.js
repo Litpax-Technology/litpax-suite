@@ -76,13 +76,16 @@ function formAdvanceRequest() {
 }
 
 /* ---- shared dialogs (Employee Advances page + Owner Approvals) ---- */
-/* Approve: amount can be reduced */
+/* Approve = Give (ek hi step): amount + date → approve hote hi advance diya hua (To give step nahi) */
+function advCanGive() { const AR = (S.mods && S.mods.advreq) || {}; return !!(AR.give || AR.direct); }
 function decideAdvDialog(q) {
   return new Promise(resolve => {
-    const max = num(q.Amount);
+    const max = num(q.Amount), give = advCanGive(), own = !isMgr();
     const box = dialog(`<div class="m-head"><div class="m-title">Approve · ${esc(q.EmpName)}</div></div>
+      ${give ? `<p class="muted sm">${own ? 'Approving also gives the advance — it is deducted from <b>your cash in hand</b> (an expense is created).' : 'Approving also gives the advance — not deducted from anyone\'s cash in hand.'}</p>` : ''}
       <div class="form">
         <label class="full">Amount (₹)<input class="input" type="number" min="1" max="${max}" step="1" value="${max}" data-amt></label>
+        ${give ? `<label class="full">Date<input class="input" type="date" max="${today()}" value="${today()}" data-d></label>` : ''}
         <label class="full">Note (optional)<textarea class="input" rows="2" maxlength="300" data-note></textarea></label>
       </div>
       <div class="m-actions"><button class="btn btn-ghost" data-no>Cancel</button><button class="btn btn-ok btn-auto" data-yes>Approve</button></div>`);
@@ -90,16 +93,24 @@ function decideAdvDialog(q) {
     $('[data-yes]', box).onclick = () => {
       const amount = num($('[data-amt]', box).value);
       if (!(amount > 0) || amount > max) return toast('Amount must be between 1 and ' + inr(max), false);
+      const date = give ? $('[data-d]', box).value : '';
+      if (give) { const e = vDate(date); if (e) return toast(e, false); }
       const note = $('[data-note]', box).value.trim();   // pehle padho — closeDialog box khaali kar deta hai
-      closeDialog(); resolve({ amount, note });
+      closeDialog(); resolve({ amount, note, date, give });
     };
   });
 }
 
 async function approveAdv(q, btn) {
   const v = await decideAdvDialog(q); if (!v) return null;
-  const r = await act(btn, 'decideAdvanceRequest', { id: q.RequestID, decision: 'approve', amount: v.amount, note: v.note }, 'Approved');
-  if (r) { refreshView(); refreshBadge(); }
+  const r = await act(btn, 'decideAdvanceRequest', { id: q.RequestID, decision: 'approve', amount: v.amount, note: v.note }, v.give ? '' : 'Approved');
+  if (!r) return null;
+  if (v.give) {                                             // usi date se advance bhi de do
+    const g = await call('giveAdvance', { id: q.RequestID, date: v.date, ref: uid() });
+    if (g && g.ok) { dropCache(); toast('Approved — advance given and added to the ledger'); }
+    else toast('Approved, but the advance was not given — use "Give advance" on this request', false);
+  }
+  refreshView(); refreshBadge();
   return r;
 }
 async function rejectAdv(q, btn) {
