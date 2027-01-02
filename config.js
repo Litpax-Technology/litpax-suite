@@ -11,10 +11,10 @@ function suiteCfgSetting(key, def) { var v = (suiteCfg_().settings || {})[key]; 
 
 window.SUITE = {
   ERP_URL:  'https://script.google.com/macros/s/AKfycbyWSndS1PUQRvn_r3OasopSDkp3X4oV7eqSSnp7Ag-nDXi1Yx0rBQBxqYOwT0EaT9AR/exec',
-  IMS_URL:  'https://script.google.com/macros/s/AKfycbyxAIIUZLajQrH2jmFNhr-BB-K8h9e4MDGwMlEPZms92PU_b7NdvNjxs6nbSe3EIs4W/exec',
+  IMS_URL:  'https://script.google.com/macros/s/AKfycbxIptCAwf6KDd1NnNKDfWE7FN6L7brjf1aGqt2p3bV7NTL8mjdq3BZ0XYQyCh3wPoQhBA/exec',
   PLT_URL:  'https://script.google.com/macros/s/AKfycbxPcHcPl73pZkFYuJmFsmsTn8VWig4SDXDrBEVQh2vIB3IQiwMokl_VIM27CTNzbJ8dCg/exec',
-  SOMS_URL: 'https://script.google.com/macros/s/AKfycbyh59ALVC0zCH93hARWZEKa5oZseYnd0eHMdMwRlLFROAU17W59hhI1OqREo2NCsD06CA/exec',
-  SERVICE_URL: 'https://script.google.com/macros/s/AKfycbyYb-IW7MvVZ4LluYjaDtcSg1r7p93F4OIT2grZy_rsjbB4IrWs94GP_6EySWuYv3h5Gg/exec',
+  SOMS_URL: 'https://script.google.com/macros/s/AKfycbyk9n_uloPDxUqFuxsDpv2UQrIXl3IdR2ykVXjKoiFqKmGh06wyseosW7Tao2RApMLr-A/exec',
+  SERVICE_URL: 'https://script.google.com/macros/s/AKfycbxh-0G4oZBypWCM0tKEeezfAw3tjmk64l-7d43YYMvZGxWa-RHs3QJRgWXtJVsO4UBZgA/exec',
   REPLACE_URL: 'https://script.google.com/macros/s/AKfycbwFbTIh1uQJRdFgLS7InTuFkaibKsmmjw6OJSxTewM3K29EwlFbLNbfnTtvjMuYsphwKQ/exec',   // Litpax_Suite_Replacement GAS /exec (Advance Replacement app)
   AGENT_URL: 'https://script.google.com/macros/s/AKfycbzd7waNdIWs6BKoBdFKM955rvpcXa3cm6itVODHKt70c_tKNc38wNjwk3RM5lwg4KnD/exec',     // Litpax_Suite_AGENT GAS /exec (Ask Litpax)
   CASH_URL:  'https://script.google.com/macros/s/AKfycbyqXaziVV7zcxAwcUhkEzzEqGbl2OOqWZb_lCl1SNZCywSQQZd1q_JtAKoDwfZrEYp0/exec',   // Cash Ledger GAS
