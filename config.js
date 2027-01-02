@@ -96,7 +96,7 @@ window.SUITE = {
     // ── Customer tracking + WhatsApp (click-to-send) ──
     COMPANY: 'Litpax Technology Pvt. Ltd.',
     SUPPORT_PHONE: '',
-    TRACK_URL: 'https://litpax-technology.github.io/litpax-service-erp/track/',   // track abhi purane repo mein hi hai
+    TRACK_URL: 'https://litpax-technology.github.io/litpax-suite/service/track/',   // customer tracking page (Suite: service/track/)
     WA_COUNTRY: '91',
     FEEDBACK_AFTER_DAYS: 3,
     // ⚠️ Must EXACTLY match WARRANTY in Code.gs
