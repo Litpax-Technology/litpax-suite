@@ -24,7 +24,7 @@ async function staffLoad() {
 async function staffBoot(first) {
   const r = await staffLoad();
   sbRoleRender();
-  if (r && r.need && !r.me && !(await staffSso())) return staffPick();
+  // "Who is working?" band — naam Suite / My Space login se (server sess.staff)
   sbRoleRender();
   go(first);
 }
@@ -44,11 +44,8 @@ function sbRoleRender() {
     : '<b>' + esc(R.label || '') + '</b><span>' + esc(sessionStorage.getItem('hub_user') || '') + '</span>';
 }
 // server bola "pehle naam chuno" (jsonp / apiPost hook)
-function staffNeed(msg) {
-  setMe(null);
-  if ($('staffPick') && $('staffPick').classList.contains('show')) return;
-  toast('👤 ' + (msg || 'Pick your name first'));
-  staffLoad().then(staffPick);
+function staffNeed(msg) {                                  // picker nahi — sirf batao
+  toast('👤 ' + (msg || 'Please sign out and sign in again'));
 }
 function staffPick() {
   let ov = $('staffPick');
