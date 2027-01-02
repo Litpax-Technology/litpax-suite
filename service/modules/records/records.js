@@ -432,7 +432,7 @@ function renderDispatch() {
   let h = recHead('dispatch', d['Dispatch ID'], '<span class="pill pill-green">' + esc(itemsText(+d['Batteries'] || 0, +d['Chargers'] || 0)) + '</span>',
     [['Ticket', tkLk()], ['Customer', custLk()], ['Repair Job', rIds.length ? rIds.map(x => lk('receipt', x, REC.tid)).join(' ') : tv('')], ['Date', tv(niceDate(d['Dispatch Date']))]]);
   h += '<div class="rp-actions"><button class="btn btn-primary btn-sm" onclick="dispChallan()">🧾 Challan</button>' +
-    (d['Dispatch ID'] && (can('repair') || can('admin')) ? '<button class="btn btn-violet btn-sm" onclick="dispEditOpen()">✏️ Edit transport</button>' : '') + '</div>';
+    (d['Dispatch ID'] && can('dispatch') ? '<button class="btn btn-violet btn-sm" onclick="dispEditOpen()">✏️ Edit transport</button>' : '')   // jo dispatch karta hai wahi transport badle (Service, Repair, Admin) + '</div>';
   h += tabsHtml([['details', 'Details'], ['items', 'Items', L.length], ['history', 'History', recHistory(d['Dispatch ID']).length]]);
   let body = '';
   if (DR_TAB === 'details') body += sec('📦 Dispatch', kvh([['Dispatched by', tv(d['Dispatched By'])], ['Transport', tv(d['Transport'])], ['LR No', tv(d['LR No'])], ['Tracking', tv(d['Tracking Detail'])], ['Charges', tv(rupee(d['Charges']))],
