@@ -90,7 +90,8 @@ function decideAdvDialog(q) {
     $('[data-yes]', box).onclick = () => {
       const amount = num($('[data-amt]', box).value);
       if (!(amount > 0) || amount > max) return toast('Amount must be between 1 and ' + inr(max), false);
-      closeDialog(); resolve({ amount, note: $('[data-note]', box).value.trim() });
+      const note = $('[data-note]', box).value.trim();   // pehle padho — closeDialog box khaali kar deta hai
+      closeDialog(); resolve({ amount, note });
     };
   });
 }
